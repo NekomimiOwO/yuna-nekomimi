@@ -1,0 +1,27 @@
+# Arquivos locais
+**/__pycache__/
+*.py[cod]
+.venv/
+.vscode/
+.idea/
+*.tmp
+*.bak
+*.log
+.env
+.env.*
+Thumbs.db
+.DS_Store
+
+# Testes antigos e cópias de trabalho
+/ERRO_PROJECAO_*.txt
+/tools/art/
+/tools/yuna_kitten.gif
+/yuna_nekomimi/exported/*_backup*/
+/yuna_nekomimi/exported/yuna/kitten_*/
+/yuna_nekomimi/exported/yuna/SWAP_ICON/Texture template.png
+/yuna_nekomimi/exported/yuna/face_sail/notes.txt
+/yuna_nekomimi/exported/ghost_yuna_build/ghost_hairpigtails/
+
+# Manter o pacote instalável atual junto dos fontes
+/versoes/*.zip
+!/versoes/yuna_nekomimi-1.5.9.zip

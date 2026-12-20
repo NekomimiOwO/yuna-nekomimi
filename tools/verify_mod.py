@@ -1,0 +1,186 @@
+import os
+import zipfile
+import struct
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from dst_compiler import klei_hash
+
+ROOT = Path(__file__).resolve().parents[1]
+TEMPLATE = ROOT.parent / "dummy_template"
+MOD_DIR = ROOT / "yuna_nekomimi"
+
+
+def verify_yuna_build(bdata: bytes):
+    """Check symbols drawn by the native player run and its recovery."""
+    magic, ver, num_syms, _, nlen = struct.unpack("<4sIIII", bdata[:20])
+    assert magic == b"BILD" and ver == 6
+    pos = 20 + nlen
+    num_atlases = struct.unpack("<I", bdata[pos : pos + 4])[0]
+    pos += 4
+    for _ in range(num_atlases):
+        alen = struct.unpack("<I", bdata[pos : pos + 4])[0]
+        pos += 4 + alen
+
+    symbol_counts = {}
+    visible = set()
+    for _ in range(num_syms):
+        shash, nframes = struct.unpack("<II", bdata[pos : pos + 8])
+        symbol_counts[shash] = nframes
+        pos += 8
+        for _ in range(nframes):
+            frame, duration, _, _, _, _, _, vertices = struct.unpack_from("<IIffffII", bdata, pos)
+            if vertices:
+                visible.update((shash, i) for i in range(frame, frame + duration))
+            pos += 32
+
+    required_syms = [
+        "headbase", "hair", "torso", "torso_pelvis", "skirt", "tail",
+        "arm_upper", "arm_lower", "hand", "leg", "foot",
+        "yuna_hood_headbase", "yuna_hood_hair", "yuna_hood_pigtails", "yuna_hood_torso",
+    ]
+    for sym in required_syms:
+        h = klei_hash(sym)
+        assert h in symbol_counts and symbol_counts[h] > 0, f"Missing symbol '{sym}' in build.bin"
+
+    required_frames = {
+        "headbase": range(4), "yuna_hood_headbase": range(4), "headbase_hat": range(4),
+        "face": (*range(33), 40, 41),
+        "torso": (0, 2, 3, 6), "yuna_hood_torso": (0, 2, 3, 6),
+        "yuna_hood_pull": range(27),
+        "yuna_claw": range(2), "yuna_sweep": range(24),
+        "hand": (0, 2, 3, 4, 5, 22, 23), "yuna_run_hand": (4, 5, 22, 23),
+        "leg": (0, 1, 2, 3, 4, 6, 7), "foot": (0, 1, 2, 3, 8, 9, 10, 11),
+        "arm_upper": (0, 2), "arm_lower": (0,), "tail": (0,),
+    }
+    for symbol, indices in required_frames.items():
+        for frame in indices:
+            assert (klei_hash(symbol), frame) in visible, f"Missing {symbol}/{frame} in compiled Yuna"
+    print("[OK] Yuna build includes 35 faces, head variants and all run and recovery frames")
+
+
+def build_speech_file():
+    src = (TEMPLATE / "scripts" / "speech_esctemplate.lua").read_text(encoding="utf-8")
+    replacements = [
+        ('GENERIC = "It\'s a... thing."', 'GENERIC = "Nya~ O que é isso? :3"'),
+        ('FISH = "Now I shall eat for a day."', 'FISH = "Nyaaa! Peixinho fresco!! Meu favorito! :3"'),
+        ('FISH_COOKED = "Grilled to perfection."', 'FISH_COOKED = "Cheirinho maravilhoso de peixe assado! Nya~!"'),
+        ('MONSTERMEAT = "Ugh. I don\'t think I should eat that."', 'MONSTERMEAT = "Cheira estranho, mas meu estômago felino aguenta! Nya~"'),
+        ('CATCOON = "A playful little thing."', 'CATCOON = "Um primo gatinho! Vamos correr de 4 patas juntos? :3"'),
+        ('HOUND = "You ain\'t nothing, hound dog!"', 'HOUND = "Hsss! Sai pra lá, cachorrão feio!"'),
+    ]
+    for old, new in replacements:
+        src = src.replace(old, new)
+
+    dst = MOD_DIR / "scripts" / "speech_yuna.lua"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(src, encoding="utf-8")
+    print(f"[OK] Generated {dst.relative_to(MOD_DIR)} ({dst.stat().st_size} bytes)")
+
+
+def verify_tex(tex_path: Path):
+    data = tex_path.read_bytes()
+    assert data[:4] == b"KTEX", f"Invalid KTEX magic in {tex_path}"
+    header = struct.unpack("<I", data[4:8])[0]
+    pf = (header >> 4) & 0x1F
+    mips = (header >> 13) & 0x1F
+    w, h, pitch, dsize = struct.unpack("<HHHI", data[8:18])
+    assert w > 0 and h > 0 and mips >= 1, f"Invalid mip0 dims in {tex_path}"
+    return w, h, mips, pf
+
+
+def verify_mod():
+    required_files = [
+        "modinfo.lua",
+        "modmain.lua",
+        "modicon.tex",
+        "modicon.xml",
+        "scripts/prefabs/yuna.lua",
+        "scripts/yuna_feral.lua",
+        "scripts/yuna_projection.lua",
+        "scripts/yuna_spirit_controls.lua",
+        "scripts/yuna_skills.lua",
+        "scripts/widgets/yuna_mana_badge.lua",
+        "scripts/widgets/yuna_stamina_badge.lua",
+        "scripts/widgets/yuna_animal_health_badge.lua",
+        "scripts/prefabs/yuna_spirit.lua",
+        "scripts/prefabs/yuna_meditate_fx.lua",
+        "scripts/prefabs/yuna_ambush_fx.lua",
+        "scripts/prefabs/yuna_none.lua",
+        "scripts/speech_yuna.lua",
+        "anim/yuna.zip",
+        "anim/ghost_yuna_build.zip",
+        "bigportraits/yuna.tex",
+        "bigportraits/yuna.xml",
+        "bigportraits/yuna_none.tex",
+        "bigportraits/yuna_none.xml",
+        "images/saveslot_portraits/yuna.tex",
+        "images/saveslot_portraits/yuna.xml",
+        "images/selectscreen_portraits/yuna.tex",
+        "images/selectscreen_portraits/yuna.xml",
+        "images/selectscreen_portraits/yuna_silho.tex",
+        "images/selectscreen_portraits/yuna_silho.xml",
+        "images/map_icons/yuna.tex",
+        "images/map_icons/yuna.xml",
+        "images/avatars/avatar_yuna.tex",
+        "images/avatars/avatar_yuna.xml",
+        "images/avatars/avatar_ghost_yuna.tex",
+        "images/avatars/avatar_ghost_yuna.xml",
+        "images/avatars/self_inspect_yuna.tex",
+        "images/avatars/self_inspect_yuna.xml",
+        "images/names_yuna.tex",
+        "images/names_yuna.xml",
+        "images/names_gold_yuna.tex",
+        "images/names_gold_yuna.xml",
+    ]
+
+    for rel in required_files:
+        p = MOD_DIR / rel
+        assert p.exists(), f"Missing required file: {rel}"
+        if p.suffix == ".tex":
+            w, h, mips, pf = verify_tex(p)
+            print(f"[OK] TEX  {rel:45s} -> {w}x{h} (mips={mips}, pf={pf})")
+        elif p.suffix == ".xml":
+            tree = ET.parse(p)
+            root = tree.getroot()
+            tex_elem = root.find("Texture")
+            elems = root.find("Elements").findall("Element")
+            elem_names = [e.attrib["name"] for e in elems]
+            print(f"[OK] XML  {rel:45s} -> Texture={tex_elem.attrib['filename']}, Elements={elem_names}")
+        elif p.suffix == ".zip":
+            with zipfile.ZipFile(p, "r") as zf:
+                assert zf.testzip() is None, f"Damaged archive: {rel}"
+                names = zf.namelist()
+                assert "build.bin" in names, f"build.bin missing in {rel}"
+                assert "atlas-0.tex" in names, f"Missing texture atlas: {rel}"
+                bdata = zf.read("build.bin")
+                assert bdata[:4] == b"BILD", f"Invalid BILD header in {rel}"
+                if rel == "anim/yuna.zip":
+                    verify_yuna_build(bdata)
+                    from build_quad_anims import read_run_poses
+                    clips = read_run_poses(p)
+                    for view, facing in enumerate((8, 5, 2)):
+                        frames = clips["yuna_claw_swipe", facing]
+                        assert len(frames) == 31 and frames[0]["fps"] == 30
+                        trails = [(i, el["frame"]) for i, fr in enumerate(frames)
+                                  for el in fr["elements"] if el["symbol"] == "yuna_sweep"]
+                        assert trails == [(7+i, 8*view+i) for i in range(8)]
+                        assert any(el["symbol"] == "yuna_claw" and el["frame"] == 1
+                                   for el in frames[8]["elements"])
+                    for name in ("yuna_hood_on", "yuna_hood_off"):
+                        for face in (8, 5, 2):
+                            poses = clips[name, face]
+                            assert len(poses) == 25 and poses[0]["fps"] == 30
+                            assert all(any(e["symbol"] == "yuna_hood_pull" for e in pose["elements"])
+                                       for pose in poses), f"Incomplete hood sequence {name}/{face}"
+                else:
+                    assert zf.read("anim.bin")[:4] == b"ANIM", f"Invalid ghost animation: {rel}"
+                print(f"[OK] ZIP  {rel:45s} -> entries={names}")
+        else:
+            print(f"[OK] FILE {rel:45s} -> {p.stat().st_size} bytes")
+
+    print("\nALL MOD FILES AND BINARY HEADERS VERIFIED SUCCESSFULLY!")
+
+
+if __name__ == "__main__":
+    verify_mod()
+

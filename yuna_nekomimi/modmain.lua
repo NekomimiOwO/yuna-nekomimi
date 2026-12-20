@@ -1,0 +1,401 @@
+PrefabFiles = {
+    "yuna",
+    "yuna_none",
+    "yuna_spirit",
+    "yuna_meditate_fx",
+    "yuna_ambush_fx",
+}
+
+Assets = {
+    Asset("IMAGE", "images/saveslot_portraits/yuna.tex"),
+    Asset("ATLAS", "images/saveslot_portraits/yuna.xml"),
+
+    Asset("IMAGE", "images/selectscreen_portraits/yuna.tex"),
+    Asset("ATLAS", "images/selectscreen_portraits/yuna.xml"),
+
+    Asset("IMAGE", "images/selectscreen_portraits/yuna_silho.tex"),
+    Asset("ATLAS", "images/selectscreen_portraits/yuna_silho.xml"),
+
+    Asset("IMAGE", "bigportraits/yuna.tex"),
+    Asset("ATLAS", "bigportraits/yuna.xml"),
+
+    Asset("IMAGE", "bigportraits/yuna_none.tex"),
+    Asset("ATLAS", "bigportraits/yuna_none.xml"),
+
+    Asset("IMAGE", "images/map_icons/yuna.tex"),
+    Asset("ATLAS", "images/map_icons/yuna.xml"),
+
+    Asset("IMAGE", "images/avatars/avatar_yuna.tex"),
+    Asset("ATLAS", "images/avatars/avatar_yuna.xml"),
+
+    Asset("IMAGE", "images/avatars/avatar_ghost_yuna.tex"),
+    Asset("ATLAS", "images/avatars/avatar_ghost_yuna.xml"),
+
+    Asset("IMAGE", "images/avatars/self_inspect_yuna.tex"),
+    Asset("ATLAS", "images/avatars/self_inspect_yuna.xml"),
+
+    Asset("IMAGE", "images/names_yuna.tex"),
+    Asset("ATLAS", "images/names_yuna.xml"),
+
+    Asset("IMAGE", "images/names_gold_yuna.tex"),
+    Asset("ATLAS", "images/names_gold_yuna.xml"),
+
+    Asset("ANIM", "anim/yuna.zip"),
+    Asset("ANIM", "anim/ghost_yuna_build.zip"),
+}
+
+AddMinimapAtlas("images/map_icons/yuna.xml")
+
+local require = GLOBAL.require
+local STRINGS = GLOBAL.STRINGS
+local TUNING = GLOBAL.TUNING
+
+-- Load Mod Configuration into TUNING
+TUNING.YUNA_HEALTH = GetModConfigData("YUNA_HEALTH") or 150
+TUNING.YUNA_HUNGER = GetModConfigData("YUNA_HUNGER") or 150
+TUNING.YUNA_SANITY = GetModConfigData("YUNA_SANITY") or 150
+TUNING.YUNA_QUAD_SPEED_MULT = GetModConfigData("QUAD_SPEED_MULT") or 1.40
+TUNING.YUNA_QUAD_HUNGER_MULT = GetModConfigData("QUAD_HUNGER_MULT") or 1.15
+TUNING.YUNA_NIGHT_VISION_MODE = GetModConfigData("NIGHT_VISION_MODE") or "always"
+TUNING.YUNA_CLAW_DAMAGE = GetModConfigData("CLAW_DAMAGE") or 34.0
+TUNING.YUNA_DEFAULT_HOOD = GetModConfigData("DEFAULT_HOOD") or false
+
+local KEY_QUADRUPED_NAME = GetModConfigData("KEY_QUADRUPED") or "KEY_Z"
+local KEY_HOOD_NAME = GetModConfigData("KEY_HOOD") or "KEY_H"
+
+local spirit_key = GetModConfigData("KEY_SPIRIT") or "KEY_X"
+-- Resolve collisions with controls already configured in older worlds.
+for _, key in GLOBAL.ipairs({ spirit_key, "KEY_X", "KEY_V", "KEY_B" }) do
+    if key ~= KEY_QUADRUPED_NAME and key ~= KEY_HOOD_NAME then
+        TUNING.YUNA_SPIRIT_KEY = key
+        break
+    end
+end
+
+local dodge_key = GetModConfigData("KEY_DODGE") or "MOUSEBUTTON_MIDDLE"
+for _, key in GLOBAL.ipairs({ dodge_key, "MOUSEBUTTON_MIDDLE", "KEY_C", "KEY_V", "KEY_B", "KEY_G", "KEY_J", "KEY_K" }) do
+    if key ~= KEY_QUADRUPED_NAME and key ~= KEY_HOOD_NAME and key ~= TUNING.YUNA_SPIRIT_KEY then
+        TUNING.YUNA_DODGE_KEY = key
+        break
+    end
+end
+
+local meditate_key = GetModConfigData("KEY_MEDITATE") or "KEY_V"
+for _, key in GLOBAL.ipairs({ meditate_key, "KEY_V", "KEY_B", "KEY_C", "KEY_G", "KEY_J", "KEY_K" }) do
+    if key ~= KEY_QUADRUPED_NAME and key ~= KEY_HOOD_NAME and key ~= TUNING.YUNA_SPIRIT_KEY and key ~= TUNING.YUNA_DODGE_KEY then
+        TUNING.YUNA_MEDITATE_KEY = key
+        break
+    end
+end
+
+-- Character Select Screen Strings
+STRINGS.CHARACTER_TITLES.yuna = "A Nekomimi Ágil"
+STRINGS.CHARACTER_NAMES.yuna = "Yuna"
+STRINGS.CHARACTER_DESCRIPTIONS.yuna = "*Projeta o espírito e possui animais\n*Corre de quatro no modo selvagem\n*Enxerga no escuro e ataca com garras afiadas\n*Ama peixes e tem capuz de gatinho ajustável"
+STRINGS.CHARACTER_QUOTES.yuna = "\"Miau! Aposto que chego primeiro!\""
+STRINGS.CHARACTER_SURVIVABILITY.yuna = "Graciosa"
+
+-- Custom speech strings
+STRINGS.CHARACTERS.YUNA = require "speech_yuna"
+
+-- In-game character & skin names
+STRINGS.NAMES.YUNA = "Yuna"
+STRINGS.SKIN_NAMES.yuna_none = "Yuna"
+
+local skin_modes = {
+    {
+        type = "ghost_skin",
+        anim_bank = "ghost",
+        idle_anim = "idle",
+        scale = 0.75,
+        offset = { 0, -25 }
+    },
+}
+
+AddModCharacter("yuna", "FEMALE", skin_modes)
+modimport("scripts/yuna_feral.lua")
+
+local Spirit = require("yuna_projection")
+local Controls = require("yuna_spirit_controls")
+local Skills = require("yuna_skills")
+AddComponentPostInit("playeractionpicker", Skills.AttachClawActions)
+AddStategraphState("wilson", Spirit.state)
+AddStategraphState("wilson", Spirit.return_state)
+AddStategraphState("wilson", Skills.dodge_state)
+AddStategraphState("wilson", Skills.meditate_state)
+AddStategraphState("wilson", Skills.hood_state)
+AddStategraphState("wilsonghost", Spirit.ghost_state)
+AddStategraphState("bird", Spirit.bird_fly_state)
+AddModRPCHandler("yuna", "project", Spirit.Toggle)
+AddModRPCHandler("yuna", "possess", Spirit.Possess)
+AddModRPCHandler("yuna", "drive", Spirit.Drive)
+AddModRPCHandler("yuna", "special", Spirit.Special)
+AddModRPCHandler("yuna", "dodge", Skills.Dodge)
+AddModRPCHandler("yuna", "meditate", Skills.ToggleMeditate)
+
+AddComponentPostInit("combat", function(self, inst)
+    if not GLOBAL.TheWorld.ismastersim then
+        return
+    end
+    inst:DoTaskInTime(0, function(ent)
+        if ent:IsValid() and ent.components.combat ~= nil and ent.components.locomotor ~= nil
+            and ent.sg ~= nil and (ent.sg:IsListeningForEvent("doattack") or ent.prefab == "shark") then
+            ent:AddTag("yuna_can_attack")
+        end
+    end)
+end)
+
+local function HookYunaSkeleton(inst)
+    if not GLOBAL.TheWorld.ismastersim then
+        return
+    end
+    local old_SetDesc = inst.SetSkeletonDescription
+    if old_SetDesc ~= nil then
+        inst.SetSkeletonDescription = function(skel, char, playername, cause, pkname, userid, ...)
+            local ret = old_SetDesc(skel, char, playername, cause, pkname, userid, ...)
+            if char == "yuna" then
+                for _, p in GLOBAL.ipairs(GLOBAL.AllPlayers) do
+                    if p.prefab == "yuna" and p._yuna_skeleton ~= nil
+                        and (userid == nil or userid == "" or p.userid == userid) then
+                        p._yuna_skeleton:set(skel)
+                    end
+                end
+            end
+            return ret
+        end
+    end
+end
+AddPrefabPostInit("skeleton_player", HookYunaSkeleton)
+AddPrefabPostInit("shallow_grave_player", HookYunaSkeleton)
+
+AddComponentPostInit("playercontroller", function(self)
+    local old_GetRightMouseAction = self.GetRightMouseAction
+    self.GetRightMouseAction = function(pc, ...)
+        if pc.inst == GLOBAL.ThePlayer and pc.inst.prefab == "yuna"
+            and pc.inst:HasTag("playerghost") and pc.inst._projectionview == nil
+            and Controls.ShouldSuppressGhostRMB(pc.inst) then
+            return nil
+        end
+        return old_GetRightMouseAction(pc, ...)
+    end
+end)
+
+AddClassPostConstruct("widgets/hoverer", function(self)
+    local old_OnUpdate = self.OnUpdate
+    self.OnUpdate = function(hoverer, ...)
+        old_OnUpdate(hoverer, ...)
+        Controls.UpdateHover(hoverer)
+    end
+end)
+
+AddClassPostConstruct("widgets/statusdisplays", function(self)
+    if self.owner ~= nil and self.owner:HasTag("yuna") then
+        local YunaManaBadge = require("widgets/yuna_mana_badge")
+        local YunaStaminaBadge = require("widgets/yuna_stamina_badge")
+        local YunaAnimalHealthBadge = require("widgets/yuna_animal_health_badge")
+        self.yuna_mana = self:AddChild(YunaManaBadge(self.owner))
+        self.yuna_mana:SetPosition(self.column1 or -120, 20, 0)
+
+        self.yuna_stamina = self:AddChild(YunaStaminaBadge(self.owner))
+        self.yuna_stamina:SetPosition(self.column1 or -120, -48, 0)
+
+        self.yuna_animal_health = self:AddChild(YunaAnimalHealthBadge(self.owner))
+        self.yuna_animal_health:Hide()
+
+        local function UpdatePossessionHUD(displays)
+            if displays.owner == nil or displays.yuna_animal_health == nil then
+                return
+            end
+            local vessel = displays.owner._yuna_vessel ~= nil and displays.owner._yuna_vessel:value() or nil
+            local possessing = vessel ~= nil and vessel:IsValid() and vessel.prefab ~= "yuna_spirit"
+            if possessing then
+                if displays.heart ~= nil then
+                    displays.yuna_animal_health:SetPosition(displays.heart:GetPosition())
+                    displays.heart:Hide()
+                    if displays.heart.StopWarning ~= nil then displays.heart:StopWarning() end
+                end
+                if displays.stomach ~= nil then
+                    displays.stomach:Hide()
+                    if displays.stomach.StopWarning ~= nil then displays.stomach:StopWarning() end
+                end
+                if displays.brain ~= nil then
+                    displays.brain:Hide()
+                    if displays.brain.StopWarning ~= nil then displays.brain:StopWarning() end
+                end
+                if displays.moisturemeter ~= nil then displays.moisturemeter:Hide() end
+                if displays.boatmeter ~= nil then displays.boatmeter:Hide() end
+                if displays.yuna_stamina ~= nil then
+                    displays.yuna_stamina:Hide()
+                    if displays.yuna_stamina.StopWarning ~= nil then displays.yuna_stamina:StopWarning() end
+                end
+                displays.yuna_animal_health:Show()
+                displays.yuna_animal_health:RefreshAnimalHealth()
+            else
+                displays.yuna_animal_health:Hide()
+                if displays.yuna_animal_health.StopWarning ~= nil then
+                    displays.yuna_animal_health:StopWarning()
+                end
+                if not displays.isghostmode then
+                    if displays.heart ~= nil then displays.heart:Show() end
+                    if displays.stomach ~= nil then displays.stomach:Show() end
+                    if displays.brain ~= nil then displays.brain:Show() end
+                    if displays.moisturemeter ~= nil then displays.moisturemeter:Show() end
+                    if displays.boatmeter ~= nil then displays.boatmeter:Show() end
+                    if displays.yuna_stamina ~= nil then displays.yuna_stamina:Show() end
+                elseif displays.yuna_stamina ~= nil then
+                    displays.yuna_stamina:Hide()
+                    if displays.yuna_stamina.StopWarning ~= nil then displays.yuna_stamina:StopWarning() end
+                end
+            end
+            if displays.yuna_mana ~= nil then
+                displays.yuna_mana:Show()
+            end
+        end
+
+        self.owner:DoTaskInTime(0.5, function()
+            if self.inst:IsValid() and self.yuna_mana ~= nil
+                and self.stomach ~= nil and self.brain ~= nil and self.heart ~= nil then
+                local x1, y1 = self.stomach:GetPosition():Get()
+                local x2, y2 = self.brain:GetPosition():Get()
+                local x3, y3 = self.heart:GetPosition():Get()
+                if y2 == y1 or y2 == y3 then
+                    self.yuna_mana:SetPosition(self.stomach:GetPosition() + GLOBAL.Vector3(x1 - x2, 0, 0))
+                else
+                    self.yuna_mana:SetPosition(self.stomach:GetPosition() + GLOBAL.Vector3(x1 - x3, 0, 0))
+                end
+                if self.yuna_stamina ~= nil then
+                    local dy = -68
+                    if y2 ~= y1 then
+                        dy = -math.abs(y1 - y2)
+                    elseif y3 ~= y1 then
+                        dy = -math.abs(y1 - y3)
+                    end
+                    self.yuna_stamina:SetPosition(self.yuna_mana:GetPosition() + GLOBAL.Vector3(0, dy, 0))
+                end
+            end
+            if self.inst:IsValid() then
+                UpdatePossessionHUD(self)
+            end
+        end)
+
+        self.inst:ListenForEvent("yuna_vesseldirty", function() UpdatePossessionHUD(self) end, self.owner)
+        self.inst:ListenForEvent("yuna_vessel_seqdirty", function() UpdatePossessionHUD(self) end, self.owner)
+        self.inst:ListenForEvent("yuna_animal_hpdirty", function() UpdatePossessionHUD(self) end, self.owner)
+
+        local old_SetGhostMode = self.SetGhostMode
+        self.SetGhostMode = function(displays, ghostmode, ...)
+            old_SetGhostMode(displays, ghostmode, ...)
+            UpdatePossessionHUD(displays)
+        end
+
+        UpdatePossessionHUD(self)
+    end
+end)
+
+-- ============================================================================
+-- MOD RPCs & KEYBIND HANDLERS (Toggle 4-Paw Quadruped Mode & Cat-Ear Hood)
+-- ============================================================================
+
+AddModRPCHandler("yuna", "toggle_quadruped", function(player)
+    if player ~= nil and player.prefab == "yuna" and player.SetYunaQuadruped ~= nil
+        and not player:HasTag("playerghost")
+        and not (player.sg ~= nil and (player.sg:HasStateTag("busy") or player.sg:HasStateTag("attack"))) then
+        local current = player:HasTag("yuna_quadruped")
+        player:SetYunaQuadruped(not current, true)
+    end
+end)
+
+AddModRPCHandler("yuna", "toggle_hood", Skills.ToggleHood)
+
+local function CanPlayerUseHotkey(allow_ghost)
+    local player = GLOBAL.ThePlayer
+    if player == nil or player.prefab ~= "yuna" or (not allow_ghost and player:HasTag("playerghost")) then
+        return false
+    end
+    if GLOBAL.TheFrontEnd ~= nil then
+        local active_screen = GLOBAL.TheFrontEnd:GetActiveScreen()
+        if active_screen == nil or active_screen.name ~= "HUD" then
+            return false
+        end
+    end
+    if player.HUD ~= nil and player.HUD:HasInputFocus() then
+        return false
+    end
+    return true
+end
+
+AddSimPostInit(function()
+    if GLOBAL.TheInput == nil then
+        return
+    end
+
+    local key = GLOBAL[TUNING.YUNA_SPIRIT_KEY]
+    GLOBAL.TheInput:AddKeyDownHandler(key, function()
+        if CanPlayerUseHotkey(true) then
+            SendModRPCToServer(MOD_RPC["yuna"]["project"])
+        end
+    end)
+    GLOBAL.TheInput:AddMouseButtonHandler(Controls.OnMouse)
+    GLOBAL.TheInput:AddControlHandler(GLOBAL.CONTROL_ACTION, function(down)
+        if down then
+            Controls.OnSpecial()
+        end
+    end)
+    GLOBAL.TheInput:AddControlHandler(GLOBAL.CONTROL_ATTACK, function(down)
+        if down then
+            Controls.OnNonCombatAttackKey()
+        end
+    end)
+
+    local quad_key = GLOBAL[KEY_QUADRUPED_NAME]
+    if quad_key ~= nil then
+        GLOBAL.TheInput:AddKeyDownHandler(quad_key, function()
+            if CanPlayerUseHotkey() then
+                SendModRPCToServer(MOD_RPC["yuna"]["toggle_quadruped"])
+            end
+        end)
+    end
+
+    if KEY_HOOD_NAME ~= nil and KEY_HOOD_NAME ~= "NONE" then
+        local hood_key = GLOBAL[KEY_HOOD_NAME]
+        if hood_key ~= nil then
+            GLOBAL.TheInput:AddKeyDownHandler(hood_key, function()
+                if CanPlayerUseHotkey() then
+                    SendModRPCToServer(MOD_RPC["yuna"]["toggle_hood"])
+                end
+            end)
+        end
+    end
+
+    local function TriggerDodge()
+        local player = GLOBAL.ThePlayer
+        local allow_ghost = player ~= nil and player._projectionview ~= nil and player._projectionview.animal == true
+        if CanPlayerUseHotkey(allow_ghost) then
+            local dir = Controls.GetDirection()
+            local angle = (dir ~= nil and dir >= 0) and dir or nil
+            SendModRPCToServer(MOD_RPC["yuna"]["dodge"], angle)
+        end
+    end
+
+    if TUNING.YUNA_DODGE_KEY == "MOUSEBUTTON_MIDDLE" then
+        GLOBAL.TheInput:AddMouseButtonHandler(function(button, down)
+            if down and button == GLOBAL.MOUSEBUTTON_MIDDLE and GLOBAL.TheInput:GetHUDEntityUnderMouse() == nil then
+                TriggerDodge()
+            end
+        end)
+    else
+        local dodge_keycode = GLOBAL[TUNING.YUNA_DODGE_KEY]
+        if dodge_keycode ~= nil then
+            GLOBAL.TheInput:AddKeyDownHandler(dodge_keycode, TriggerDodge)
+        end
+    end
+
+    local meditate_keycode = GLOBAL[TUNING.YUNA_MEDITATE_KEY]
+    if meditate_keycode ~= nil then
+        GLOBAL.TheInput:AddKeyDownHandler(meditate_keycode, function()
+            if CanPlayerUseHotkey(false) then
+                SendModRPCToServer(MOD_RPC["yuna"]["meditate"])
+            end
+        end)
+    end
+end)

@@ -1,0 +1,6 @@
+# Preserve os bytes usados no pacote da Steam, inclusive em checkouts no Windows.
+* -text
+*.gif binary
+*.png binary
+*.tex binary
+*.zip binary
