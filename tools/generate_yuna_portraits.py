@@ -8,11 +8,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 import dst_compiler as dc
-from yuna_head import CREAM, SHADE
-from yuna_ink import Ink, paper
 from build_quad_anims import compile_yuna
-from yuna_limbs import limb
-from yuna_outfit import torso, tail
+from preview_expressions import ANIM_DIR, load_poses, render_pose
 import generate_yuna_sprites as gs
 
 TEMPLATE_DIR = gs.TEMPLATE_DIR
@@ -20,40 +17,20 @@ MOD_DIR = gs.MOD_DIR
 
 
 def portrait():
-    """Pose the new cutouts for the large selection card, in unlit UI colours."""
-    scene = Image.new("RGBA", (320, 354))
-    scene.alpha_composite(tail().transpose(Image.Transpose.FLIP_LEFT_RIGHT), (18, 109))
-    for side in (-1, 1):
-        leg = limb("leg", 0, (70, 80), (35, 20))
-        foot = limb("foot", 0, (100, 100), (50, 35))
-        if side == 1:
-            leg = leg.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-            foot = foot.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        center = 143 + side * 11
-        scene.alpha_composite(leg, (center-35, 259))
-        scene.alpha_composite(foot, (center-50, 279))
-    scene.alpha_composite(torso(0, False).resize((118, 125), Image.Resampling.LANCZOS), (84, 177))
-    head = gs.icon_head().rotate(5, Image.Resampling.BICUBIC, expand=True)
-    scene.alpha_composite(head, (143 - head.width//2, 102-head.height//2))
-    for side in (-1, 1):
-        sleeve = Ink(92, 114)
-        sleeve.path("M51 32 Q15 36 14 65 C13 90 45 98 53 78 Q72 68 68 49 L58 18 L26 28 L28 47 Z",
-                    CREAM, width=3.7)
-        sleeve.path("M50 83 L50 66 L40 70 L55 44 L28 45 L26 27 L57 19 L61 42 L67 55 Z", SHADE, None)
-        sleeve.path("M54 36 L37 62 L42 48 Z", "#70423c", None)
-        sleeve.path("M27 27 L57 17 L65 38 L29 48 Z", CREAM, width=3)
-        sleeve.hatch(24, 58, 4, 4, 5, 11)
-        sleeve.hatch(32, 30, 6, 5, 4, 12, "#97634c")
-        arm = paper(sleeve.finish())
-        hand = limb("hand", 4 if side < 0 else 0, (96, 96), (48, 48))
-        hand = hand.rotate(165, Image.Resampling.BICUBIC)
-        if side < 0:
-            arm = arm.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-            hand = hand.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        x = 143 + side*54
-        y = 181 if side < 0 else 173
-        scene.alpha_composite(arm, (x-46, y-24))
-        scene.alpha_composite(hand, (x-48, y-48))
+    """Use Yuna's standing idle pose for the character selection art."""
+    export = gs.EXPORTED_YUNA
+    symbols, frames = dc.read_scml_frames(export / "yuna.scml", export)
+    for frame in frames:
+        image = frame["image"]
+        frame["empty"] = image.getbbox() is None
+        if not frame["empty"]:
+            # Undo the world sprite color calibration for the unlit menu.
+            rgba = np.array(image)
+            rgb = rgba[:, :, :3] / (255 * 0.74)
+            rgba[:, :, :3] = np.rint(np.clip(rgb, 0, 1) ** (1 / 1.13) * 255).astype(np.uint8)
+            frame["image"] = Image.fromarray(rgba)
+    idle = load_poses(ANIM_DIR, ["front"], animated=False)[0][0]
+    scene = render_pose(idle, symbols, hood=False)
     figure = scene.crop(scene.getbbox())
     scale = min(366/figure.width, 514/figure.height)
     figure = figure.resize((round(figure.width*scale), round(figure.height*scale)), Image.Resampling.LANCZOS)
@@ -186,27 +163,17 @@ def generate_selection_art():
 
     # 1. bigportraits/yuna.png & bigportraits/yuna_none.png (491x654 inside Klei's oval frame!)
     bg_frame = Image.open(os.path.join(TEMPLATE_DIR, "bigportraits", "esctemplate.png")).convert("RGBA")
-    bg_arr = np.array(bg_frame)
-    filled = gs.fill_holes_2d(bg_arr[:, :, 3] > 80)
-    inner_oval = np.array(
-        Image.fromarray(np.where(filled, 255, 0).astype(np.uint8)).filter(ImageFilter.MinFilter(29))
-    ) > 127
-    yy = np.mgrid[0 : bg_frame.height, 0 : bg_frame.width][0]
-    clip_mask_arr = (inner_oval | (yy < 240) | (np.array(yuna_raw.getchannel("A")) > 0)).astype(np.uint8) * 255
-    clip_mask = Image.fromarray(clip_mask_arr).filter(ImageFilter.GaussianBlur(radius=1.5))
-
-    # Subtle ground shadow under Yuna's feet inside the oval Constant scene + soft oval clip
-    yuna_framed = Image.new("RGBA", bg_frame.size, (0, 0, 0, 0))
-    sdraw = ImageDraw.Draw(yuna_framed)
-    sdraw.ellipse([166, 548, 290, 574], fill=(24, 21, 20, 120))
-    yuna_framed = yuna_framed.filter(ImageFilter.GaussianBlur(radius=4.5))
-    yuna_framed.alpha_composite(yuna_raw)
-
-    clipped = Image.new("RGBA", bg_frame.size, (0, 0, 0, 0))
-    clipped.paste(yuna_framed, (0, 0), clip_mask)
-
+    # The opening narrows sharply near the upper corners. Leave both ears
+    # below the crest and keep the card layout separate from the bust crop.
+    figure = yuna_raw.crop(yuna_raw.getbbox())
+    figure.thumbnail((274, 378), Image.Resampling.LANCZOS)
+    left = (bg_frame.width - figure.width) // 2 + 4
+    floor = 566
+    shadow = Image.new("RGBA", bg_frame.size)
+    ImageDraw.Draw(shadow).ellipse((182, floor - 10, 289, floor + 8), fill=(24, 21, 20, 120))
     big_im = bg_frame.copy()
-    big_im.alpha_composite(clipped)
+    big_im.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(radius=4)))
+    big_im.alpha_composite(figure, (left, floor - figure.height))
 
     bp_dir = os.path.join(MOD_DIR, "bigportraits")
     os.makedirs(bp_dir, exist_ok=True)
@@ -257,6 +224,16 @@ def generate_selection_art():
     sil_png = os.path.join(sel_dir, "yuna_silho.png")
     Image.fromarray(sil_arr).save(sil_png)
     dc.compile_png_to_tex_xml(sil_png, element_name="yuna_silho.tex")
+
+
+def generate_mod_icon(head):
+    frame = Image.open(os.path.join(TEMPLATE_DIR, "modicon.png")).convert("RGBA")
+    head = head.crop(head.getbbox())
+    head.thumbnail((96, 96), Image.Resampling.LANCZOS)
+    frame.alpha_composite(head, ((frame.width - head.width) // 2, (frame.height - head.height) // 2))
+    path = os.path.join(MOD_DIR, "modicon.png")
+    frame.save(path)
+    dc.compile_png_to_tex_xml(path, element_name="modicon.tex")
 
 
 def generate_all_portraits_and_icons():
@@ -310,13 +287,7 @@ def generate_all_portraits_and_icons():
     map_im.save(map_png)
     dc.compile_png_to_tex_xml(map_png, element_name="yuna.tex")
 
-    # 6. modicon.png (128x128: template frame + crisp high-res head+ears)
-    modicon_bg = Image.open(os.path.join(TEMPLATE_DIR, "modicon.png")).convert("RGBA")
-    head_mod = fit_centered(head_tight, 128, 128, 108.0, 108.0)
-    modicon_bg.alpha_composite(head_mod)
-    modicon_png = os.path.join(MOD_DIR, "modicon.png")
-    modicon_bg.save(modicon_png)
-    dc.compile_png_to_tex_xml(modicon_png, element_name="modicon.tex")
+    generate_mod_icon(head_tight)
 
     # 7. names_yuna.png & names_gold_yuna.png (876x434, Element name="yuna.tex")
     names_png = os.path.join(MOD_DIR, "images", "names_yuna.png")

@@ -4,9 +4,13 @@ PrefabFiles = {
     "yuna_spirit",
     "yuna_meditate_fx",
     "yuna_ambush_fx",
+    "yuna_blink_fx",
+    "yuna_spirit_bell",
 }
 
 Assets = {
+    Asset("IMAGE", "images/yuna_actions.tex"),
+    Asset("ATLAS", "images/yuna_actions.xml"),
     Asset("IMAGE", "images/saveslot_portraits/yuna.tex"),
     Asset("ATLAS", "images/saveslot_portraits/yuna.xml"),
 
@@ -41,6 +45,7 @@ Assets = {
     Asset("ATLAS", "images/names_gold_yuna.xml"),
 
     Asset("ANIM", "anim/yuna.zip"),
+    Asset("ANIM", "anim/yuna_bird_flight.zip"),
     Asset("ANIM", "anim/ghost_yuna_build.zip"),
 }
 
@@ -49,6 +54,8 @@ AddMinimapAtlas("images/map_icons/yuna.xml")
 local require = GLOBAL.require
 local STRINGS = GLOBAL.STRINGS
 local TUNING = GLOBAL.TUNING
+local BELL_SLOT = "yuna_spirit_bell"
+GLOBAL.EQUIPSLOTS.YUNA_SPIRIT_BELL = BELL_SLOT
 
 -- Load Mod Configuration into TUNING
 TUNING.YUNA_HEALTH = GetModConfigData("YUNA_HEALTH") or 150
@@ -56,8 +63,9 @@ TUNING.YUNA_HUNGER = GetModConfigData("YUNA_HUNGER") or 150
 TUNING.YUNA_SANITY = GetModConfigData("YUNA_SANITY") or 150
 TUNING.YUNA_QUAD_SPEED_MULT = GetModConfigData("QUAD_SPEED_MULT") or 1.40
 TUNING.YUNA_QUAD_HUNGER_MULT = GetModConfigData("QUAD_HUNGER_MULT") or 1.15
-TUNING.YUNA_NIGHT_VISION_MODE = GetModConfigData("NIGHT_VISION_MODE") or "always"
-TUNING.YUNA_CLAW_DAMAGE = GetModConfigData("CLAW_DAMAGE") or 34.0
+-- Old worlds may still have "always" saved. Enabled vision requires the feral stance at night.
+TUNING.YUNA_NIGHT_VISION_MODE = GetModConfigData("NIGHT_VISION_MODE") == "off" and "off" or "quad"
+TUNING.YUNA_CLAW_DAMAGE = GetModConfigData("CLAW_DAMAGE") or 27.2
 TUNING.YUNA_DEFAULT_HOOD = GetModConfigData("DEFAULT_HOOD") or false
 
 local KEY_QUADRUPED_NAME = GetModConfigData("KEY_QUADRUPED") or "KEY_Z"
@@ -88,12 +96,23 @@ for _, key in GLOBAL.ipairs({ meditate_key, "KEY_V", "KEY_B", "KEY_C", "KEY_G", 
     end
 end
 
+-- Set the shared language before loading speech, skills and HUD widgets.
+local L = require("yuna_strings")
+L.SetLanguage(GetModConfigData("YUNA_LANGUAGE"))
+
 -- Character Select Screen Strings
-STRINGS.CHARACTER_TITLES.yuna = "A Nekomimi Ágil"
+STRINGS.CHARACTER_TITLES.yuna = L.title
 STRINGS.CHARACTER_NAMES.yuna = "Yuna"
-STRINGS.CHARACTER_DESCRIPTIONS.yuna = "*Projeta o espírito e possui animais\n*Corre de quatro no modo selvagem\n*Enxerga no escuro e ataca com garras afiadas\n*Ama peixes e tem capuz de gatinho ajustável"
-STRINGS.CHARACTER_QUOTES.yuna = "\"Miau! Aposto que chego primeiro!\""
-STRINGS.CHARACTER_SURVIVABILITY.yuna = "Graciosa"
+STRINGS.CHARACTER_DESCRIPTIONS.yuna = GLOBAL.table.concat({
+    L.trait_spirit,
+    L.trait_feral,
+    L.trait_risk,
+    L.trait_meditate,
+    L.trait_bell,
+    L.trait_hood,
+}, "\n")
+STRINGS.CHARACTER_QUOTES.yuna = L.quote
+STRINGS.CHARACTER_SURVIVABILITY.yuna = L.survival
 
 -- Custom speech strings
 STRINGS.CHARACTERS.YUNA = require "speech_yuna"
@@ -126,6 +145,9 @@ AddStategraphState("wilson", Skills.meditate_state)
 AddStategraphState("wilson", Skills.hood_state)
 AddStategraphState("wilsonghost", Spirit.ghost_state)
 AddStategraphState("bird", Spirit.bird_fly_state)
+AddStategraphPostInit("bird", Spirit.ConfigureBird)
+AddStategraphPostInit("catcoon", Spirit.ConfigureCatcoon)
+AddStategraphPostInit("gingerbreadpig", Spirit.ConfigureGingerbreadPig)
 AddModRPCHandler("yuna", "project", Spirit.Toggle)
 AddModRPCHandler("yuna", "possess", Spirit.Possess)
 AddModRPCHandler("yuna", "drive", Spirit.Drive)
@@ -133,40 +155,33 @@ AddModRPCHandler("yuna", "special", Spirit.Special)
 AddModRPCHandler("yuna", "dodge", Skills.Dodge)
 AddModRPCHandler("yuna", "meditate", Skills.ToggleMeditate)
 
-AddComponentPostInit("combat", function(self, inst)
-    if not GLOBAL.TheWorld.ismastersim then
-        return
+-- Locomotor also covers peaceful mod creatures with no combat component.
+AddComponentPostInit("locomotor", function(self, inst)
+    if GLOBAL.TheWorld.ismastersim then
+        inst:DoTaskInTime(0, Spirit.ConfigureHost)
     end
-    inst:DoTaskInTime(0, function(ent)
-        if ent:IsValid() and ent.components.combat ~= nil and ent.components.locomotor ~= nil
-            and ent.sg ~= nil and (ent.sg:IsListeningForEvent("doattack") or ent.prefab == "shark") then
-            ent:AddTag("yuna_can_attack")
-        end
-    end)
 end)
 
-local function HookYunaSkeleton(inst)
-    if not GLOBAL.TheWorld.ismastersim then
-        return
-    end
-    local old_SetDesc = inst.SetSkeletonDescription
-    if old_SetDesc ~= nil then
-        inst.SetSkeletonDescription = function(skel, char, playername, cause, pkname, userid, ...)
-            local ret = old_SetDesc(skel, char, playername, cause, pkname, userid, ...)
-            if char == "yuna" then
-                for _, p in GLOBAL.ipairs(GLOBAL.AllPlayers) do
-                    if p.prefab == "yuna" and p._yuna_skeleton ~= nil
-                        and (userid == nil or userid == "" or p.userid == userid) then
-                        p._yuna_skeleton:set(skel)
-                    end
-                end
-            end
-            return ret
-        end
-    end
-end
-AddPrefabPostInit("skeleton_player", HookYunaSkeleton)
-AddPrefabPostInit("shallow_grave_player", HookYunaSkeleton)
+local Bell = require("yuna_bell")
+STRINGS.NAMES.YUNA_SPIRIT_BELL = L.bell
+STRINGS.RECIPE_DESC.YUNA_SPIRIT_BELL = L.recipe
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_SPIRIT_BELL = L.bell_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL = L.bell_yuna
+AddCharacterRecipe("yuna_spirit_bell", {
+    Ingredient("goldnugget", 2),
+    Ingredient("silk", 1),
+    Ingredient("nightmarefuel", 1),
+}, GLOBAL.TECH.NONE, {
+    builder_tag = "yuna",
+    atlas = "images/inventoryimages/yuna_spirit_bell.xml",
+    image = "yuna_spirit_bell.tex",
+    no_deconstruction = true,
+    getlimitedrecipecount = Bell.CraftLimit,
+    canbuild = Bell.CanCraft,
+}, { "MAGIC" })
+
+AddPrefabPostInit("skeleton_player", Bell.HookSkeleton)
+AddPrefabPostInit("shallow_grave_player", Bell.HookSkeleton)
 
 AddComponentPostInit("playercontroller", function(self)
     local old_GetRightMouseAction = self.GetRightMouseAction
@@ -188,12 +203,27 @@ AddClassPostConstruct("widgets/hoverer", function(self)
     end
 end)
 
+AddClassPostConstruct("widgets/inventorybar", function(self)
+    if self.owner ~= nil and self.owner.prefab == "yuna" then
+        self:AddEquipSlot(BELL_SLOT, "images/hud.xml", "equip_slot.tex")
+    end
+end)
+
+AddClassPostConstruct("widgets/equipslot", function(self)
+    if self.equipslot == BELL_SLOT then
+        self:SetTooltip(STRINGS.NAMES.YUNA_SPIRIT_BELL)
+    end
+end)
+
 AddClassPostConstruct("widgets/statusdisplays", function(self)
     if self.owner ~= nil and self.owner:HasTag("yuna") then
         local YunaManaBadge = require("widgets/yuna_mana_badge")
         local YunaStaminaBadge = require("widgets/yuna_stamina_badge")
         local YunaAnimalHealthBadge = require("widgets/yuna_animal_health_badge")
         self.yuna_mana = self:AddChild(YunaManaBadge(self.owner))
+        if self.heart ~= nil and self.stomach ~= nil and self.brain ~= nil then
+            self.yuna_mana:AttachFrozenMeters(self.heart, self.stomach, self.brain)
+        end
         self.yuna_mana:SetPosition(self.column1 or -120, 20, 0)
 
         self.yuna_stamina = self:AddChild(YunaStaminaBadge(self.owner))
@@ -394,7 +424,11 @@ AddSimPostInit(function()
     if meditate_keycode ~= nil then
         GLOBAL.TheInput:AddKeyDownHandler(meditate_keycode, function()
             if CanPlayerUseHotkey(false) then
-                SendModRPCToServer(MOD_RPC["yuna"]["meditate"])
+                if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+                    SendModRPCToServer(MOD_RPC["yuna"]["meditate"], true)
+                else
+                    SendModRPCToServer(MOD_RPC["yuna"]["meditate"])
+                end
             end
         end)
     end

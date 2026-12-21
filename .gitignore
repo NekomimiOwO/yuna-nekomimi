@@ -25,3 +25,20 @@ Thumbs.db
 # Manter o pacote instalável atual junto dos fontes
 /versoes/*.zip
 !/versoes/yuna_nekomimi-1.5.9.zip
+!/versoes/yuna_nekomimi-1.6.0.zip
+!/versoes/yuna_nekomimi-1.6.1.zip
+!/versoes/yuna_nekomimi-1.7.0.zip
+!/versoes/yuna_nekomimi-1.7.1.zip
+!/versoes/yuna_nekomimi-1.7.2.zip
+!/versoes/yuna_nekomimi-1.7.3.zip
+!/versoes/yuna_nekomimi-1.7.4.zip
+!/versoes/yuna_nekomimi-1.7.5.zip
+!/versoes/yuna_nekomimi-1.7.6.zip
+!/versoes/yuna_nekomimi-1.7.7.zip
+!/versoes/yuna_nekomimi-1.7.8.zip
+!/versoes/yuna_nekomimi-1.8.0.zip
+!/versoes/yuna_nekomimi-1.8.1.zip
+!/versoes/yuna_nekomimi-1.8.2.zip
+!/versoes/yuna_nekomimi-1.8.3.zip
+!/versoes/yuna_nekomimi-1.8.4.zip
+!/versoes/yuna_nekomimi-1.8.9.zip

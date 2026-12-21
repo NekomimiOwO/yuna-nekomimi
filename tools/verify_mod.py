@@ -6,7 +6,6 @@ from pathlib import Path
 from dst_compiler import klei_hash
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = ROOT.parent / "dummy_template"
 MOD_DIR = ROOT / "yuna_nekomimi"
 
 
@@ -58,25 +57,6 @@ def verify_yuna_build(bdata: bytes):
     print("[OK] Yuna build includes 35 faces, head variants and all run and recovery frames")
 
 
-def build_speech_file():
-    src = (TEMPLATE / "scripts" / "speech_esctemplate.lua").read_text(encoding="utf-8")
-    replacements = [
-        ('GENERIC = "It\'s a... thing."', 'GENERIC = "Nya~ O que é isso? :3"'),
-        ('FISH = "Now I shall eat for a day."', 'FISH = "Nyaaa! Peixinho fresco!! Meu favorito! :3"'),
-        ('FISH_COOKED = "Grilled to perfection."', 'FISH_COOKED = "Cheirinho maravilhoso de peixe assado! Nya~!"'),
-        ('MONSTERMEAT = "Ugh. I don\'t think I should eat that."', 'MONSTERMEAT = "Cheira estranho, mas meu estômago felino aguenta! Nya~"'),
-        ('CATCOON = "A playful little thing."', 'CATCOON = "Um primo gatinho! Vamos correr de 4 patas juntos? :3"'),
-        ('HOUND = "You ain\'t nothing, hound dog!"', 'HOUND = "Hsss! Sai pra lá, cachorrão feio!"'),
-    ]
-    for old, new in replacements:
-        src = src.replace(old, new)
-
-    dst = MOD_DIR / "scripts" / "speech_yuna.lua"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(src, encoding="utf-8")
-    print(f"[OK] Generated {dst.relative_to(MOD_DIR)} ({dst.stat().st_size} bytes)")
-
-
 def verify_tex(tex_path: Path):
     data = tex_path.read_bytes()
     assert data[:4] == b"KTEX", f"Invalid KTEX magic in {tex_path}"
@@ -99,16 +79,27 @@ def verify_mod():
         "scripts/yuna_projection.lua",
         "scripts/yuna_spirit_controls.lua",
         "scripts/yuna_skills.lua",
+        "scripts/yuna_bell.lua",
+        "scripts/prefabs/yuna_spirit_bell.lua",
+        "scripts/widgets/yuna_action_bar.lua",
+        "images/yuna_actions.tex",
+        "images/yuna_actions.xml",
         "scripts/widgets/yuna_mana_badge.lua",
         "scripts/widgets/yuna_stamina_badge.lua",
         "scripts/widgets/yuna_animal_health_badge.lua",
         "scripts/prefabs/yuna_spirit.lua",
         "scripts/prefabs/yuna_meditate_fx.lua",
         "scripts/prefabs/yuna_ambush_fx.lua",
+        "scripts/prefabs/yuna_blink_fx.lua",
         "scripts/prefabs/yuna_none.lua",
         "scripts/speech_yuna.lua",
+        "scripts/yuna_strings.lua",
         "anim/yuna.zip",
+        "anim/yuna_bird_flight.zip",
         "anim/ghost_yuna_build.zip",
+        "anim/yuna_spirit_bell.zip",
+        "images/inventoryimages/yuna_spirit_bell.tex",
+        "images/inventoryimages/yuna_spirit_bell.xml",
         "bigportraits/yuna.tex",
         "bigportraits/yuna.xml",
         "bigportraits/yuna_none.tex",
@@ -150,6 +141,22 @@ def verify_mod():
             with zipfile.ZipFile(p, "r") as zf:
                 assert zf.testzip() is None, f"Damaged archive: {rel}"
                 names = zf.namelist()
+                if rel == "anim/yuna_bird_flight.zip":
+                    from build_quad_anims import read_run_poses
+                    assert names == ["anim.bin"]
+                    for bank in ("crow", "puffin"):
+                        poses = read_run_poses(p, bank)
+                        for mode in ("hover", "cruise"):
+                            frames = poses["yuna_flight_" + mode, 255]
+                            assert len(frames) == 12
+                            for frame in frames:
+                                parts = frame["elements"]
+                                assert sum(part["symbol"] == "crow_wing" for part in parts) == 2
+                                if mode == "cruise":
+                                    beak = next(e for e in parts if e["symbol"] == "crow_beak")
+                                    assert abs(beak["matrix"][1]) < .23
+                    print(f"[OK] Flight clips: {rel}")
+                    continue
                 assert "build.bin" in names, f"build.bin missing in {rel}"
                 assert "atlas-0.tex" in names, f"Missing texture atlas: {rel}"
                 bdata = zf.read("build.bin")

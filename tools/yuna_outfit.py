@@ -1,19 +1,8 @@
 """Draw the cat hoodie's three views, sleeves, and the curled tail."""
 from PIL import Image
 
-from yuna_head import CREAM, SHADE, GOLD, HAIR, DEEP, RED, WARM
+from yuna_head import CREAM, SHADE, FOLD, SEAM, GOLD, HAIR, DEEP, RED, WARM
 from yuna_ink import INK, Ink, paper
-
-
-def cat_patch(art):
-    art.path("M32 52 L33 41 L41 46 Q47 44 53 46 L61 41 L62 53 C65 69 30 69 32 52 Z",
-             DEEP, width=1.7)
-    for x in (37, 50):
-        art.path(f"M{x} 54 Q{x+3} 48 {x+6} 54", stroke=CREAM, width=1.9)
-    art.path("M43 56 Q45 60 47 56 Q49 60 51 56", stroke=CREAM, width=1.4)
-    for x, dx in ((29, -7), (65, 7)):
-        for y, dy in ((53, -2), (57, 2)):
-            art.path(f"M{x} {y} L{x+dx} {y+dy}", width=1.7)
 
 
 def bell(art, x, y):
@@ -31,20 +20,20 @@ def hood_neck(art, view):
     if view == 0:
         art.path("M14 13 Q28 4 47 8 Q66 5 81 14 L77 25 Q64 31 49 37 "
                  "L30 30 L17 29 Z", CREAM, width=3.0)
-        art.path("M16 18 Q27 25 45 28 L47 33 Q27 24 19 27 Z", SHADE, None)
-        art.path("M55 30 Q66 21 78 19 L75 23 Z", SHADE, None)
+        art.path("M16 18 Q27 25 45 28 L47 33 Q27 24 19 27 Z", FOLD, None)
+        art.path("M55 30 Q66 21 78 19 L75 23 Z", FOLD, None)
         art.path("M22 13 Q48 16 72 13 L66 26 L47 31 L26 25 Z", RED, width=2.9)
         bell(art,47,31)
     elif view == 1:
         art.path("M10 19 Q35 6 73 9 L82 24 L72 33 Q46 31 15 26 Z", CREAM, width=3.0)
-        art.path("M14 17 L44 26 L24 24 Z", SHADE, None)
+        art.path("M14 17 L44 26 L24 24 Z", FOLD, None)
         art.path("M36 12 Q64 14 77 14 L78 28 Q53 24 38 22 Z", RED, width=2.8)
         bell(art,74,30)
     else:
         # The back of the hood is sewn straight into the tunic.
-        art.path("M46 9 L46 26", stroke=SHADE, width=1.5)
-        art.path("M26 16 L37 27 L30 23 Z", SHADE, None)
-        art.path("M65 16 L54 26 L62 22 Z", SHADE, None)
+        art.path("M46 9 L46 26", stroke=FOLD, width=1.5)
+        art.path("M26 16 L37 27 L30 23 Z", FOLD, None)
+        art.path("M65 16 L54 26 L62 22 Z", FOLD, None)
 
 
 def torso(view, hood):
@@ -65,7 +54,6 @@ def torso(view, hood):
         art.path("M21 78 L28 71", stroke=SHADE, width=2.3)
         art.path("M67 71 L73 78", stroke=SHADE, width=2.3)
         art.hatch(54, 71, 4, 3, -8, 10, "#a57459")
-        cat_patch(art)
     elif view == 1:
         art.path("M71 65 L80 65 L86 84 L63 86 L62 79 Q71 73 71 65 Z", "#ffe0ae", width=2.1)
         art.hatch(35, 53, 4, 4, -8, 12, SHADE)
@@ -84,18 +72,18 @@ def torso(view, hood):
     elif view == 2:
         art.path("M14 16 Q42 23 79 16 Q85 35 66 43 L48 54 L30 44 Q12 38 14 16 Z",
                  CREAM, width=3.6)
-        art.path("M16 22 Q39 40 77 23 L46 44 Z", SHADE, None)
+        art.path("M16 22 Q39 40 77 23 L46 44 Z", FOLD, None)
         art.path("M18 28 L46 45 L76 28", width=1.9)
-        art.hatch(52, 33, 4, 4, -5, 9, "#93644e")
+        art.hatch(52, 33, 4, 4, -5, 9, SEAM)
     elif view == 1:
         art.path("M8 39 Q6 10 32 11 L63 11 L56 23 Q29 20 25 43 Q14 46 8 39 Z", CREAM, width=3.8)
-        art.path("M12 36 Q16 14 37 19 Q27 20 23 35 Z", SHADE, None)
+        art.path("M12 36 Q16 14 37 19 Q27 20 23 35 Z", FOLD, None)
         art.path("M37 12 Q59 13 74 15 L76 25 L37 21 Z", RED, width=2.8)
         bell(art, 74, 28)
     else:
         art.path("M14 32 C5 18 16 8 42 13 L47 32 L54 13 Q88 3 81 34 L71 28 L48 42 L24 27 Z", CREAM, width=3.6)
-        art.path("M17 22 L43 26 L47 39 L30 26 Z", SHADE, None)
-        art.path("M53 37 L59 23 L77 21 Z", SHADE, None)
+        art.path("M17 22 L43 26 L47 39 L30 26 Z", FOLD, None)
+        art.path("M53 37 L59 23 L77 21 Z", FOLD, None)
         art.path("M25 12 Q46 17 69 12 L69 23 Q48 31 25 23 Z", RED, width=3.3)
         bell(art, 47, 29)
     result = paper(art.finish())

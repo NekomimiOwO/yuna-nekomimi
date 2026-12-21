@@ -1,7 +1,14 @@
+local L = require("yuna_strings")
 -- Only the owner moves the camera or sends input. The server chooses the vessel.
+local Bell = require("yuna_bell")
 local Controls = {}
 local FOCUS = "yuna_projection"
+local function GetOrderedTarget(player)
+    local ent = player._yuna_spirit_target:value()
+    return ent ~= nil and ent:IsValid() and ent or nil
+end
 local ANIMAL_TAGS = {
+    "yuna_mod_npc",
     "animal", "smallcreature", "largecreature", "insect", "bird", "fish", "oceanfish",
     "hound", "spider", "bat", "worm", "squid", "otter", "slurper", "lavae", "monkey",
     "berrythief", "perd", "walrus", "pig", "manrabbit", "merm", "critter", "birchnutdrake",
@@ -42,7 +49,7 @@ local function IsClientAnimal(ent, player, vessel)
         and ent.Network ~= nil and ent.AnimState ~= nil
         and ent.prefab ~= "bernie_active"
         and not ent:HasAnyTag(EXCLUDED_TAGS)
-        and ent:HasAnyTag(ANIMAL_TAGS)
+        and (ent.prefab == "gingerbreadpig" or ent:HasAnyTag(ANIMAL_TAGS))
 end
 
 local function IsClientOwnSkeleton(ent, player)
@@ -50,10 +57,7 @@ local function IsClientOwnSkeleton(ent, player)
         return false
     end
     local synced = player._yuna_skeleton ~= nil and player._yuna_skeleton:value() or nil
-    if synced ~= nil then
-        return ent == synced
-    end
-    return ent.prefab == "skeleton_player" and ent:HasTag("playerskeleton")
+    return ent == synced
 end
 
 local function PositionSecondaryBelowPrimary(hoverer)
@@ -84,125 +88,15 @@ function Controls.ShouldSuppressGhostRMB(player)
     return IsClientAnimal(target, player, nil) or IsClientOwnSkeleton(target, player)
 end
 
-local function GetCreatureKind(vessel)
+local function BuildViewText(vessel)
     if vessel.prefab == "yuna_spirit" then
-        return "spirit"
-    elseif vessel:HasTag("bird") and not vessel:HasTag("yuna_can_attack") then
-        return "bird"
-    elseif vessel:HasTag("mole") then
-        return "mole"
-    elseif vessel.prefab == "slurtle" or vessel.prefab == "snurtle" then
-        return "slurtle"
-    elseif vessel.prefab == "worm" then
-        return "worm"
-    elseif vessel:HasTag("yuna_can_attack") then
-        return "combat"
+        local key = TUNING.YUNA_SPIRIT_KEY:sub(5)
+        return L.spirit_title,
+            L.float_hint:format(key),
+            { .78, .94, 1, 1 }
     end
-    return "peaceful"
-end
-
-local SPECIAL_LABELS = {
-    spider_warrior = "salto",
-    spider_dropper = "salto",
-    spider_spitter = "cuspe",
-    spider_moon = "espinhos",
-    spider_healer = "cura",
-    spider_hider = "casco",
-    rocky = "casco",
-    slurtle = "casco",
-    snurtle = "casco",
-    catcoon = "bote",
-    squid = "tinta",
-    spat = "cuspe",
-    walrus = "zarabatana",
-    knight = "investida",
-    crabking_mob = "redemoinho",
-    birchnutdrake = "salto",
-    bird_mutant = "cuspe ácido",
-    bird_mutant_spitter = "cuspe ácido",
-    buzzard = "chamas",
-    gnarwail = "investida",
-    monkey = "arremesso",
-    merm = "combo",
-    mermguard = "combo",
-    mossling = "redemoinho",
-    mushgnome = "esporos",
-    shark = "salto/mordida",
-    hound = "uivo",
-    firehound = "uivo",
-    icehound = "uivo",
-    warglet = "uivo",
-    werepig = "uivo",
-    moonpig = "uivo",
-    fruitdragon = "fogo",
-    cave_vent_mite = "sopro",
-    archive_centipede = "rolar",
-    molebat = "invocar",
-    grassgator = "mergulho",
-    beefalo = "berrar",
-    koalefant_summer = "berrar",
-    koalefant_winter = "berrar",
-    koalefant = "berrar",
-    worm = "isca",
-    mole = "emergir/esconder",
-}
-
-local function GetSpecialLabel(vessel)
-    local label = SPECIAL_LABELS[vessel.prefab]
-    if label ~= nil then
-        return label
-    end
-    if vessel:HasTag("bird") and not vessel:HasTag("yuna_can_attack") then
-        return "decolar/pousar"
-    elseif vessel:HasTag("mole") then
-        return "emergir/esconder"
-    end
-    return nil
-end
-
-local function GetDodgeKeyLabel()
-    if TUNING.YUNA_DODGE_KEY == "MOUSEBUTTON_MIDDLE" then
-        return "Mouse3"
-    end
-    return (TUNING.YUNA_DODGE_KEY or "KEY_C"):sub(5)
-end
-
-local function BuildViewText(vessel, is_ghost)
-    local key = TUNING.YUNA_SPIRIT_KEY:sub(5)
-    local blink_hint = "  •  " .. GetDodgeKeyLabel() .. " blink"
-    local kind = GetCreatureKind(vessel)
     local name = vessel.GetDisplayName ~= nil and vessel:GetDisplayName() or vessel.prefab
-    local release = is_ghost and ("Botão dir. ou " .. key .. " soltar") or ("Botão dir. soltar  •  " .. key .. " voltar")
-    local special_label = GetSpecialLabel(vessel)
-    local special_hint = special_label ~= nil and ("  •  Espaço " .. special_label) or ""
-    if kind == "spirit" then
-        return "Espírito da Yuna",
-            "WASD flutuar  •  Clique em animal próximo para possuir  •  Clique no corpo ou " .. key .. " voltar",
-            { 0.78, 0.94, 1, 1 }
-    elseif kind == "bird" then
-        return name .. "  •  Voo / Terra",
-            "WASD voar/andar  •  Shift correr" .. blink_hint .. special_hint .. "  •  " .. release,
-            { 0.75, 0.95, 1, 1 }
-    elseif kind == "mole" then
-        return name .. "  •  Subterrâneo",
-            "WASD cavar  •  Shift correr" .. blink_hint .. "  •  Espaço ou F emergir/esconder  •  " .. release,
-            { 1, 0.86, 0.56, 1 }
-    elseif kind == "slurtle" then
-        return name .. "  •  Casco",
-            "WASD mover  •  Shift correr" .. blink_hint .. special_hint .. "  •  " .. release,
-            { 0.72, 0.95, 0.88, 1 }
-    elseif kind == "worm" then
-        return name .. "  •  Combate / Isca",
-            "WASD mover  •  Shift correr" .. blink_hint .. "  •  Clique esq. ou F atacar" .. special_hint .. "  •  " .. release,
-            { 1, 0.72, 0.52, 1 }
-    elseif kind == "combat" then
-        return name .. "  •  Combate",
-            "WASD mover  •  Shift correr" .. blink_hint .. "  •  Clique esq. ou F atacar" .. special_hint .. "  •  " .. release,
-            { 1, 0.72, 0.52, 1 }
-    end
-    return name .. "  •  Pacífico",
-        "WASD mover  •  Shift correr" .. blink_hint .. special_hint .. "  •  " .. release,
-        { 0.72, 0.96, 0.90, 1 }
+    return name, nil, vessel:HasTag("yuna_can_attack") and { 1, .78, .55, 1 } or { .72, .96, .9, 1 }
 end
 
 local function ClearHighlights(view)
@@ -225,8 +119,9 @@ local function ApplySpiritHighlights(player, origin, view, include_body)
     local ox, _, oz = origin.Transform:GetWorldPosition()
     local hover_target = CanDrive(player) and GetHoverTarget(player, include_body and view or nil) or nil
     local next_highlights = {}
+    local ordered = GetOrderedTarget(player)
 
-    for _, ent in ipairs(TheSim:FindEntities(ox, 0, oz, 18)) do
+    for _, ent in ipairs(TheSim:FindEntities(ox, 0, oz, 24)) do
         if IsClientAnimal(ent, player, include_body and origin or nil) then
             local in_reach = origin:GetDistanceSqToInst(ent) <= 25
             local hovered = ent == hover_target
@@ -253,6 +148,7 @@ local function ApplySpiritHighlights(player, origin, view, include_body)
                     r, g, b = 0.02, 0.12, 0.14
                 end
             end
+            if ent == ordered then r, g, b = .65, .48, .18 end
             ent.AnimState:SetHighlightColour(r, g, b, 0)
             next_highlights[ent] = true
         end
@@ -266,10 +162,11 @@ local function ApplySpiritHighlights(player, origin, view, include_body)
     if not include_body and player:HasTag("playerghost") then
         local skel = player._yuna_skeleton ~= nil and player._yuna_skeleton:value() or nil
         if skel ~= nil and skel:IsValid() and skel.AnimState ~= nil and origin:GetDistanceSqToInst(skel) <= 22 * 22 then
-            local mana = (player._yuna_mana ~= nil and player._yuna_mana:value() or 0) * 0.1
-            local cost = TUNING.YUNA_REVIVE_MANA_COST or 10
-            if mana >= cost then
+            local mode = Bell.Status(player)
+            if mode == "charged" then
                 skel.AnimState:SetHighlightColour(0.45, 0.42, 0.14, 0)
+            elseif mode == "emergency" then
+                skel.AnimState:SetHighlightColour(0.55, 0.21, 0.09, 0)
             else
                 skel.AnimState:SetHighlightColour(0.12, 0.30, 0.42, 0)
             end
@@ -286,11 +183,21 @@ local function ApplySpiritHighlights(player, origin, view, include_body)
 end
 
 local function UpdateHighlights(player, view)
-    if view.animal or not view.vessel:IsValid() then
+    if not view.vessel:IsValid() then
         ClearHighlights(view)
-        return
+    elseif view.animal then
+        local target = GetOrderedTarget(player)
+        if target ~= view.highlighted_attack then
+            ClearHighlights(view)
+            view.highlighted_attack = target
+            if target ~= nil and target.AnimState ~= nil then
+                target.AnimState:SetHighlightColour(.65, .27, .14, 0)
+                view.highlights[target] = true
+            end
+        end
+    else
+        ApplySpiritHighlights(player, view.vessel, view, true)
     end
-    ApplySpiritHighlights(player, view.vessel, view, true)
 end
 
 local function UpdateGhostBanner(player, gview)
@@ -298,16 +205,23 @@ local function UpdateGhostBanner(player, gview)
         return
     end
     local mana = math.floor((player._yuna_mana ~= nil and player._yuna_mana:value() or 0) * 0.1)
-    local cost = TUNING.YUNA_REVIVE_MANA_COST or 10
-    if mana >= cost then
-        gview.title:SetString("Fantasma da Yuna  •  Mana: " .. mana .. "  •  Pronta para Reviver!")
+    local mode = Bell.Status(player)
+    local time = Bell.Time(player._yuna_exhaustion:value())
+    local title = L.ghost_mana .. mana
+    local hint = L.ghost_possess
+    if mode == "charged" then
         gview.title:SetColour(0.65, 1, 0.85, 1)
-        gview.hint:SetString("Botão Direito no seu esqueleto (" .. cost .. " mana) para reviver com 1 de vida  •  Botão Direito em animal para possuir")
+        hint = L.ghost_bell .. hint
+    elseif mode == "emergency" then
+        title = title .. L.ghost_ready
+        gview.title:SetColour(1, 0.76, 0.48, 1)
+        hint = L.ghost_penalty .. hint
     else
-        gview.title:SetString("Fantasma da Yuna  •  Mana: " .. mana .. "/" .. cost)
+        title = title .. L.ghost_wait .. time
         gview.title:SetColour(0.78, 0.94, 1, 1)
-        gview.hint:SetString("Fique parada para recuperar mana (" .. cost .. " para possuir seu esqueleto)  •  Botão Direito em animal para possuir")
     end
+    gview.title:SetString(title)
+    gview.hint:SetString(hint)
 end
 
 local function ClearGhostVision(player)
@@ -356,6 +270,13 @@ local function RefreshGhostVision(player)
                 if inst._yuna_ghostview == gview and inst:HasTag("playerghost") and inst._projectionview == nil then
                     ApplySpiritHighlights(inst, inst, gview, false)
                     UpdateGhostBanner(inst, gview)
+                    if GetOrderedTarget(inst) ~= nil then
+                        local active = CanDrive(inst)
+                        local angle = active and GetDirection() or -1
+                        if not active or angle >= 0 then
+                            SendModRPCToServer(GetModRPC("yuna", "drive"), 0, angle, nil, nil, nil, not active)
+                        end
+                    end
                 else
                     ClearGhostVision(inst)
                 end
@@ -373,15 +294,19 @@ local function Drive(player, target)
         return
     end
     local active = CanDrive(player)
-    local angle = active and GetDirection() or -1
+    local angle = active and target == nil and GetDirection() or -1
     local attack = active and view.can_attack and TheInput:IsControlPressed(CONTROL_ATTACK) or false
     local sprint = active and view.animal and (TheInput:IsKeyDown(KEY_LSHIFT) or TheInput:IsKeyDown(KEY_RSHIFT)) or false
     local now = GetTime()
-    if target ~= nil or angle ~= view.angle or attack ~= view.attack or sprint ~= view.sprint or now >= view.refresh then
-        view.angle, view.attack, view.sprint, view.refresh = angle, attack, sprint, now + .2
-        SendModRPCToServer(GetModRPC("yuna", "drive"), view.seq, angle, attack, target, sprint)
+    if target ~= nil or angle ~= view.angle or attack ~= view.attack or sprint ~= view.sprint
+        or active ~= view.active or now >= view.refresh then
+        view.angle, view.attack, view.sprint, view.active, view.refresh = angle, attack, sprint, active, now + .2
+        SendModRPCToServer(GetModRPC("yuna", "drive"), view.seq, angle, attack, target, sprint, not active)
     end
-    if not view.animal and now >= (view.next_highlight or 0) then
+    if view.bar ~= nil then
+        view.bar:Refresh()
+    end
+    if now >= (view.next_highlight or 0) then
         view.next_highlight = now + .15
         UpdateHighlights(player, view)
     end
@@ -390,7 +315,7 @@ local function Drive(player, target)
         if far ~= view.far then
             view.far = far
             if far then
-                view.title:SetString("Volte para perto do corpo!")
+                view.title:SetString(L.far)
                 view.title:SetColour(1, 0.45, 0.35, 1)
             else
                 view.title:SetString(view.title_text)
@@ -410,7 +335,8 @@ local function ClearView(player)
         if view.title ~= nil then
             view.title:Kill()
         end
-        view.hint:Kill()
+        if view.bar ~= nil then view.bar:Kill() end
+        if view.hint ~= nil then view.hint:Kill() end
         if TheFocalPoint ~= nil then
             TheFocalPoint.components.focalpoint:StopFocusSource(player, FOCUS)
         end
@@ -436,30 +362,33 @@ local function Refresh(player)
     ClearGhostVision(player)
     TheFocalPoint.components.focalpoint:StartFocusSource(player, FOCUS, vessel, 50, 51, 10)
     local Text = require("widgets/text")
-    local kind = GetCreatureKind(vessel)
     local is_ghost = player:HasTag("playerghost")
-    local title_text, controls_text, title_colour = BuildViewText(vessel, is_ghost)
+    local title_text, controls_text, title_colour = BuildViewText(vessel)
     local view = {
         vessel = vessel,
         seq = seq,
-        animal = kind ~= "spirit",
-        kind = kind,
+        animal = vessel.prefab ~= "yuna_spirit",
         ghost = is_ghost,
         can_attack = vessel:HasTag("yuna_can_attack"),
         title_text = title_text,
         title_colour = title_colour,
-        text = controls_text,
         highlights = {},
         refresh = 0,
         next_highlight = 0,
     }
     view.title = player.HUD.controls.top_root:AddChild(Text(UIFONT, 26, title_text))
     view.title:SetClickable(false)
-    view.title:SetPosition(0, -48)
+    view.title:SetPosition(0, view.animal and -35 or -48)
     view.title:SetColour(unpack(title_colour))
-    view.hint = player.HUD.controls.top_root:AddChild(Text(UIFONT, 20, controls_text))
-    view.hint:SetClickable(false)
-    view.hint:SetPosition(0, -76)
+    if view.animal then
+        local ActionBar = require("widgets/yuna_action_bar")
+        view.bar = player.HUD.controls.top_root:AddChild(ActionBar(player, view))
+        view.bar:SetPosition(0, -82)
+    else
+        view.hint = player.HUD.controls.top_root:AddChild(Text(UIFONT, 20, controls_text))
+        view.hint:SetClickable(false)
+        view.hint:SetPosition(0, -76)
+    end
     player._projectionview = view
     view.removed = function()
         if player._projectionview == view then
@@ -502,19 +431,20 @@ function Controls.UpdateHover(hoverer)
             and TheInput:GetHUDEntityUnderMouse() == nil and player.HUD.controls:GetTooltip() == nil then
             local target = GetHoverTarget(player, nil)
             if IsClientOwnSkeleton(target, player) then
-                local mana = math.floor((player._yuna_mana ~= nil and player._yuna_mana:value() or 0) * 0.1)
-                local cost = TUNING.YUNA_REVIVE_MANA_COST or 10
-                local in_reach = player:GetDistanceSqToInst(target) <= 25
-                local str = "Seu Esqueleto"
-                local colour = mana >= cost and { 1, 0.9, 0.45, 1 } or { 0.68, 0.92, 1, 1 }
-                local secondarystr
-                if mana >= cost and in_reach then
-                    secondarystr = "Botão Direito: Possuir e Reviver (1 HP, -" .. cost .. " mana)"
-                elseif mana >= cost then
-                    secondarystr = "Aproxime-se do seu esqueleto"
-                else
-                    secondarystr = "Precisa de " .. cost .. " de mana (" .. mana .. "/" .. cost .. ")"
-                end
+            local mode = Bell.Status(player)
+            local str = L.bones
+            local colour = mode == "charged" and { 1, 0.9, 0.45, 1 }
+                or (mode == "emergency" and { 1, 0.7, 0.45, 1 } or { 0.68, 0.92, 1, 1 })
+            local secondarystr
+            if mode == "blocked" then
+                secondarystr = L.wait .. Bell.Time(player._yuna_exhaustion:value())
+            elseif player:GetDistanceSqToInst(target) > 25 then
+                secondarystr = L.closer
+            elseif mode == "charged" then
+                secondarystr = L.revive
+            else
+                secondarystr = L.emergency
+            end
                 hoverer.text:SetColour(unpack(colour))
                 hoverer.text:SetString(str)
                 hoverer.text:Show()
@@ -533,8 +463,8 @@ function Controls.UpdateHover(hoverer)
                 local in_reach = player:GetDistanceSqToInst(target) <= 25
                 local colour = combat and { 1, 0.72, 0.52, 1 } or { 0.68, 0.96, 0.96, 1 }
                 local secondarystr = in_reach
-                    and (combat and "Botão Direito: Possuir (Combate)" or "Botão Direito: Possuir (Pacífico)")
-                    or "Aproxime-se para possuir"
+                    and (combat and L.rmb_combat or L.rmb_passive)
+                    or L.rmb_follow
                 local str = hoverer.str
                 if str == nil and target.GetDisplayName ~= nil then
                     str = target:GetDisplayName()
@@ -576,23 +506,23 @@ function Controls.UpdateHover(hoverer)
         if target == player then
             str = str or "Yuna"
             colour = { 0.85, 0.93, 1, 1 }
-            secondarystr = "Clique: Voltar ao corpo"
+            secondarystr = L.return_body
         elseif IsClientAnimal(target, player, view.vessel) then
             local combat = target:HasTag("yuna_can_attack")
             local in_reach = view.vessel:GetDistanceSqToInst(target) <= 25
             colour = combat and { 1, 0.72, 0.52, 1 } or { 0.68, 0.96, 0.96, 1 }
             secondarystr = in_reach
-                and (combat and "Clique: Possuir (Combate)" or "Clique: Possuir (Pacífico)")
-                or "Aproxime-se para possuir"
+                and (combat and L.click_combat or L.click_passive)
+                or L.click_follow
         end
     else
         if target == player then
             str = str or "Yuna"
-            secondarystr = "Botão Direito: Soltar  •  " .. TUNING.YUNA_SPIRIT_KEY:sub(5) .. ": Voltar"
+            secondarystr = L.release_hint:format(TUNING.YUNA_SPIRIT_KEY:sub(5))
         elseif view.can_attack and target ~= view.vessel and target:HasTag("_combat")
             and not target:HasAnyTag("player", "playerghost", "structure", "wall", "companion", "INLIMBO") then
             colour = { 1, 0.72, 0.52, 1 }
-            secondarystr = "Botão Esquerdo: Atacar  •  Botão Direito: Soltar"
+            secondarystr = L.lock_hint
         end
     end
 
@@ -662,10 +592,14 @@ end
 function Controls.OnSpecial()
     local player = ThePlayer
     local view = player ~= nil and player._projectionview or nil
-    if view == nil or not view.animal or not view.vessel:IsValid() or view.seq == 0 or not CanDrive(player) then
+    if view == nil or not view.vessel:IsValid() or view.seq == 0 or not CanDrive(player) then
         return
     end
-    SendModRPCToServer(GetModRPC("yuna", "special"), view.seq)
+    if view.animal then
+        SendModRPCToServer(GetModRPC("yuna", "special"), view.seq)
+    else
+        SendModRPCToServer(GetModRPC("yuna", "possess"), view.seq, nil, nil, nil, true)
+    end
 end
 
 function Controls.OnNonCombatAttackKey()

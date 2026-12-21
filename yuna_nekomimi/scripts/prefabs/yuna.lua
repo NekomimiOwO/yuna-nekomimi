@@ -1,7 +1,9 @@
+local L = require("yuna_strings")
 local MakePlayerCharacter = require "prefabs/player_common"
 local Spirit = require "yuna_projection"
 local SpiritControls = require "yuna_spirit_controls"
 local Skills = require "yuna_skills"
+local Bell = require "yuna_bell"
 
 local assets = {
     Asset("SCRIPT", "scripts/prefabs/player_common.lua"),
@@ -25,8 +27,10 @@ end
 local prefabs = FlattenTree(start_inv, true)
 prefabs[#prefabs + 1] = "wolfgang_mighty_fx"
 prefabs[#prefabs + 1] = "yuna_spirit"
+prefabs[#prefabs + 1] = "yuna_spirit_bell"
 prefabs[#prefabs + 1] = "yuna_meditate_fx"
 prefabs[#prefabs + 1] = "yuna_ambush_fx"
+prefabs[#prefabs + 1] = "yuna_blink_fx"
 prefabs[#prefabs + 1] = "lavaarena_player_revive_from_corpse_fx"
 prefabs[#prefabs + 1] = "shadowstrike_slash_fx"
 prefabs[#prefabs + 1] = "shadowstrike_slash2_fx"
@@ -83,31 +87,37 @@ end
 
 TUNING.YUNA_MAX_MANA = TUNING.YUNA_MAX_MANA or 100
 TUNING.YUNA_MAX_STAMINA = TUNING.YUNA_MAX_STAMINA or 100
-TUNING.YUNA_REVIVE_MANA_COST = 10
 local MIN_FERAL_STAMINA = 15
+local FERAL_DAMAGE_TAKEN_MULT = 1.15
 
 local FELINE_VISION_SOURCE = "yuna_feline_vision"
 local FELINE_VISION_AMBIENT = {
     default = { colour = Vector3(0.33, 0.38, 0.45) },
 }
 
--- Keep the area's colour grading and add soft ambient light in darkness.
--- The server also needs the vision state for darkness damage.
+-- The server grants darkness protection and replicates its decision to the client.
 local function UpdateYunaNightVision(inst)
     local vision = inst.components.playervision
-    if vision == nil then
-        return
+    if vision == nil then return end
+
+    if TheWorld.ismastersim then
+        local world = TheWorld
+        local in_caves = world:HasTag("cave")
+        -- Cave ambient light is always dark. The cave clock still has day, dusk and night.
+        local phase = in_caves and world.state.cavephase or world.state.phase
+        local enable = TUNING.YUNA_NIGHT_VISION_MODE ~= "off"
+            and phase == "night"
+            and (in_caves or world.state.moonphase ~= "full")
+            and inst._yuna_quad:value() == true
+            and not inst:HasTag("playerghost")
+            and not vision:HasGhostVision()
+        if inst._yuna_night_vision:value() ~= enable then
+            inst._yuna_night_vision:set(enable)
+        end
     end
 
-    local mode = TUNING.YUNA_NIGHT_VISION_MODE or "always"
-    local world = TheWorld
-    local is_dark = world:HasTag("cave")
-        or (world.state.phase == "night" and world.state.moonphase ~= "full")
-    local enable = is_dark
-        and (mode == "always" or (mode == "quad" and inst._yuna_quad:value()))
-        and not inst:HasTag("playerghost")
-        and not vision:HasGhostVision()
-
+    local enable = inst._yuna_night_vision:value() == true
+        and not inst:HasTag("playerghost") and not vision:HasGhostVision()
     if enable == inst._yuna_feline_vision then
         return
     end
@@ -131,7 +141,7 @@ local function ApplyHoodVisuals(inst)
         inst.AnimState:OverrideSymbol("hair", "yuna", "yuna_hood_hair")
         inst.AnimState:OverrideSymbol("hairpigtails", "yuna", "yuna_hood_pigtails")
         if inst.components.moisture ~= nil then
-            inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 1.0, "yuna_hood")
+            inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")
         end
     else
         inst.AnimState:ClearOverrideSymbol("headbase")
@@ -151,7 +161,7 @@ local function ApplyHoodVisuals(inst)
     end
 end
 
--- Update unarmed claw damage & attack speed
+-- Update claw damage, attack speed and combat vulnerability.
 local function UpdateYunaCombat(inst)
     if inst.components.combat == nil then
         return
@@ -159,18 +169,21 @@ local function UpdateYunaCombat(inst)
     local weapon = inst.components.inventory ~= nil and inst.components.inventory:GetEquippedItem(EQUIPSLOTS.HANDS) or nil
     local is_quad = inst:HasTag("yuna_quadruped")
 
+    local combat = inst.components.combat
     if is_quad then
-        inst.components.combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")
+        combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")
+        combat.externaldamagetakenmultipliers:SetModifier(inst, FERAL_DAMAGE_TAKEN_MULT, "yuna_quad_vulnerability")
     else
-        inst.components.combat.externaldamagemultipliers:RemoveModifier(inst, "yuna_quad_dmg")
+        combat.externaldamagemultipliers:RemoveModifier(inst, "yuna_quad_dmg")
+        combat.externaldamagetakenmultipliers:RemoveModifier(inst, "yuna_quad_vulnerability")
     end
 
     if weapon == nil then
-        inst.components.combat:SetDefaultDamage(TUNING.YUNA_CLAW_DAMAGE or 34)
-        inst.components.combat:SetAttackPeriod(is_quad and 0.28 or 0.35)
+        combat:SetDefaultDamage(TUNING.YUNA_CLAW_DAMAGE or 27.2)
+        combat:SetAttackPeriod(is_quad and 0.28 or 0.35)
     else
-        inst.components.combat:SetDefaultDamage(TUNING.UNARMED_DAMAGE)
-        inst.components.combat:SetAttackPeriod(TUNING.WILSON_ATTACK_PERIOD)
+        combat:SetDefaultDamage(TUNING.UNARMED_DAMAGE)
+        combat:SetAttackPeriod(TUNING.WILSON_ATTACK_PERIOD)
     end
 end
 
@@ -234,8 +247,8 @@ local function SyncFeralRun(inst, data)
 end
 
 local function OnStanceChanged(inst)
-    UpdateYunaNightVision(inst)
     SyncFeralRun(inst)
+    UpdateYunaNightVision(inst)
 end
 
 local function SetYunaQuadruped(inst, enable, animate)
@@ -253,7 +266,7 @@ local function SetYunaQuadruped(inst, enable, animate)
     if enable then
         if (inst._yuna_stamina_val or 0) < MIN_FERAL_STAMINA then
             if inst.components.talker ~= nil then
-                inst.components.talker:Say("Sem estamina suficiente para o modo selvagem!")
+                inst.components.talker:Say(L.need_stamina)
             end
             return
         end
@@ -289,9 +302,9 @@ local function SetYunaHood(inst, hood_up, silent)
 
     if not silent and inst.components.talker ~= nil then
         if inst._yuna_hood_up then
-            inst.components.talker:Say("Capuz de gatinho colocado! :3")
+            inst.components.talker:Say(L.hood_on)
         else
-            inst.components.talker:Say("Orelhinhas livres ao vento~")
+            inst.components.talker:Say(L.hood_off)
         end
     end
 end
@@ -328,79 +341,20 @@ local function EndFeralStance(inst)
     end
 end
 
-local function IsSkeletonOwnedBy(inst, ent)
-    if ent == nil or not ent:IsValid() then
-        return false
-    end
-    if ent.prefab ~= "skeleton_player" and ent.prefab ~= "shallow_grave_player" and not ent:HasTag("playerskeleton") then
-        return false
-    end
-    if inst.userid ~= nil and inst.userid ~= "" and ent.userid ~= nil and ent.userid ~= "" then
-        return ent.userid == inst.userid
-    end
-    return (ent.userid == nil or ent.userid == "") and ent.char == "yuna"
-end
-
-local function FindOwnSkeleton(inst)
-    local x, y, z = inst.Transform:GetWorldPosition()
-    for _, ent in ipairs(TheSim:FindEntities(x, y, z, 30, { "playerskeleton" })) do
-        if IsSkeletonOwnedBy(inst, ent) then
-            return ent
-        end
-    end
-    for _, ent in pairs(Ents) do
-        if IsSkeletonOwnedBy(inst, ent) then
-            return ent
-        end
-    end
-    return nil
-end
-
-local function RefreshOwnSkeleton(inst)
-    if inst._yuna_skeleton == nil then
-        return nil
-    end
-    local cur = inst._yuna_skeleton:value()
-    if cur ~= nil and cur:IsValid() and IsSkeletonOwnedBy(inst, cur) then
-        return cur
-    end
-    local found = FindOwnSkeleton(inst)
-    inst._yuna_skeleton:set(found)
-    return found
-end
-
 local function onbecamehuman(inst)
     inst:AddTag("scarytoprey")
     inst:RemoveTag("notarget")
-    if inst._yuna_skeleton ~= nil then
-        inst._yuna_skeleton:set(nil)
-    end
+    Bell.OnHuman(inst)
     ApplyHoodVisuals(inst)
     UpdateYunaCombat(inst)
     UpdateYunaNightVision(inst)
-    if inst._yuna_skeleton_revive_1hp then
-        inst._yuna_skeleton_revive_1hp = nil
-        if inst.components.health ~= nil and not inst.components.health:IsDead() then
-            inst.components.health:SetCurrentHealth(1)
-            inst.components.health:ForceUpdateHUD(true)
-        end
-        inst:DoTaskInTime(0, function(ent)
-            if ent:IsValid() and ent.components.health ~= nil and not ent.components.health:IsDead() then
-                ent.components.health:SetCurrentHealth(1)
-                ent.components.health:ForceUpdateHUD(true)
-            end
-        end)
-        if inst.components.talker ~= nil then
-            inst.components.talker:Say("Voltei ao meu esqueleto... mas estou por um fio!")
-        end
-    end
 end
 
 local function onbecameghost(inst)
     SetYunaQuadruped(inst, false)
     inst:RemoveTag("scarytoprey")
     inst:AddTag("notarget")
-    inst:DoTaskInTime(0.1, RefreshOwnSkeleton)
+    inst:DoTaskInTime(0.1, Bell.RefreshBones)
     UpdateYunaNightVision(inst)
 end
 
@@ -422,51 +376,37 @@ local function DoYunaManaDelta(inst, delta)
 end
 
 local function UpdateYunaMana(inst)
-    local max_mana = TUNING.YUNA_MAX_MANA or 100
-    if inst._projection ~= nil then
-        local animal = inst._projection.animal
-        local drain, rate_code
-        if animal == nil then
-            drain, rate_code = -1.0, 2
-        elseif animal:HasTag("yuna_can_attack") then
-            drain, rate_code = -3.5, 4
+    local animal = inst._projection ~= nil and inst._projection.animal or nil
+    local rate, code = 0, 0
+    if animal ~= nil then
+        -- Only actual possession costs mana, even when piloting as a ghost.
+        if animal:HasTag("yuna_can_attack") then
+            rate, code = -3.5, 4
         else
-            drain, rate_code = -2.0, 3
+            rate, code = -2, 3
         end
-        inst:DoYunaManaDelta(drain * 0.2)
-        if inst._yuna_mana_val <= 0 then
-            if inst._yuna_mana_rate ~= nil then
-                inst._yuna_mana_rate:set(0)
-            end
-            if inst.components.talker ~= nil then
-                inst.components.talker:Say("Sem mana espiritual...")
-            end
-            Spirit.Return(inst, true)
-        elseif inst._yuna_mana_rate ~= nil then
-            inst._yuna_mana_rate:set(rate_code)
-        end
-    else
-        if inst._yuna_meditating then
-            if (inst._yuna_mana_val or 0) < max_mana then
-                inst:DoYunaManaDelta(3.5 * 0.2)
-                if inst._yuna_mana_rate ~= nil then
-                    inst._yuna_mana_rate:set(5)
-                end
-            elseif inst._yuna_mana_rate ~= nil then
-                inst._yuna_mana_rate:set(0)
-            end
-        else
-            local idle = inst.sg == nil or (not inst.sg:HasStateTag("moving") and not inst.sg:HasStateTag("attack"))
-            if idle and (inst._yuna_mana_val or 0) < max_mana then
-                inst:DoYunaManaDelta(1.0 * 0.2)
-                if inst._yuna_mana_rate ~= nil then
-                    inst._yuna_mana_rate:set(1)
-                end
-            elseif inst._yuna_mana_rate ~= nil then
-                inst._yuna_mana_rate:set(0)
-            end
-        end
+    elseif inst:HasTag("playerghost") then
+        rate, code = 3, 5
+    elseif inst._yuna_meditating then
+        rate, code = 3.5, 5
+    elseif inst._projection ~= nil or inst.sg == nil
+        or (not inst.sg:HasStateTag("moving") and not inst.sg:HasStateTag("attack")) then
+        rate, code = 1, 1
     end
+    if rate > 0 and inst:GetYunaMana() >= TUNING.YUNA_MAX_MANA then
+        rate, code = 0, 0
+    end
+    if rate ~= 0 then
+        inst:DoYunaManaDelta(rate * 0.2)
+    end
+    if rate < 0 and inst:GetYunaMana() <= 0 then
+        code = 0
+        if inst.components.talker ~= nil then
+            inst.components.talker:Say(L.out_mana)
+        end
+        Spirit.Return(inst, true)
+    end
+    inst._yuna_mana_rate:set(code)
 end
 
 local function GetYunaStamina(inst)
@@ -499,23 +439,10 @@ local function UpdateYunaStamina(inst)
         local moving = inst.sg ~= nil and (inst.sg:HasStateTag("moving")
             or (inst.sg.currentstate ~= nil and inst.sg.currentstate.name == "yuna_feral_run"))
         local attacking = inst.sg ~= nil and inst.sg:HasStateTag("attack")
-        if moving then
-            inst:DoYunaStaminaDelta(-5.5 * 0.2)
-            if inst._yuna_stamina_rate ~= nil then
-                inst._yuna_stamina_rate:set(3)
-            end
-        elseif attacking then
-            inst:DoYunaStaminaDelta(-3.5 * 0.2)
-            if inst._yuna_stamina_rate ~= nil then
-                inst._yuna_stamina_rate:set(2)
-            end
-        elseif (inst._yuna_stamina_val or 0) < max_stamina then
-            inst:DoYunaStaminaDelta(2.0 * 0.2)
-            if inst._yuna_stamina_rate ~= nil then
-                inst._yuna_stamina_rate:set(1)
-            end
-        elseif inst._yuna_stamina_rate ~= nil then
-            inst._yuna_stamina_rate:set(0)
+        local drain = moving and 5.5 or attacking and 3.5 or 2.0
+        inst:DoYunaStaminaDelta(-drain * 0.2)
+        if inst._yuna_stamina_rate ~= nil then
+            inst._yuna_stamina_rate:set(moving and 4 or attacking and 3 or 2)
         end
 
         if (inst._yuna_stamina_val or 0) <= 0 then
@@ -523,7 +450,7 @@ local function UpdateYunaStamina(inst)
                 inst._yuna_stamina_rate:set(0)
             end
             if inst.components.talker ~= nil then
-                inst.components.talker:Say("Sem fôlego... preciso recuperar estamina!")
+                inst.components.talker:Say(L.out_stamina)
             end
             SetYunaQuadruped(inst, false, true)
         end
@@ -553,11 +480,13 @@ local function UpdateYunaStamina(inst)
 end
 
 local function UpdateYunaResources(inst)
+    Bell.Tick(inst)
     UpdateYunaMana(inst)
     UpdateYunaStamina(inst)
 end
 
 local function OnSave(inst, data)
+    Bell.Save(inst, data)
     data.yuna_hood_up = inst._yuna_hood_up or false
     data.yuna_quad_up = inst._yuna_quad_up or false
     data.yuna_mana = inst._yuna_mana_val
@@ -565,6 +494,8 @@ local function OnSave(inst, data)
 end
 
 local function OnLoad(inst, data)
+    Bell.Load(inst, data)
+    inst:ListenForEvent("respawnfromghost", Bell.CheckSource)
     inst:ListenForEvent("ms_respawnedfromghost", onbecamehuman)
     inst:ListenForEvent("ms_becameghost", onbecameghost)
 
@@ -604,25 +535,35 @@ local common_postinit = function(inst)
     inst.MiniMapEntity:SetIcon("yuna.tex")
 
     inst._yuna_quad = net_bool(inst.GUID, "yuna._yuna_quad", "yuna_quaddirty")
+    inst._yuna_night_vision = net_bool(inst.GUID, "yuna.night_vision", "yuna_nightvisiondirty")
     inst._yuna_hood = net_bool(inst.GUID, "yuna._yuna_hood", "yuna_hooddirty")
 
     inst._yuna_vessel = net_entity(inst.GUID, "yuna.vessel", "yuna_vesseldirty")
+    inst._yuna_special_icon = net_string(inst.GUID, "yuna.special_icon")
+    inst._yuna_attack_time = net_byte(inst.GUID, "yuna.attack_time")
+    inst._yuna_special_time = net_byte(inst.GUID, "yuna.special_time")
+    inst._yuna_blink_time = net_byte(inst.GUID, "yuna.blink_time")
+    inst._yuna_spirit_target = net_entity(inst.GUID, "yuna.spirit_target")
     inst._yuna_vessel_seq = net_ushortint(inst.GUID, "yuna.vessel_seq", "yuna_vessel_seqdirty")
     inst._yuna_mana = net_ushortint(inst.GUID, "yuna.mana", "yuna_manadirty")
     inst._yuna_mana_rate = net_tinybyte(inst.GUID, "yuna.mana_rate")
     inst._yuna_stamina = net_ushortint(inst.GUID, "yuna.stamina", "yuna_staminadirty")
     inst._yuna_stamina_rate = net_tinybyte(inst.GUID, "yuna.stamina_rate")
+    Bell.Network(inst)
     inst._yuna_skeleton = net_entity(inst.GUID, "yuna.skeleton", "yuna_skeletondirty")
     inst._yuna_animal_hp = net_ushortint(inst.GUID, "yuna.animal_hp", "yuna_animal_hpdirty")
     inst._yuna_animal_maxhp = net_ushortint(inst.GUID, "yuna.animal_maxhp", "yuna_animal_hpdirty")
     SpiritControls.Attach(inst)
 
     inst:ListenForEvent("newstate", SyncFeralRun)
+    inst:ListenForEvent("yuna_nightvisiondirty", UpdateYunaNightVision)
     inst:ListenForEvent("yuna_quaddirty", OnStanceChanged)
     inst:ListenForEvent("playeractivated", UpdateYunaNightVision)
     inst:ListenForEvent("ghostvision", UpdateYunaNightVision)
-    inst:WatchWorldState("phase", UpdateYunaNightVision)
-    inst:WatchWorldState("moonphase", UpdateYunaNightVision)
+    if TheWorld.ismastersim then
+        inst:WatchWorldState(TheWorld:HasTag("cave") and "cavephase" or "phase", UpdateYunaNightVision)
+        inst:WatchWorldState("moonphase", UpdateYunaNightVision)
+    end
 end
 
 -- Server-only initialization
@@ -634,36 +575,20 @@ local master_postinit = function(inst)
     inst.components.health:SetMaxHealth(TUNING.YUNA_HEALTH or 150)
     inst.components.hunger:SetMax(TUNING.YUNA_HUNGER or 150)
     inst.components.sanity:SetMax(TUNING.YUNA_SANITY or 150)
+    Bell.AttachLimits(inst)
 
     inst.components.combat.damagemultiplier = 1.0
     inst.components.hunger.hungerrate = 1.0 * TUNING.WILSON_HUNGER_RATE
 
-    -- Feline diet perks: loves fish/seafood, no penalty from raw/monster meat
+    -- Only prepared fish dishes with positive healing get the bonus.
     if inst.components.eater ~= nil then
-        inst.components.eater:SetStrongStomach(true)
-        inst.components.eater:SetCanEatRawMeat(true)
-
         local old_custom_stats = inst.components.eater.custom_stats_mod_fn
         inst.components.eater.custom_stats_mod_fn = function(inst_eater, health_delta, hunger_delta, sanity_delta, food, feeder)
             if old_custom_stats ~= nil then
                 health_delta, hunger_delta, sanity_delta = old_custom_stats(inst_eater, health_delta, hunger_delta, sanity_delta, food, feeder)
             end
-            if food ~= nil then
-                -- Prevent negative health/sanity from monster or raw meat
-                if food:HasTag("monstermeat") or food.components.edible ~= nil and food.components.edible.foodtype == FOODTYPE.MEAT then
-                    if health_delta < 0 then
-                        health_delta = 0
-                    end
-                    if sanity_delta < 0 then
-                        sanity_delta = 0
-                    end
-                end
-                -- Bonus stats for fish and seafood!
-                if IsFishFood(food) then
-                    health_delta = (health_delta > 0 and health_delta * 1.35 or health_delta) + 15
-                    hunger_delta = (hunger_delta > 0 and hunger_delta * 1.50 or hunger_delta) + 20
-                    sanity_delta = (sanity_delta > 0 and sanity_delta * 1.35 or sanity_delta) + 20
-                end
+            if IsFishFood(food) and food:HasTag("preparedfood") and health_delta > 0 then
+                health_delta = health_delta * 1.25
             end
             return health_delta, hunger_delta, sanity_delta
         end
@@ -674,7 +599,7 @@ local master_postinit = function(inst)
                 old_oneat(inst_eater, food)
             end
             if IsFishFood(food) and inst_eater.components.talker ~= nil then
-                inst_eater.components.talker:Say("Nya~! Peixinho delicioso! :3")
+                inst_eater.components.talker:Say(L.ate_fish)
             end
         end)
     end
@@ -687,7 +612,7 @@ local master_postinit = function(inst)
     inst.GetYunaStamina = GetYunaStamina
     inst.SetYunaStamina = SetYunaStamina
     inst.DoYunaStaminaDelta = DoYunaStaminaDelta
-    inst.RefreshOwnSkeleton = RefreshOwnSkeleton
+    inst.RefreshOwnSkeleton = Bell.RefreshBones
 
     inst._yuna_hood_up = TUNING.YUNA_DEFAULT_HOOD or false
     inst._yuna_quad_up = false

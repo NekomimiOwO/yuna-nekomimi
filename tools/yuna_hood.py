@@ -2,9 +2,9 @@
 import math
 import xml.etree.ElementTree as ET
 
-from PIL import Image
+from PIL import Image, ImageChops
 import dst_compiler as dc
-from yuna_head import CREAM, INK, SHADE, NECK, SIZE, head_parts, front_cowl, side_cowl
+from yuna_head import CREAM, INK, FOLD, SEAM, NECK, SIZE, head_parts
 from yuna_ink import Ink, paper
 from generate_yuna_sprites import calibrate_dst_gamma
 
@@ -22,6 +22,7 @@ def folded_head(view, step, bare, covered):
         return covered.copy()
     t = step / STEPS
     a = Ink(*SIZE)
+    exposed = Ink(*SIZE)
     y = round(196 - 162*t)
     if view == 0 and step < 5:
         for flip in (False, True):
@@ -31,11 +32,15 @@ def folded_head(view, step, bare, covered):
             strip.path(f"M103 201 Q{ex+3} 209 {ex} {sy+17} Q{ex-1} {sy-10} {ex+17} {sy} "
                        f"Q{ex+34} {sy+6} {ex+26} {sy+19} Q63 185 103 201 Z", CREAM, INK, 4)
             strip.path(f"M99 201 Q{ex+14} 192 {ex+12} {sy+6} Q{ex+28} {sy+6} {ex+25} {sy+19} "
-                       "Q74 194 99 201 Z", SHADE, INK, 2)
+                       "Q74 194 99 201 Z", FOLD, INK, 2)
             layer = strip.canvas
             if flip:
                 layer = layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             a.canvas.alpha_composite(layer)
+        # As each cheek folds up, tuck the lower tufts behind its leading edge.
+        exposed.path(f"M0 0 L228 0 L228 {sy-13} "
+                     f"Q215 {sy+2} {214-ex} {sy+8} L149 193 L114 199 "
+                     f"L79 193 L{ex+14} {sy+8} Q13 {sy+2} 0 {sy-13} Z", "#fff", None)
     elif view == 1 and step < 7:
         end = round(46+178*t)
         ridge = round(184-146*t)
@@ -43,27 +48,27 @@ def folded_head(view, step, bare, covered):
         a.path(f"M129 201 Q21 208 19 {ridge} C26 {y-17} {end-47} {y-30} {end} {edge} "
                f"Q{end-74*t} {edge+23} 116 174 L139 194 Z", CREAM, INK, 4)
         a.path(f"M123 198 Q{end-107*t} {edge-5} {end} {edge} "
-               f"Q{end-72*t} {edge+12} 132 191 Z", SHADE, INK, 3)
+               f"Q{end-72*t} {edge+12} 132 191 Z", FOLD, INK, 3)
         a.hatch(54, round(y+(179-y)*.58), 4, 3, -5, 10)
+        exposed.path("M0 0 L228 0 L228 195 L131 195 L106 177 "
+                     f"L34 {ridge+6} Q12 {ridge-13} 0 {ridge-14} Z", "#fff", None)
     elif view == 2:
         left = max(15,round(53-84*t))
         a.path(f"M{left} {y+13} Q109 {y-20} {228-left} {y+13} "
                f"Q{218-left//2} 203 114 201 Q{left//2+10} 203 {left} {y+13} Z", CREAM, INK, 4)
         a.path(f"M{left} {y+13} Q111 {y-23} {228-left} {y+13} L{225-left} {y+22} "
-               f"Q128 {y-10} {left+2} {y+23} Z", SHADE, INK, 3)
-        a.path(f"M113 {y+10} Q124 165 114 195", None, "#825742", 2)
+               f"Q128 {y-10} {left+2} {y+23} Z", FOLD, INK, 3)
+        a.path(f"M113 {y+10} Q124 165 114 195", None, SEAM, 2)
         a.hatch(60, min(172,y+23), 4, 3, -5, 8)
-    if step < (5 if view == 0 else 7):
+        exposed.path(f"M0 0 L228 0 L228 {y-7} L{222-left} {y+19} "
+                     f"Q111 {y-14} {left+6} {y+19} L0 {y-7} Z", "#fff", None)
+    if view == 2 or step < (5 if view == 0 else 7):
         result = bare.copy()
+        result.putalpha(ImageChops.multiply(result.getchannel("A"), exposed.finish().getchannel("A")))
         result.alpha_composite(calibrate_dst_gamma(paper(a.finish())))
     else:
-        parts = head_parts(view, True)
-        if view == 0:
-            parts["yuna_cowl"] = front_cowl((STEPS-step)*12)
-        elif view == 1:
-            parts["yuna_cowl"] = side_cowl((STEPS-step)*15)
-        else:
-            parts["yuna_cowl"] = paper(a.finish())
+        lift = (STEPS-step) * (12 if view == 0 else 15)
+        parts = head_parts(view, True, lift)
         result = Image.new("RGBA", SIZE)
         for layer in parts.values():
             result.alpha_composite(calibrate_dst_gamma(layer))

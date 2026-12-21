@@ -13,14 +13,19 @@ E:\Gemini\DST Mods\Yuna\
 │   ├── modmain.lua                 # Registro de Prefabs, SGs, RPCs, hooks de HUD/Input
 │   ├── anim\
 │   │   ├── yuna.zip                # Build compilado (build.bin + atlas-0.tex)
+│   │   ├── yuna_bird_flight.zip    # Animações de voo durante a posse
+│   │   ├── yuna_spirit_bell.zip    # Guizo no chão
 │   │   └── ghost_yuna_build.zip    # Build do fantasma/espírito
 │   ├── bigportraits\, images\, modicon.{tex,xml}
 │   ├── exported\yuna\              # PNGs intermediários + yuna.scml (não vão para a Steam)
 │   └── scripts\
-│       ├── prefabs\                # yuna.lua, yuna_none.lua, yuna_spirit.lua, yuna_meditate_fx.lua, yuna_ambush_fx.lua
-│       ├── widgets\                # yuna_mana_badge.lua, yuna_stamina_badge.lua, yuna_animal_health_badge.lua
+│       ├── prefabs\                # yuna.lua, yuna_none.lua, yuna_spirit.lua, yuna_spirit_bell.lua e efeitos de meditação, emboscada e Blink
+│       ├── widgets\                # yuna_mana_badge.lua, yuna_stamina_badge.lua, yuna_animal_health_badge.lua, yuna_action_bar.lua
+│       ├── yuna_strings.lua        # Textos da Yuna em inglês e pt-BR
+│       ├── speech_yuna.lua         # Falas e inspeções
+│       ├── yuna_bell.lua           # Guizo, recarga, ressurreição e exaustão
 │       ├── yuna_feral.lua          # Stategraph da corrida de 4 patas
-│       ├── yuna_projection.lua     # Servidor: projeção, possessão, especiais, blink, revive
+│       ├── yuna_projection.lua     # Servidor: projeção, possessão, especiais, Blink e armadilhas
 │       ├── yuna_skills.lua         # Servidor: rolamento, meditação, passivas de combate
 │       └── yuna_spirit_controls.lua# Cliente: câmera, input, highlights, hoverer, banners
 ├── versoes\                        # Pacotes instaláveis da Yuna
@@ -33,6 +38,19 @@ E:\Gemini\DST Mods\Yuna\
 ```
 
 Os comandos abaixo partem de `E:\Gemini\DST Mods\Yuna`. As ferramentas de arte usam o modelo compartilhado em `..\dummy_template`.
+
+### Idiomas e ficha da personagem
+
+A [ficha em português](FICHA_YUNA.md) e o [guia em inglês](YUNA_GUIDE.md) descrevem a versão 1.8.8. O menu inicial lê `locale` em `modinfo.lua`. Quando o mundo abre, `modmain.lua` lê `YUNA_LANGUAGE` e chama `L.SetLanguage` antes de carregar as falas e os componentes. Use `en` para inglês ou `pt_BR` para português brasileiro. O servidor define uma opção comum para que mensagens de combate e textos locais coincidam.
+
+Inclua as duas traduções na mesma linha de `scripts/yuna_strings.lua`. Preserve os marcadores como `%s` e use chaves estáveis para ícones, estados e RPCs. Em português, `speech_yuna.lua` consulta o catálogo do próprio DST e dá prioridade às falas específicas da Yuna. A tabela global de idiomas do jogo permanece intacta.
+
+Para testar os dois idiomas com Lua 5.1, execute na raiz do projeto:
+
+```powershell
+lua5.1 tools/test_yuna_balance.lua
+lua5.1 -e "YUNA_TEST_PT=true" tools/test_yuna_balance.lua
+```
 
 ### Regra de Ouro de Deploy Local (Steam)
 - **Pasta instalada do jogo:** `C:\Program Files (x86)\Steam\steamapps\common\Don't Starve Together\mods\yuna_nekomimi`
@@ -90,14 +108,33 @@ end
 
 ## 3. Sprites, Gamma/Cor e Compilação Klei
 
-### Edição da Yuna a partir da 1.5.0
+### Edição da Yuna no Spriter
 
 Abra [yuna.scml](yuna_nekomimi/exported/yuna/yuna.scml) no Spriter e selecione a entidade `Yuna`. Os clipes de frente e de perfil trocam a expressão a cada meio segundo para facilitar a edição. O jogo usa os tempos e os quadros das próprias ações. Os IDs de perfil são 4, 5, 6, 7, 40 e 41.
 
 - Para **compilar os PNGs editados** e os ajustes de posição, rotação, escala e pivô das camadas da cabeça, rode `python -B tools/build_quad_anims.py`. A montagem usa a primeira pose de cada vista. Os nomes dos clipes e os IDs são usados pelo compilador. O banco de animações do DST omite a franja na corrida selvagem. Por isso o compilador combina essas camadas em `headbase` e preserva a expressão em `face`.
 - Para **recriar todos os sprites a partir do código**, rode `python -B tools/generate_yuna_sprites.py`. Esse comando reescreve o SCML e seus PNGs. Salve edições manuais à parte antes de usá-lo. As curvas ficam em `yuna_head.py`, `yuna_expressions.py`, `yuna_outfit.py` e `yuna_limbs.py`. Rode `python -B tools/generate_yuna_portraits.py` para gerar os ícones, retratos e o atlas de jogo.
 - Confira as expressões com `python -B tools/preview_expressions.py --faces --output tools/yuna_expressions.png`. Para ver poses, use `python -B tools/preview_expressions.py --output tools/yuna_poses.png`. A opção `--hood` levanta o capuz.
-- A 1.5.0 usa expoente 1,13 e ganho 0,74 na exportação. As medições abaixo registram a calibração anterior.
+- A exportação atual usa expoente 1,13 e ganho 0,74. A tabela histórica abaixo documenta a calibração anterior.
+
+### Capuz da versão 1.8.8
+
+| Etapa | Onde editar | O que conferir |
+| --- | --- | --- |
+| Borda e franja | [yuna_head.py](tools/yuna_head.py) | `front_cowl`, `side_cowl` e `back_cowl` desenham o tecido. `hood_inset` limita a pele, o blush e o cabelo à abertura. A máscara das costas fica vazia. |
+| Gola | [yuna_outfit.py](tools/yuna_outfit.py) | `hood_neck` liga o tecido ao moletom. A gola e as dobras do capuz usam `FOLD` e `SEAM`. |
+| Transição | [yuna_hood.py](tools/yuna_hood.py) | `folded_head` recolhe as mechas conforme o capuz sobe. Cada vista tem 9 etapas, de 0 a 8. Os extremos devem coincidir com a cabeça descoberta e a coberta. |
+| Troca no jogo | [yuna_skills.lua](yuna_nekomimi/scripts/yuna_skills.lua) e [yuna.lua](yuna_nekomimi/scripts/prefabs/yuna.lua) | Os dois clipes têm 25 quadros a 30 fps. Em `12 * FRAMES` (0,4 s), o servidor chama `SetYunaHood`. Com chapéu, montada, carregando peso ou meditando, a troca preserva a pose atual. |
+
+Ao alterar as curvas em Python, gere os sprites antes de compilar. Se editou os PNGs ou o SCML manualmente, comece pela compilação para preservar as edições. Depois da compilação, rode na raiz do projeto:
+
+```powershell
+python -B tools/preview_expressions.py --hood --poses front side back --columns 3 --output tools/yuna_capuz_gola.png
+python -B tools/preview_expressions.py --hood --poses front side back meditate feral-front feral-side feral-back punch --columns 4 --output tools/yuna_hood.png
+python -B tools/verify_mod.py
+```
+
+Confira a [transição](tools/yuna_capuz_transicao.png), as [poses com capuz](tools/yuna_hood.png) e a [animação completa](tools/yuna_hood.gif). De frente e de perfil, a franja deve cobrir os olhos e ficar dentro da abertura. De costas, procure fios soltos junto à gola. Com o capuz abaixado, confira se o laço reaparece.
 
 ### Por que personagens customizados parecem "estourados" sob luz do dia?
 No DST, o *colourcube* diurno e a luz ambiente elevam bastante a luminância dos sprites. Personagens oficiais são pintados deliberadamente mais fechados:
@@ -139,6 +176,7 @@ AddStategraphState("wilson", Spirit.state)
 AddStategraphState("wilson", Spirit.return_state)
 AddStategraphState("wilson", Skills.dodge_state)
 AddStategraphState("wilson", Skills.meditate_state)
+AddStategraphState("wilson", Skills.hood_state)
 AddStategraphState("wilsonghost", Spirit.ghost_state)
 AddStategraphState("bird", Spirit.bird_fly_state)
 ```
@@ -181,7 +219,7 @@ Fluxo real de `Combat:GetAttacked_Internal`:
 
 ### Reviver pelo Próprio Esqueleto (`respawnfromghost` / `DoActualRez`)
 - `player_common_extensions.lua` agenda `inst:DoTaskInTime(0, DoActualRez)` e lê `(source or inst).Transform:GetWorldPosition()`.
-- **Armadilha:** nunca chame `skel:Remove()` no mesmo frame de `PushEvent("respawnfromghost", { source = skel })`! Esconda o esqueleto (`skel:Hide()`, `skel:AddTag("NOCLICK")`) e remova com `player:DoTaskInTime(0.1, ...)`.
+- `Bell.TryReturn` mantém os ossos válidos enquanto o jogo processa `respawnfromghost`. O retorno precisa ser confirmado em `Bell.OnHuman` antes de consumir a carga ou iniciar a exaustão e remover os ossos. Uma ressurreição por outra fonte cancela o pedido pendente.
 - Para garantir **exatamente `1` HP** após o estado `reviver_rebirth`, defina `SetCurrentHealth(1)` em `onbecamehuman` e confirme em `inst:DoTaskInTime(0, ...)`.
 
 ---
@@ -224,7 +262,7 @@ Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), usados e
 ## 8. Modificadores Seguros e Boas Práticas no DST
 
 - **Dano multiplicador:** use `combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")` em vez de sobrescrever `damagemultiplier` diretamente (não quebra outros mods/buffs).
-- **Imunidade à chuva:** use `moisture.waterproofnessmodifiers:SetModifier(inst, 1.0, "yuna_hood")` / `RemoveModifier`. Não use `ForceDry` para um simples capuz (pois `ForceDry` também impede umidade de outras fontes e seca itens no inventário).
+- **Proteção contra chuva.** Em `ApplyHoodVisuals`, o servidor aplica `inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")` com o capuz levantado e a cabeça livre. Ao abaixar o capuz ou equipar um chapéu, `RemoveModifier(inst, "yuna_hood")` retira apenas o bônus do capuz. Ao tirar o chapéu, o jogo reavalia a proteção.
 - **Dieta (`eater.custom_stats_mod_fn`):** sempre encadeie `old_custom_stats` se já existir; preserve `oneatfn` anterior.
 - **Anti-recursão em `onhitother`:** ao causar dano extra (ex.: Caça Furtiva ou combo de sangramento), use `health:DoDelta(...)` protegido por flag `player._yuna_proc_guard` para nunca gerar loops infinitos de eventos de combate.
 - **Persistência (`OnSave`/`OnLoad`):** salve `yuna_hood_up`, `yuna_quad_up`, `yuna_mana` e `yuna_stamina`. No `OnLoad`, restaure `yuna_stamina` **antes** de `SetYunaQuadruped` (pois entrar em modo selvagem exige estamina mínima).

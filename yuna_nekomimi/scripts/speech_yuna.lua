@@ -1,13 +1,6 @@
---[[
-	--- This is Wilson's speech file for Don't Starve Together ---
-	Write your character's lines here.
-	If you want to use another speech file as a base, or use a more up-to-date version, get them from data\databundles\scripts.zip\scripts\
-	
-	If you want to use quotation marks in a quote, put a \ before it.
-	Example:
-	"Like \"this\"."
-]]
-return {
+-- Keep the template independent from other survivors and the game locale.
+local L = require("yuna_strings")
+local speech = {
 	ACTIONFAIL =
 	{
         REPAIR =
@@ -1211,7 +1204,7 @@ return {
 			OUT = "Well, that's over.",
 		},
 		CANE = "Technically walking is just controlled falling.",
-		CATCOON = "Um primo gatinho! Vamos correr de 4 patas juntos? :3",
+		CATCOON = L.inspect_catcoon,
 		CATCOONDEN = 
 		{
 			GENERIC = "It's a den in a stump.",
@@ -1502,11 +1495,11 @@ return {
 			LOWFUEL = "The fuel tank is getting a bit low.",
 		},
 
-		FISH = "Nyaaa! Peixinho fresco!! Meu favorito! :3",
+		FISH = L.inspect_fish,
 		FISHINGROD = "Hook, line and stick!",
 		FISHSTICKS = "Sticks to your ribs.",
 		FISHTACOS = "Crunchy and delicious!",
-		FISH_COOKED = "Cheirinho maravilhoso de peixe assado! Nya~!",
+		FISH_COOKED = L.inspect_fish_cooked,
 		FLINT = "It's a very sharp rock.",
 		FLOWER = 
 		{
@@ -1607,7 +1600,7 @@ return {
 		HONEYHAM = "Sweet and savory.",
 		HONEYNUGGETS = "Tastes like chicken, but I don't think it is.",
 		HORN = "It sounds like a beefalo field in there.",
-		HOUND = "Hsss! Sai pra lá, cachorrão feio!",
+		HOUND = L.inspect_hound,
 		HOUNDCORPSE =
 		{
 			GENERIC = "The smell is not the most pleasant.",
@@ -1733,7 +1726,7 @@ return {
         TRAILMIX = "A healthy, natural snack.",
         HOTCHILI = "Five alarm!",
         GUACAMOLE = "Avogadro's favorite dish.",
-        MONSTERMEAT = "Cheira estranho, mas meu estômago felino aguenta! Nya~",
+        MONSTERMEAT = L.inspect_monstermeat,
         MONSTERMEAT_DRIED = "Strange-smelling jerky.",
         MOOSE = "I don't exactly know what that thing is.",
         MOOSE_NESTING_GROUND = "It puts its babies there.",
@@ -2992,7 +2985,7 @@ return {
 
     },
 
-    DESCRIBE_GENERIC = "Nya~ O que é isso? :3",
+    DESCRIBE_GENERIC = L.inspect_describe_generic,
     DESCRIBE_TOODARK = "It's too dark to see!",
     DESCRIBE_SMOLDERING = "That thing is about to catch fire.",
     EAT_FOOD =
@@ -3000,3 +2993,51 @@ return {
         TALLBIRDEGG_CRACKED = "Mmm. Beaky.",
     },
 }
+
+if L.language == "pt_BR" then
+    -- Reuse DST's installed translation without changing the language for
+    -- other players, characters or mods. Some legacy paths no longer exist.
+    local overrides = {
+        ["ACTIONFAIL.SAIL.REPAIR"] = "Não precisa de conserto.",
+        ["ANNOUNCE_NODANGERAFK"] = "Agora não é hora de fugir da briga!",
+        ["DESCRIBE.ABIGAIL"] = "Ah, que lacinho fofo!",
+        ["DESCRIBE.BAT"] = "Ai! Que susto!",
+        ["DESCRIBE.DRAGONFLYCHEST"] = "Quase tão seguro quanto um cofre!",
+        ["DESCRIBE.MIGRATION_PORTAL.FULL"] = "Parece que está cheio do outro lado.",
+        ["DESCRIBE.MIGRATION_PORTAL.GENERIC"] = "Talvez eu encontre meus amigos do outro lado.",
+        ["DESCRIBE.MIGRATION_PORTAL.OPEN"] = "Se eu atravessar, ainda vou ser eu?",
+        ["DESCRIBE.MUSHTREE_TALL_WEBBED"] = "As aranhas devem gostar muito desta árvore.",
+        ["DESCRIBE.ROCKY"] = "Que garras assustadoras!",
+        ["DESCRIBE.ROTTENEGG"] = "Eca! Que fedor!",
+        ["DESCRIBE.SPOILED_FOOD"] = "Uma bola de comida podre cheia de pelos.",
+        ["DESCRIBE.WAXWELLJOURNAL"] = "Sinistro.",
+        ["DESCRIBE.CATCOON"] = L.inspect_catcoon,
+        ["DESCRIBE.FISH"] = L.inspect_fish,
+        ["DESCRIBE.FISH_COOKED"] = L.inspect_fish_cooked,
+        ["DESCRIBE.HOUND"] = L.inspect_hound,
+        ["DESCRIBE.MONSTERMEAT"] = L.inspect_monstermeat,
+        DESCRIBE_GENERIC = L.inspect_describe_generic,
+    }
+    local function GetPortuguese()
+        if LanguageTranslator.languages.pt then return LanguageTranslator end
+        local translator = Translator()
+        local file = require("languages/loc").GetStringFile(LANGUAGE.PORTUGUESE_BR)
+        translator:LoadPOFile(file, "pt")
+        return translator
+    end
+    local ok, translator = pcall(GetPortuguese)
+    local function Translate(lines, prefix)
+        for k, line in pairs(lines) do
+            local path = prefix .. k
+            if type(line) == "table" then
+                Translate(line, path .. ".")
+            elseif type(line) == "string" then
+                lines[k] = overrides[path] or (ok and translator:GetTranslatedString(
+                    "STRINGS.CHARACTERS.GENERIC." .. path, "pt")) or line
+            end
+        end
+    end
+    Translate(speech, "")
+end
+
+return speech

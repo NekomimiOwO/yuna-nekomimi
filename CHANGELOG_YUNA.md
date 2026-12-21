@@ -4,8 +4,227 @@
 >
 > **Pasta do mod no workspace:** `E:\Gemini\DST Mods\Yuna\yuna_nekomimi`  
 > **Pasta instalada (Steam):** `C:\Program Files (x86)\Steam\steamapps\common\Don't Starve Together\mods\yuna_nekomimi`  
-> **Pacote atual** — [Yuna 1.5.9](versoes/yuna_nekomimi-1.5.9.zip)  
-> **Estado atual:** `41/41` arquivos de runtime sincronizados (SHA-256 idênticos), `15/15` arquivos `.lua` validados sem erros de balanceamento léxico/blocos, `tools/verify_mod.py` OK.
+> **Pacote atual** — [Yuna 1.8.9](versoes/yuna_nekomimi-1.8.9.zip)
+>
+> **Estado atual** — 52/52 arquivos do mod idênticos no projeto e no ZIP. Os 20 scripts Lua passaram na validação de sintaxe e o pacote passou em `tools/verify_mod.py`.
+
+---
+
+## 1.8.9 — Moletom sem estampa
+
+- Removida a estampa de gatinho do peito, com o capuz levantado ou abaixado. O bolso, o remendo e o guizo continuam visíveis.
+- A seleção agora mostra a Yuna [em pé na pose de repouso](yuna_nekomimi/bigportraits/yuna.png), com os braços abaixados. Também foram atualizadas as [poses da personagem](tools/yuna_corpo.png), a [animação do capuz](tools/yuna_hood.gif) e a [folha de peças](tools/yuna_pecas.png).
+
+## 1.8.8 — Capuz sem faixa marrom
+
+- A abertura do capuz agora tem uma borda única em creme, com sombras claras nas dobras e na gola. [Frente, perfil e costas](tools/yuna_capuz_gola.png).
+- Com o capuz levantado, a franja permanece sobre os olhos e as mechas ficam dentro da abertura. Nas costas, o tecido cobre todo o cabelo. A versão sem capuz mantém o penteado e o laço.
+- A [animação de vestir e tirar o capuz](tools/yuna_hood.gif) recolhe as mechas ao subir pela nuca. Foram revisados os [quadros intermediários](tools/yuna_capuz_transicao.png) e as [poses de repouso, meditação, corrida e ataque](tools/yuna_hood.png). Os tempos e as mecânicas continuam iguais.
+
+## 1.8.7 — Inglês e português do Brasil
+
+- O idioma padrão do mod passa a ser inglês. Para usar português brasileiro, selecione **Language → Português (Brasil)** nas opções da Yuna e recarregue o mundo. Em servidores dedicados, a opção é `YUNA_LANGUAGE = "pt_BR"`. O menu de configuração usa o idioma do próprio DST.
+- A seleção de personagem, as falas, o Guizo Espiritual, a receita, a exaustão, as dicas de projeção e fantasma e os 40 rótulos da barra de possessão têm textos nos dois idiomas. As falas comuns em português usam o catálogo já instalado com o jogo.
+- Revisadas a [ficha em português](FICHA_YUNA.md) e as instruções de instalação. Adicionado o [guia em inglês](YUNA_GUIDE.md). O controle do fantasma com `X`, as distâncias, os limites de tempo e a prioridade do guizo equipado agora estão documentados.
+- Testados um mundo com a opção padrão e outro com português do Brasil. Os valores de combate, custos, controles e saves continuam iguais.
+
+## 1.8.6 — Blink durante a possessão
+
+- O Blink preserva a passada, o voo e o movimento subterrâneo da criatura. Ao perseguir um alvo, o animal recalcula o caminho a partir do destino.
+- Duas faixas de névoa azulada com faíscas acompanham a direção e a distância do teleporte. O efeito é calculado em cada cliente, sem mudar a cor do animal ou iluminar a tela inteira.
+- O teleporte continua instantâneo e mantém o custo de 10 de mana, a recarga de 1,5 s, a proteção de 0,4 s e as restrições de terreno. O rolamento da Yuna fora da possessão permanece igual.
+
+## 1.8.5 — Garras contra colmeias e ninhos
+
+- De mãos vazias, Yuna pode clicar com o botão esquerdo em colmeias, vespeiros e outras estruturas que aceitam ataques corpo a corpo. O dano padrão é de 27,2 em pé e 40,8 na postura selvagem. Estruturas não ativam o combo, o sangramento ou a emboscada.
+- Examinar com a tecla de inspeção e interações como colher continuam disponíveis. As garras respeitam as restrições de ataque a aliados, muros e alvos que exigem ataque forçado.
+- A mudança só oferece a ação de atacar. Cortar árvores, minerar e demolir continuam exigindo as ferramentas adequadas.
+
+## 1.8.4 — Armadilhas durante a possessão
+
+- O servidor verifica o contato com armadilhas a cada atualização da posse. Mesmo ao correr, a criatura pode acionar uma armadilha armada para sua espécie. O DST cuida da animação, da isca, do desgaste e da recompensa.
+- Aves ficam protegidas durante a decolagem, o voo e a descida. Ao tocar o chão, podem ser capturadas pela armadilha de pássaros.
+- A captura encerra a posse sem causar dano de choque espiritual. Yuna continua como espírito projetado ou fantasma, conforme entrou na posse.
+- Testei em servidor local a captura de corvo, coelho, aranha, sapo e tordo. O tordo passou em voo e foi capturado ao pousar. O sapo rendeu pernas de sapo. Os testes Lua também cobrem incompatibilidade de espécie, alcance, imunidade e saída como fantasma.
+
+---
+
+## 1.8.3 — Porquinho de gengibre, voo e retrato
+
+- A seleção de hospedeiros reconhece o Gingerbread Pig da Festa de Inverno, que usa a etiqueta `character`. Durante a posse, a reação de susto e a troca do porquinho por migalhas ao se afastar dos jogadores ficam pausadas. A caça volta a funcionar ao soltar.
+- As aves com as animações de corvo e papagaio-do-mar têm novos ciclos de voo em movimento e parado. O bico fica quase horizontal ao avançar. A decolagem e o pouso usam as animações do jogo.
+- O [retrato da Yuna](yuna_nekomimi/bigportraits/yuna.png) agora cabe inteiro na moldura nas duas versões da seleção de personagem. O ícone quadrado ganhou espaço nas bordas.
+
+---
+
+## 1.8.2 — Exaustão e limite de fome
+
+- Na emergência, Yuna volta com 1 HP. A base de vida, fome e sanidade permanece em 150 na configuração padrão. A fome começa com 70% bloqueados e a vida e a sanidade com 90%. O jogo calcula os percentuais sobre a barra inteira, inclusive para os efeitos de sanidade baixa.
+- Uma camada azul marca a parte bloqueada de cada barra. Em 5 minutos, o espaço é liberado aos poucos. Curar, comer e recuperar sanidade continuam necessários para preencher esse espaço. Se outra penalidade impuser um teto menor, ele prevalece.
+- Os limites iniciais de vida, fome e sanidade são 15, 45 e 15. Depois de 2 min e 30 s, os limites passam a 83, 98 e 83. Ao fim de 5 minutos, voltam a 150 e outra emergência fica disponível.
+- A exaustão em andamento continua depois de recarregar a partida. Saves antigos que omitiram a fome por ela estar no teto anterior preservam a quantidade que estava disponível.
+
+---
+
+## 1.8.1 — Possessão de NPCs de outros mods
+
+- O servidor identifica NPCs móveis de outros mods pelo registro de criaturas do DST e comunica a elegibilidade ao cliente. A seleção por clique, a busca com Espaço e a posse como fantasma usam essa identificação.
+- O ataque básico também funciona quando o próprio NPC escuta o evento de combate `doattack`. A barra oculta os comandos de ataque de criaturas pacíficas e o especial quando falta uma ação compatível.
+- Especiais compatíveis com ícone desconhecido usam uma estrela roxa desenhada em pixel art. A [folha de ícones](tools/yuna_actions.png) reúne 40 desenhos.
+- Os testes em Lua cobrem o ataque por evento, a posse de NPCs pacíficos, o ícone genérico e a proteção de chefes e seguidores de outros jogadores.
+
+---
+
+## 1.8.0 — Barra de habilidades e voo manual
+
+- Desenhei [39 ícones de pixel art](tools/yuna_actions.png) à mão. A barra aparece durante a possessão, mostra os comandos disponíveis e acompanha as teclas de projeção e Blink configuradas no mod.
+- O servidor informa a recarga do ataque, do especial e do Blink. Cada ícone tem contagem em décimos e uma sombra circular que diminui durante a recarga. O Blink escurece com menos de 10 de mana.
+- O ícone de especial acompanha o estado e o alvo da criatura, incluindo decolar ou pousar, cavar ou emergir, entrar ou sair do casco e dar o bote ou expelir uma bola de pelo.
+- Aves comuns se movem no chão com WASD, inclusive com Shift. Espaço ou F alterna entre decolar e pousar. Durante a posse, um susto não dispara a fuga automática do pássaro.
+- Testei em servidor local do DST a posse de um corvo, a decolagem, o pouso e as recargas independentes de ataque e uivo do cão. Testes Lua cobrem a troca dos ícones, a contagem e a ocultação de ações indisponíveis.
+
+---
+
+## 1.7.8 — Controle do guaxinim ao levar um golpe
+
+- O guaxinim possuído pula o chiado automático que travava o controle quando era atingido ou depois de certos botes. Ao possuir um guaxinim que já está chiando, a animação é encerrada.
+- O dano, o recuo normal do golpe e o bote continuam disponíveis. O guaxinim volta a chiar normalmente depois de ser solto.
+- Um servidor temporário do DST confirmou o chiado antes da posse e após soltar, o mesmo dano durante a posse, o recuo normal, o retorno do movimento e a execução do bote.
+
+---
+
+## 1.7.7 — Animação subterrânea da toupeira
+
+- A toupeira possuída usa o ciclo nativo de andar debaixo da terra. Virar durante a escavação muda a direção sem reiniciar a animação, e possuir uma toupeira enterrada preserva sua posição subterrânea.
+- Shift aumenta a velocidade de deslocamento enquanto ela cava, mantendo a reprodução da animação no ritmo original. Espaço ou F continua alternando entre emergir e se enterrar.
+- No servidor de teste do DST, a toupeira nativa e a possuída começaram a cavar uma vez e se moveram a 2,75 unidades/s sem Shift. A possuída chegou a 4,26 unidades/s com Shift, manteve o ciclo ao virar e voltou à pose subterrânea ao parar.
+
+---
+
+## 1.7.6 — Seleção de possessão e ataque
+
+- O retorno sem um guizo carregado corta **90%** dos máximos de vida, fome e sanidade no início. Com atributos de 150, os três limites começam em 15. A recuperação e o intervalo de emergência continuam com cinco minutos de jogo. Yuna volta com 1 HP.
+- Na projeção, clique numa criatura elegível a até 24 unidades. A alma segue o alvo escolhido e possui ao chegar a 5 unidades, respeitando o vínculo de 36 unidades até o corpo. **Espaço** seleciona a criatura elegível mais próxima. O fantasma também se aproxima e possui com o botão direito.
+- Durante a possessão de uma criatura de combate, um clique esquerdo mantém o alvo marcado. A criatura se aproxima e usa seus ataques repetidamente com a recarga normal. O comando termina quando o alvo morre, sai de alcance ou deixa de ser válido. WASD permite reassumir o movimento manual.
+- Num servidor de teste, a projeção e o fantasma chegaram aos alvos escolhidos. O hospedeiro perseguiu e acertou um inimigo, e o movimento manual cancelou o alvo. Os testes em Lua também cobriram a nova penalidade e sua recuperação.
+
+---
+
+## 1.7.5 — Postura selvagem e ficha da Yuna
+
+- A visão felina funciona na fase de noite durante toda a postura selvagem. Yuna continua enxergando parada ou atacando de quatro. Sair da postura ou amanhecer desliga o efeito.
+- De quatro, Yuna gasta 2 de estamina/s parada, 3,5/s atacando ou 5,5/s correndo. Quando a estamina zera, a postura termina. A seta da barra indica a intensidade do consumo.
+- Golpes causam 15% a mais de dano de combate após a armadura enquanto Yuna está de quatro. Fora da postura o multiplicador é removido. Velocidade, dano causado e gasto de fome preservam os valores anteriores.
+- A seleção de personagem e a descrição do mod mostram as habilidades e os custos da postura. A [ficha completa da Yuna](FICHA_YUNA.md) reúne atributos, controles, passivas, mana, guizo e riscos da possessão.
+- Em um servidor temporário do DST, o mesmo golpe tirou 20 de vida fora da postura e 23 de quatro. O teste confirmou visão à noite com Yuna parada, perda de estamina e retirada da visão e da vulnerabilidade ao esgotar a barra.
+
+---
+
+## 1.7.4 — Visão noturna durante a corrida
+
+- A visão felina liga somente na fase de noite e enquanto Yuna está correndo de quatro. Ela desliga ao parar, atacar, sair do modo selvagem ou amanhecer. Entrar no modo selvagem com Yuna parada nunca liga a visão.
+- Nas cavernas, a condição usa o horário do relógio da caverna. Na superfície, noites de lua cheia conservam a iluminação do jogo.
+- A opção antiga **Sempre** passa a exigir a corrida noturna, inclusive em mundos já salvos. A opção **Desativada** continua disponível. O servidor decide quando a proteção da visão felina vale e envia esse estado ao cliente.
+- O teste em um servidor local passou durante o dia, no entardecer, com Yuna parada à noite, durante a corrida à noite, ao parar e ao amanhecer. Os testes em Lua também cobriram cavernas, lua cheia e o efeito replicado.
+
+---
+
+## 1.7.3 — Encaixe e ritual do Guizo Espiritual
+
+- Yuna tem um encaixe próprio para o guizo na barra de equipamentos. O novo encaixe aparece só nela, sem ocupar um quadrado comum ou tomar o lugar do chapéu, da roupa ou da arma. Para mover um guizo antigo, equipe-o pelo inventário.
+- O guizo equipado aparece com o percentual de carga, pode ser recarregado com **Shift + V** e fica equipado ao morrer nos modos com fantasma. Guizos carregados no inventário comum também continuam válidos.
+- O aviso da recarga agora preserva a pose de meditação. A animação de fala do jogo interrompia essa pose e cancelava o ritual antes de aplicar a carga.
+- O contorno ganhou uma linha preta mais grossa, e o sprite no chão ficou cerca de 44% maior que na 1.7.2. O ícone mantém as dimensões do quadrado do inventário.
+- Em um servidor temporário do DST, verificamos o identificador do novo encaixe, a atualização da variável de rede, o guizo chegando a 100%, o consumo do combustível e a retenção do item quando o inventário é derrubado.
+
+---
+
+## 1.7.2 — Tamanho do Guizo Espiritual
+
+- Reduz o ícone no inventário de 128 para 64 pixels e deixa uma margem na parte inferior para a durabilidade. A alteração vale para o guizo vazio e carregado.
+- Aumenta o sprite no chão em 2,25 vezes, mantendo o mesmo desenho e ponto de apoio.
+
+---
+
+## 1.7.1 — Ícone e sprite do Guizo Espiritual
+
+- Registra no prefab o atlas, a textura e a animação do Guizo Espiritual. Corrige o quadrado do inventário que mostrava só o percentual e o item invisível no chão.
+- Um servidor de teste local carregou a animação do guizo vazio e trocou para a do guizo carregado. O teste em Lua passou a conferir a lista de arquivos de arte do prefab.
+
+---
+
+## 1.7.0 — Guizo no inventário
+
+- O Guizo Espiritual virou um item com desenho original de bronze e uma lua crescente. O ícone fica esverdeado com a carga ativa. O quadrado do inventário mostra **100%** com uma carga ou **0%** quando a carga é gasta. A contagem da exaustão segue disponível no HUD.
+- Yuna inicia com um guizo carregado. Ao carregar um save anterior, a carga que estava salva na personagem é convertida em um guizo físico uma única vez. Depois disso, o próprio inventário salva o item e a durabilidade.
+- Nos modos com fantasma, o guizo permanece com Yuna após a morte. Ele usa os espaços do inventário principal, para que a queda da mochila não afete o retorno. Em modos que obrigam a escolher outro personagem após morrer, a queda de itens segue a regra do mundo.
+- **Shift + V** procura o item antes de começar a meditação. Sem ele, Yuna avisa que precisa do guizo. A recarga leva três segundos e confere o mesmo item, a mana e o combustível antes de gastar os recursos.
+- Com o guizo carregado em mãos, o retorno pelos próprios ossos consome a carga ao reviver e deixa o guizo vazio no inventário. Se o guizo estiver vazio ou tiver sido perdido, valem os cinco minutos de exaustão e intervalo da emergência.
+- A fabricação nas abas **Personagem** e **Magia** cria um guizo vazio por 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo. A receita fica disponível quando Yuna não estiver levando um guizo. Use o ritual para carregar o item novo.
+- Os testes simulados passaram com o guizo retido na morte, com uma tentativa de recarga sem item, com descarte durante a recarga e com a conservação da carga nos saves anteriores.
+
+[Desenho do guizo](tools/yuna_spirit_bell.png)
+
+---
+
+## 1.6.1 — Receita do Guizo Espiritual
+
+Quando o indicador mostrar **Guizo 0/1**, abra a aba **Personagem** ou **Magia** e procure **Guizo Espiritual**. O ícone é o sino dourado do jogo. A receita funciona desde o início, sem estação de ciência. Só Yuna viva e de volta ao próprio corpo pode fabricar.
+
+| Como restaurar a carga | Custo | Como usar |
+| --- | --- | --- |
+| Fabricar o Guizo Espiritual | 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo | Menu de fabricação. Funciona com zero de mana. |
+| Ritual de meditação | 50 de mana e 1 Combustível do Pesadelo | Shift + V por 3 segundos de meditação. |
+
+- A fabricação restaura **1/1** diretamente na personagem, mesmo com o inventário cheio. O guizo continua ligado à Yuna quando ela morre. O retorno pelos ossos consome a carga.
+- O servidor bloqueia a fabricação com carga cheia, durante o ritual, em projeção ou como fantasma. A receita fica disponível novamente quando a carga é gasta. A contagem de cinco minutos da exaustão é preservada.
+- A carga restaurada continua salva ao desconectar. A atualização mantém as cargas e os tempos de exaustão da versão 1.6.0.
+- Os testes em Lua 5.1 cobriram o bloqueio para outros personagens, a cobrança dos ingredientes, a tentativa de fabricar em duplicidade, o inventário cheio, o retorno com a carga fabricada e a persistência da exaustão. A cobrança também foi conferida com funções do construtor do DST e inventário simulado. Falta validar o menu e a sincronização em partida real.
+
+---
+
+## 1.6.0 — Guizo espiritual e balanceamento
+
+### Como usar o guizo
+
+- Cada Yuna começa com **1/1 carga**, inclusive ao abrir um save da versão anterior pela primeira vez. O guizo é uma habilidade exclusiva dela. Não ocupa espaço, não cai no chão e não pode ser transferido.
+- Como fantasma livre, chegue a até **5 unidades** e clique com o **botão direito nos ossos da morte atual**. O servidor verifica a personagem, o dono e a morte. O retorno consome a carga e remove os ossos somente depois da confirmação. Yuna volta com **1 de vida**, sem custo de mana. Resgates por aliados e outras formas de ressurreição do jogo preservam a carga.
+- Para recarregar em vida, use **Shift + V** e complete **3 segundos** de meditação com pelo menos **50 de mana** e **1 Combustível do Pesadelo** no inventário. O servidor confere ambos no início e no fim e só cobra ao concluir. Interromper o ritual preserva os recursos. Se você alterou a tecla de meditação, use Shift com a tecla escolhida. **V** sozinho continua sendo a meditação comum.
+- O indicador junto da mana mostra a carga e o tempo restante. Como fantasma, a faixa no topo e a dica sobre os ossos indicam quando o retorno está disponível.
+
+### Emergência com o guizo vazio
+
+- Sem carga, o mesmo clique nos próprios ossos permite voltar com **1 de vida**. Uma única contagem de **300 segundos de jogo** controla a exaustão e o bloqueio de outra emergência. Não há recarga automática do guizo.
+- A exaustão corta **70% dos máximos de vida, fome e sanidade**. Os tetos retornam gradualmente ao normal. Aumentar os tetos não recupera pontos nas barras. Outras penalidades do jogo continuam valendo.
+
+| Tempo após a emergência | Teto de cada atributo com base 150 e sem outras penalidades |
+| --- | ---: |
+| Imediatamente | 45 |
+| 1 min | 66 |
+| 2 min | 87 |
+| 3 min | 108 |
+| 4 min | 129 |
+| 5 min | 150 |
+
+- Se Yuna morrer de novo com o guizo vazio durante esse tempo, ainda pode possuir animais, esperar a contagem terminar como fantasma ou usar os meios de resgate do mundo. É possível recarregar em vida e gastar uma carga normal durante a exaustão. Isso preserva o tempo restante.
+- A carga, a identificação da morte e o tempo restante são salvos ao desconectar. O relógio volta a correr ao entrar. Em um save antigo com Yuna já morta e sem identificador de morte, a migração procura os ossos mais próximos do mesmo usuário e da mesma personagem.
+
+### Mana e possessão
+
+- Fantasma livre recupera **3 de mana/s**, inclusive em movimento. Projeção livre com o corpo vivo recupera **1/s**. Yuna viva e em repouso recupera **1/s** e meditando recupera **3,5/s**.
+- Possuir um animal requer **5 de mana disponíveis** e independe da carga e da exaustão. A possessão mantém o consumo de **2/s** para animais pacíficos e **3,5/s** para animais de combate. Chefes e jogadores continuam bloqueados.
+- Se o animal morre com Yuna viva e ainda no controle, ela recebe **metade da vida efetivamente perdida durante a possessão**, somada até o limite da vida máxima do animal na entrada. A conta inclui o golpe fatal e desconta a parte do golpe que excedeu a vida restante. Cura não apaga perdas anteriores.
+- Exemplo com um animal de 100 de vida máxima já ferido ao ser possuído. Se ele começa com 40 e morre sem curar, Yuna sofre 20. Se as perdas somadas chegarem a 120 por causa de curas, o choque fica limitado a 50. Soltar antes da morte ou possuir como fantasma evita o choque. Cada nova possessão começa uma conta nova.
+
+### Outros ajustes
+
+- As garras passam de 34 para **27,2** de dano padrão, ou **40,8** no modo selvagem. O terceiro acerto recupera **2 de estamina** em vez de 8. O multiplicador de 1,5×, o sangramento, a corrida e a esquiva mantêm os valores anteriores.
+- A visão noturna padrão exige o modo selvagem. O capuz levantado sem chapéu protege **70%** da chuva. Mundos com configurações salvas podem manter os valores anteriores de dano das garras e visão noturna.
+- Pratos preparados de peixe dão **25% a mais de cura positiva**. Uma porção que curava 40 passa a curar 50. Fome e sanidade seguem a receita. Carnes voltam a aplicar as penalidades normais.
+
+### Verificação
+
+Os 16 scripts passaram pela compilação de sintaxe em Lua 5.1. O teste em [tools/test_yuna_balance.lua](tools/test_yuna_balance.lua) simula os componentes do jogo e cobre o guizo, os 300 segundos de recuperação, a reconexão, a possessão, o dano, os atalhos, as regras de balanceamento e o indicador de mana. A partida real e a sincronização entre dois clientes ainda precisam de validação dentro do DST.
 
 ---
 
@@ -68,21 +287,23 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 - A personagem, as patinhas, a cauda, o capuz e os retratos usam desenhos feitos em código. A franja cobre os olhos em todas as vistas.
 - O [projeto Spriter](yuna_nekomimi/exported/yuna/yuna.scml) abre com a entidade `Yuna`. Os seis clipes mostram frente, perfil e costas com o capuz abaixado e levantado. Cada orelha, a franja, o cabelo, o rosto, o rubor, o capuz e o laço têm peças próprias.
 - As [35 expressões](tools/yuna_expressions.png) incluem 29 quadros de frente e 6 de perfil. A animação do jogo escolhe o quadro durante a corrida, o ataque, as falas, a alimentação, a meditação e as reações.
-- [Poses no jogo renderizadas pelo código](tools/yuna_poses.png) · [Poses com capuz](tools/yuna_hood.png) · [Versão anterior](versoes/yuna_nekomimi-1.4.0.zip)
+- [Poses no jogo renderizadas pelo código](tools/yuna_poses.png) · [Poses com capuz](tools/yuna_hood.png)
 
 ## Controles e Atalhos Padrão
 
 | Tecla / Botão | Ação | Observações |
 | :--- | :--- | :--- |
 | **`X`** | Projeção Espiritual / Voltar ao Corpo | Deixa o corpo no chão e flutua como espírito (`>= 5` de mana). Pressionar novamente volta ao corpo. |
-| **`Z`** | Modo Selvagem (4 Patas) | Velocidade extra, **`1.5x` de dano** e combo de sangramento. Exige `>= 15` de estamina e espaço livre se estiver segurando item. |
-| **`H`** | Capuz de Gatinho | Coloca/tira o capuz. Levantado (sem chapéu): **100% de proteção contra chuva** + habilita **Caça Furtiva** à noite/cavernas. |
+| **`Z`** | Modo selvagem | Mais velocidade e dano causado. Gasta estamina até parada e recebe 15% a mais de dano de golpes. Exige 15 de estamina para entrar. |
+| **`H`** | Capuz de gatinho | Levantado sem chapéu, protege 70% da chuva e habilita a Caça Furtiva no entardecer, à noite e nas cavernas. |
 | **`Mouse3`** (Botão do Meio) | Rolamento Felino / Blink | Na Yuna: rolamento com i-frames. Em animal possuído: **Blink** (teleporte curto com i-frames). Custa `10` de mana, cooldown `1.5s`. Configurável. |
 | **`V`** | Meditação | Senta e recupera **`+3.5` mana/s**, **`+2.5` sanidade/min**, **`+0.5` vida/s** e **`+10` estamina/s**, consumindo **`-0.5` fome/s**. |
+| **Fabricação → Personagem ou Magia** | Guizo Espiritual | Sem um guizo no inventário, fabrique um item vazio com 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo. |
+| **`Shift + V`** | Carregar o guizo | Em vida e com o guizo vazio equipado ou no inventário, medite por 3 segundos. Custa 50 de mana e 1 Combustível do Pesadelo ao concluir. |
 | **`Shift`** (possuindo animal) | Correr / Acelerar | Multiplica velocidade (`1.55x` terrestre / `13.0` voo de pássaro) e animação (`1.45x`). |
 | **`Espaço`** (possuindo animal) | Habilidade Especial | Decolar/pousar (pássaro), emergir/esconder (toupeira), casco (slurtle/snurtle/rocky/spider_hider), isca (worm) ou ataques especiais de `CREATURE_SPECIALS`. |
-| **`Botão Esq.`** | Atacar | Na Yuna: garras rápidas desarmada (`34` base / `51` no modo selvagem). No animal: ataque básico do monstro. |
-| **`Botão Dir.`** | Possuir / Soltar / Reviver | Como espírito ou fantasma: possui animal próximo ou **próprio esqueleto (`10` de mana → revive com `1` HP)**. Dentro de um animal: solta. |
+| **Botão esquerdo** | Atacar ou selecionar | Garras desarmada (27,2 de dano padrão ou 40,8 no modo selvagem). Na projeção, segue uma criatura para possuir. Com um hospedeiro de combate, fixa o alvo de ataque. |
+| **Botão direito** | Possuir, soltar ou reviver | Clique em um animal para segui-lo e possuir ao chegar perto. Durante a possessão, solte o animal. Como fantasma livre, clique nos próprios ossos para usar uma carga ou a emergência disponível. |
 
 ---
 
@@ -119,7 +340,7 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 - Verificado contra `combat.lua` (`GetAttacked_Internal`) e `health.lua` (`DoDelta`) do DST:
   - Armadura equipada no inventário (ex.: capacete de Merm Guard), absorção de casco (`Slurtle`/`Snurtle`/`Rocky`/`Spider Hider`), sela e defesa planar funcionam **100% normalmente**.
   - A tag temporária `character` usada para aggro **não** ignora armadura nem ativa escala de dano contra jogador (`CanApplyPlayerDamageMod` checa apenas `isplayer` ou `player_damagescale`).
-  - O choque espiritual de **50% da vida máxima** na Yuna só dispara se o animal morrer *após* toda a defesa dele ser aplicada.
+  - O choque ao morrer o animal corresponde à metade das perdas reais de vida durante a possessão, limitadas à vida máxima do animal na entrada.
 
 ### 6. Animais Fugindo da Yuna Fantasma (`yuna.lua`, `yuna_projection.lua`)
 - **Problema:** Fantasmas no DST mantêm a tag `scarytoprey` e não possuem `notarget`, fazendo presas (`rabbit`, `bird`, `mole`, `perd`, `catcoon`, `pig`, `koalefant`) fugirem via `RunAway`.
@@ -145,18 +366,16 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 - **Toupeira:** emerge automaticamente ao ser possuída e alterna enterrar/emergir com `Espaço` ou `F`.
 - **Sprint animal (`Shift`):** `1.55x` velocidade (`13.0` voando) + `AnimState:SetDeltaTimeMultiplier(1.45)`.
 - **Adaptador Multi-Ataque (`CREATURE_SPECIALS` + `SPECIAL_LABELS`):** especiais mapeados para aranhas (`warrior`, `dropper`, `spitter`, `moon`, `healer`, `hider`), `catcoon`, `squid`, `spat`, `walrus`, `knight`, `crabking_mob`, `birchnutdrake`, `bird_mutant`, `buzzard`, `gnarwail`, `monkey`, `merm`/`mermguard`, `mossling`, `mushgnome`, `shark`, `hound`s, `warglet`, `werepig`, `moonpig`, `fruitdragon`, `cave_vent_mite`, `archive_centipede`, `molebat`, `grassgator`, `beefalo`, `koalefant`, `slurtle`/`snurtle`, `rocky`, `worm` e `mole`.
-- **Aggro e regras de segurança:** inimigos continuam hostis ao animal possuído (tag `yuna_possessed` + tag temporária `character` + scan de aggro `0.5s`); jogadores (`isplayer`) e chefes nunca podem ser possuídos; morte do animal enquanto Yuna está viva causa choque espiritual de **50% da vida máxima**.
+- **Aggro e regras de segurança:** inimigos continuam hostis ao animal possuído (tag `yuna_possessed` + tag temporária `character` + scan de aggro `0.5s`); jogadores (`isplayer`) e chefes nunca podem ser possuídos; o choque só atinge Yuna viva se o animal morrer durante a possessão.
 
-### Possessão como Fantasma & Reviver pelo Próprio Esqueleto (`10` de Mana → `1` HP)
-- Rastreamento automático do esqueleto da Yuna (`skeleton_player` / `shallow_grave_player`) via `_yuna_skeleton`.
-- Destaque dourado no esqueleto quando a mana está `>= 10` e banner no topo informando o status da mana.
-- Clicar com o **Botão Direito** perto do próprio esqueleto (`<= 5` unidades) gastando **`10` de mana** revive a Yuna com **`1` de vida** (reaplicado após o estado de renascimento).
-- *(Nota: a versão intermediária com "pontos espirituais" separados foi removida completamente — agora tudo usa a **Mana** existente.)*
+### Possessão como fantasma e retorno pelos próprios ossos
+- O servidor identifica a morte atual e o dono de `skeleton_player` ou `shallow_grave_player`. O botão direito usa uma carga ou a emergência disponível, a até 5 unidades dos ossos. Yuna volta com 1 de vida.
+- O guizo vazio não impede a possessão. Veja as regras atuais de recarga e exaustão na [ficha da Yuna](FICHA_YUNA.md#guizo-espiritual).
 
 ### Sistema de Mana (`0–100`) & `YunaManaBadge`
 - Barra azul vertical (**top-down**, `circular_meter = false`) ao lado dos status padrão, com ícone e setas de taxa.
-- **Recuperação:** `+1.0/s` parada (viva ou fantasma), **`+3.5/s`** meditando.
-- **Dreno na projeção:** `-1.0/s` em espírito livre, `-2.0/s` em animal pacífico, `-3.5/s` em animal de combate.
+- **Recuperação** de 1 de mana/s em repouso ou projeção livre em vida, 3/s como fantasma livre e 3,5/s meditando.
+- **Possessão** requer 5 de mana disponíveis para começar e consome 2/s em animal pacífico ou 3,5/s em animal de combate.
 - Salva e restaura em `OnSave`/`OnLoad`.
 
 ### Meditação (`V`)
@@ -176,9 +395,9 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 
 ### Estamina (`0–100`), `YunaStaminaBadge` & Modo Selvagem `1.5x`
 - Inspirado no multiplicador do *red mode* do mod de referência **芒伊木** (`3027486043`).
-- `externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")` no modo de 4 patas (`34` → **`51`** nas garras, período `0.28s`).
+- `externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")` no modo de 4 patas (`27,2` → **`40,8`** nas garras, período `0.28s`).
 - Exige **`>= 15`** de estamina para entrar no modo selvagem; ao zerar, sai automaticamente.
-- **Dreno no modo selvagem:** `-5.5/s` correndo, `-3.5/s` atacando, `+2.0/s` parado.
+- **Dreno no modo selvagem** de 5,5/s correndo, 3,5/s atacando e 2/s parada. Golpes causam 15% a mais de dano de combate após a armadura durante a postura.
 - **Recuperação fora do modo selvagem:** `+10.0/s` meditando, `+7.5/s` parado/em projeção, `+4.5/s` andando.
 - Badge dourado posicionado logo abaixo da **Mana** (oculto durante possessão de animal e em modo fantasma).
 
@@ -186,19 +405,15 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 - Ao possuir um animal, os medidores pessoais da Yuna (`heart`, `stomach`, `brain`, `moisturemeter`, `boatmeter`, `yuna_stamina`) ficam ocultos e o badge **`YunaAnimalHealthBadge`** aparece no lugar do coração, mantendo a **Mana** visível.
 - Sincronizado via netvars `_yuna_animal_hp` e `_yuna_animal_maxhp` (`healthdelta` + dedupe no `UpdateProjection`), com rótulo `HP/Max` (ou `∞` para peixes sem vida), pulsos de dano/cura e alerta abaixo de `25%`.
 
-### Capuz Impermeável
-- Quando `inst._yuna_hood_up` está ativo e não há chapéu equipado (`EQUIPSLOTS.HEAD == nil`), aplica `moisture.waterproofnessmodifiers:SetModifier(inst, 1.0, "yuna_hood")`, garantindo **100% de imunidade à chuva**. Ao equipar chapéu ou abaixar o capuz, o modificador é removido.
+### Proteção do capuz
+- O capuz levantado sem chapéu concede 70% de proteção contra chuva. Equipar um chapéu ou abaixar o capuz remove o bônus.
 
-### Dieta Nekomimi Aprimorada
-- Lista `FISH_PREFABS` expandida com `unagi`, `lobsterbisque`, `lobsterdinner`, `barnaclestuffedfishhead` e `frogfishbowl`.
-- Bônus ampliado para qualquer peixe ou fruto do mar:
-  - **Vida:** `1.35x + 15` (quando positivo)
-  - **Fome / Saturação:** `1.50x + 20` (quando positivo)
-  - **Sanidade:** `1.35x + 20` (quando positivo)
+### Dieta da Yuna
+- Só a cura positiva de pratos preparados de peixe recebe o multiplicador de 1,25. Fome, sanidade e penalidades alimentares seguem as regras do jogo.
 
 ### Passivas Felinas de Combate (`yuna_skills.lua`)
-- **Garras Sangrentas (combo de 3 golpes no modo selvagem):** desarmada em 4 patas, o **3º acerto** dentro de `3.5s` causa **`+15`** de dano instantâneo, aplica sangramento (**`6` dano/s por `4s` = `24` total**, FX `minotaur_blood1`), `shadowstrike_slash_fx` e recupera **`+8` de estamina**.
-- **Caça Furtiva (emboscada noturna com capuz):** com capuz levantado (sem chapéu), à noite ou em cavernas, fora de combate há `>= 8s` e fora de recarga (`10s`), partículas vermelhas (**`yuna_ambush_fx`**) ficam ativas ao redor da Yuna e o primeiro golpe causa **`+75%` de dano bônus** (mínimo `15`, FX `shadowstrike_slash2_fx`).
+- **Garras Sangrentas (combo de 3 golpes no modo selvagem):** desarmada em 4 patas, o **3º acerto** dentro de `3.5s` causa **`+15`** de dano instantâneo, aplica sangramento (**`6` dano/s por `4s` = `24` total**, FX `minotaur_blood1`), `shadowstrike_slash_fx` e recupera **`+2` de estamina**.
+- **Caça Furtiva (emboscada noturna com capuz):** com capuz levantado (sem chapéu), ao entardecer, à noite ou em cavernas, fora de combate há `>= 8s` e fora de recarga (`10s`), partículas vermelhas (**`yuna_ambush_fx`**) ficam ativas ao redor da Yuna e o primeiro golpe causa **`+75%` de dano bônus** (mínimo `15`, FX `shadowstrike_slash2_fx`).
 
 ---
 
@@ -206,15 +421,18 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 
 - `yuna_nekomimi/modinfo.lua` — configurações de teclas (`Mouse3` padrão em `KEY_DODGE`, `KEY_MEDITATE`, etc.) e descrição atualizada.
 - `yuna_nekomimi/modmain.lua` — registro de prefabs/stategraphs/RPCs, hooks de `skeleton_player`, `shallow_grave_player`, `playercontroller`, `hoverer`, `statusdisplays` e handlers de `Mouse3`.
-- `yuna_nekomimi/scripts/prefabs/yuna.lua` — Mana, Estamina, netvars (`_yuna_vessel`, `_yuna_animal_hp`, `_yuna_skeleton`), capuz impermeável, dieta de peixes, `1.5x` dano selvagem, anti-fuga fantasma, revive `1` HP.
-- `yuna_nekomimi/scripts/yuna_projection.lua` — projeção, possessão, `CREATURE_SPECIALS`, `EquipWeaponItem`, `BlinkAnimal`, `SyncAnimalHealth`, revive pelo esqueleto (`10` mana), aggro e choque psíquico.
+- `yuna_nekomimi/scripts/prefabs/yuna.lua` — Mana, Estamina, netvars (`_yuna_vessel`, `_yuna_animal_hp`, `_yuna_skeleton`), capuz com 70% de proteção, dieta de peixes, `1.5x` dano selvagem, anti-fuga fantasma, revive `1` HP.
+- `yuna_nekomimi/scripts/prefabs/yuna_spirit_bell.lua` — item com durabilidade, ícones e retenção na morte nos modos com fantasma.
+- `yuna_nekomimi/scripts/yuna_bell.lua` — limite da receita, vínculo com os ossos, ritual, carga, retorno, exaustão e persistência.
+- `yuna_nekomimi/scripts/yuna_projection.lua` — projeção, possessão, habilidades, controle de vida e cálculo do choque por animal.
 - `yuna_nekomimi/scripts/yuna_skills.lua` — `Dodge`/Blink, `ToggleMeditate` (+partículas +HP/fome), `AttachCombatPassives` (Garras Sangrentas + Caça Furtiva + FX vermelho).
 - `yuna_nekomimi/scripts/yuna_spirit_controls.lua` — controles cliente, hoverer sem sobreposição, highlights de visão espiritual/esqueleto, banner de fantasma/mana, labels de especiais e `Mouse3 blink`.
 - `yuna_nekomimi/scripts/prefabs/yuna_spirit.lua` — entidade do espírito projetado + `Dissipate()`.
 - `yuna_nekomimi/scripts/prefabs/yuna_meditate_fx.lua` — partículas azuis `VFXEffect` da meditação.
 - `yuna_nekomimi/scripts/prefabs/yuna_ambush_fx.lua` — partículas vermelhas `VFXEffect` da Caça Furtiva.
-- `yuna_nekomimi/scripts/widgets/yuna_mana_badge.lua` — HUD de Mana top-down.
+- `yuna_nekomimi/scripts/widgets/yuna_mana_badge.lua` — medidor de mana e tempo de exaustão.
 - `yuna_nekomimi/scripts/widgets/yuna_stamina_badge.lua` — HUD de Estamina top-down.
 - `yuna_nekomimi/scripts/widgets/yuna_animal_health_badge.lua` — HUD de Vida do animal possuído.
 - `tools/generate_yuna_sprites.py` — calibração `calibrate_dst_gamma`.
 - `tools/verify_mod.py` — lista de arquivos obrigatórios e validação binária atualizada.
+- `tools/test_yuna_balance.lua` — testes com componentes simulados em Lua 5.1.

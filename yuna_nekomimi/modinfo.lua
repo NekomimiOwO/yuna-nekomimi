@@ -1,16 +1,34 @@
-name = "Yuna - The Nekomimi"
-description = [[
-Jogue com Yuna, a Nekomimi ágil! (Play as Yuna, the Agile Nekomimi!)
+-- DST reads this file before loading world settings. Its menu uses the
+-- game's locale. YUNA_LANGUAGE below controls the text inside the world.
+local function T(en, pt)
+    if locale == "pt" or locale == "pt_BR" or locale == "pt-br" then return pt end
+    return en
+end
 
-🐾 Habilidades / Perks:
-• Projeção (X): deixe o corpo no chão e flutue com WASD. Clique direito perto de um animal para possuí-lo ou soltá-lo. Como fantasma, junte 10 de mana para possuir seu esqueleto e reviver com 1 HP!
-• Modo selvagem (Z): corra de quatro gastando estamina, com velocidade extra, 1.5x de dano e sangramento no 3º golpe de garra.
-• Capuz de Gatinho (H): protege 100% contra chuva quando levantado (sem chapéu) e habilita ataque furtivo à noite/cavernas.
-• Instinto Felino: Visão noturna no escuro/cavernas e ataques rápidos com garras quando está de mãos livres ou de 4 patas.
-• Dieta Nekomimi: Ama peixes e frutos do mar (+Vida/Fome/Sanidade extra) e pode comer carnes cruas ou de monstro sem penalidades.
-]]
+name = "Yuna - The Nekomimi"
+description = T([[
+Yuna, the Nimble Nekomimi
+
+• 150 Health, Hunger and Sanity. 100 Mana and Stamina.
+• Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage and drain stamina even when still.
+• X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
+• V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
+• Middle mouse rolls or blinks for 10 mana.
+• Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
+• H raises the hood. With no hat, gain 70% rain protection and ambush in low light. Fish dishes heal 25% more.
+]], [[
+Yuna, a Nekomimi Ágil
+
+• 150 de vida, fome e sanidade. 100 de mana e estamina.
+• Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate e gaste estamina mesmo parada.
+• X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
+• V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
+• O botão do meio usa rolamento ou Blink por 10 de mana.
+• Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
+• H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva e emboscada no escuro. Pratos de peixe curam 25% a mais.
+]])
 author = "Yuna Mod Team"
-version = "1.5.9"
+version = "1.8.9"
 
 forumthread = ""
 
@@ -33,7 +51,7 @@ server_filter_tags = {
 }
 
 local key_options = {
-    {description = "Z (Padrão / Default)", data = "KEY_Z"},
+    {description = T("Z (Default)", "Z (Padrão)"), data = "KEY_Z"},
     {description = "X", data = "KEY_X"},
     {description = "C", data = "KEY_C"},
     {description = "V", data = "KEY_V"},
@@ -49,13 +67,13 @@ local key_options = {
     {description = "F", data = "KEY_F"},
     {description = "Q", data = "KEY_Q"},
     {description = "E", data = "KEY_E"},
-    {description = "Left Shift", data = "KEY_LSHIFT"},
-    {description = "Left Alt", data = "KEY_LALT"},
-    {description = "Left Ctrl", data = "KEY_LCTRL"},
+    {description = T("Left Shift", "Shift esquerdo"), data = "KEY_LSHIFT"},
+    {description = T("Left Alt", "Alt esquerdo"), data = "KEY_LALT"},
+    {description = T("Left Ctrl", "Ctrl esquerdo"), data = "KEY_LCTRL"},
 }
 
 local hood_key_options = {
-    {description = "H (Padrão / Default)", data = "KEY_H"},
+    {description = T("H (Default)", "H (Padrão)"), data = "KEY_H"},
     {description = "C", data = "KEY_C"},
     {description = "V", data = "KEY_V"},
     {description = "X", data = "KEY_X"},
@@ -65,16 +83,27 @@ local hood_key_options = {
     {description = "J", data = "KEY_J"},
     {description = "K", data = "KEY_K"},
     {description = "R", data = "KEY_R"},
-    {description = "Desativado / Disabled", data = "NONE"},
+    {description = T("Disabled", "Desativado"), data = "NONE"},
 }
 
 configuration_options = {
     {
-        name = "KEY_SPIRIT",
-        label = "Tecla da projeção",
-        hover = "Sai do corpo ou volta a ele. Em caso de conflito com os outros atalhos, usa a primeira tecla livre entre X, V e B.",
+        name = "YUNA_LANGUAGE",
+        label = T("Language", "Idioma"),
+        hover = T("Sets Yuna's in-game text for everyone in this world. The setup menu follows the game's language.",
+                  "Define o idioma da Yuna para todos neste mundo. O menu de configuração segue o idioma do jogo."),
         options = {
-            {description = "X (Padrão)", data = "KEY_X"},
+            {description = "English", data = "en"},
+            {description = "Português (Brasil)", data = "pt_BR"},
+        },
+        default = "en",
+    },
+    {
+        name = "KEY_SPIRIT",
+        label = T("Spirit projection key", "Tecla de projeção"),
+        hover = T("Leave your body or return to it. Key conflicts use the first available key among X, V and B.", "Saia do corpo ou volte a ele. Em caso de conflito, usa a primeira tecla livre entre X, V e B."),
+        options = {
+            {description = T("X (Default)", "X (Padrão)"), data = "KEY_X"},
             {description = "Z", data = "KEY_Z"},
             {description = "C", data = "KEY_C"},
             {description = "V", data = "KEY_V"},
@@ -87,24 +116,24 @@ configuration_options = {
     },
     {
         name = "KEY_QUADRUPED",
-        label = "Tecla do modo selvagem (Feral stance)",
-        hover = "Corre de quatro gastando estamina, ganhando velocidade extra e 1.5x de dano.",
+        label = T("Feral stance key", "Tecla do modo selvagem"),
+        hover = T("Move faster and deal 50% more damage. Take 15% more combat damage and drain stamina even when still.", "Ganhe velocidade e 50% de dano. Gaste estamina mesmo parada e receba 15% a mais de dano de combate."),
         options = key_options,
         default = "KEY_Z",
     },
     {
         name = "KEY_HOOD",
-        label = "Tecla: Capuz (Hood Toggle Key)",
-        hover = "Coloca ou tira o capuz de gatinho. Quando levantado (sem chapéu), impede que a Yuna se molhe na chuva.",
+        label = T("Hood key", "Tecla do capuz"),
+        hover = T("Raise or lower your hood. Without a hat, the raised hood provides 70% rain protection.", "Levante ou abaixe o capuz. Sem chapéu, o capuz levantado dá 70% de proteção contra chuva."),
         options = hood_key_options,
         default = "KEY_H",
     },
     {
         name = "KEY_DODGE",
-        label = "Tecla: Rolamento / Blink",
-        hover = "Rolamento felino (Yuna) ou Blink (animal possuído) com breve invulnerabilidade. Custa 10 de mana e tem recarga de 1.5s.",
+        label = T("Roll / Blink key", "Tecla de rolamento e Blink"),
+        hover = T("Roll as Yuna or blink as a possessed creature. Costs 10 mana and grants 0.4 s of invulnerability. Cooldown of 1.5 s.", "Role como Yuna ou use Blink durante a posse. Custa 10 de mana e dá 0,4 s de invulnerabilidade. Recarga de 1,5 s."),
         options = {
-            {description = "Mouse3 / Botão do Meio (Padrão)", data = "MOUSEBUTTON_MIDDLE"},
+            {description = T("Middle mouse (Default)", "Botão do meio (Padrão)"), data = "MOUSEBUTTON_MIDDLE"},
             {description = "C", data = "KEY_C"},
             {description = "V", data = "KEY_V"},
             {description = "B", data = "KEY_B"},
@@ -113,16 +142,16 @@ configuration_options = {
             {description = "K", data = "KEY_K"},
             {description = "R", data = "KEY_R"},
             {description = "Q", data = "KEY_Q"},
-            {description = "Left Alt", data = "KEY_LALT"},
+            {description = T("Left Alt", "Alt esquerdo"), data = "KEY_LALT"},
         },
         default = "MOUSEBUTTON_MIDDLE",
     },
     {
         name = "KEY_MEDITATE",
-        label = "Tecla: Meditação",
-        hover = "Senta para meditar: regenera mana (+3.5/s), sanidade (+2.5/min) e vida (+0.5/s), consumindo fome (-0.5/s).",
+        label = T("Meditation key", "Tecla de meditação"),
+        hover = T("Recover mana, health, sanity and stamina. Hold Shift and press this key to charge the bell in 3 s for 50 mana and 1 Nightmare Fuel.", "Recupere mana, vida, sanidade e estamina. Use Shift com esta tecla para carregar o guizo em 3 s por 50 de mana e 1 Combustível do Pesadelo."),
         options = {
-            {description = "V (Padrão)", data = "KEY_V"},
+            {description = T("V (Default)", "V (Padrão)"), data = "KEY_V"},
             {description = "C", data = "KEY_C"},
             {description = "B", data = "KEY_B"},
             {description = "G", data = "KEY_G"},
@@ -135,66 +164,65 @@ configuration_options = {
     },
     {
         name = "DEFAULT_HOOD",
-        label = "Capuz Inicial (Starting Hood)",
-        hover = "Escolha se Yuna começa com o capuz abaixado ou levantado.",
+        label = T("Starting hood", "Capuz inicial"),
+        hover = T("Choose whether Yuna starts with her hood up or down.", "Escolha se Yuna começa com o capuz levantado ou abaixado."),
         options = {
-            {description = "Abaixado (Hood Down)", data = false},
-            {description = "Levantado (Hood Up)", data = true},
+            {description = T("Down", "Abaixado"), data = false},
+            {description = T("Up", "Levantado"), data = true},
         },
         default = false,
     },
     {
         name = "QUAD_SPEED_MULT",
-        label = "Velocidade de 4 Patas (4-Paw Speed)",
-        hover = "Multiplicador de velocidade ao correr de 4 patas.",
+        label = T("Feral movement speed", "Velocidade no modo selvagem"),
+        hover = T("Movement speed bonus while on all fours.", "Bônus de velocidade ao andar de quatro."),
         options = {
-            {description = "+25% (1.25x)", data = 1.25},
-            {description = "+40% (1.40x - Padrão)", data = 1.40},
-            {description = "+50% (1.50x)", data = 1.50},
-            {description = "+65% (1.65x)", data = 1.65},
+            {description = "+25%", data = 1.25},
+            {description = T("+40% (Default)", "+40% (Padrão)"), data = 1.40},
+            {description = "+50%", data = 1.50},
+            {description = "+65%", data = 1.65},
         },
         default = 1.40,
     },
     {
         name = "QUAD_HUNGER_MULT",
-        label = "Gasto de Fome de 4 Patas",
-        hover = "Multiplicador de gasto de fome enquanto estiver no modo de 4 patas.",
+        label = T("Feral hunger drain", "Fome no modo selvagem"),
+        hover = T("How fast hunger drains in feral stance.", "Velocidade do gasto de fome no modo selvagem."),
         options = {
-            {description = "Normal (1.0x)", data = 1.0},
-            {description = "+15% (1.15x - Padrão)", data = 1.15},
-            {description = "+25% (1.25x)", data = 1.25},
+            {description = "Normal", data = 1.0},
+            {description = T("+15% (Default)", "+15% (Padrão)"), data = 1.15},
+            {description = "+25%", data = 1.25},
         },
         default = 1.15,
     },
     {
         name = "NIGHT_VISION_MODE",
-        label = "Visão Noturna Felina (Night Vision)",
-        hover = "Define quando a visão noturna felina da Yuna fica ativa.",
+        label = T("Feline night vision", "Visão noturna felina"),
+        hover = T("See in the dark at night while in feral stance, even when standing still.", "Enxergue no escuro à noite enquanto estiver de quatro, mesmo parada."),
         options = {
-            {description = "Sempre à Noite/Cavernas (Padrão)", data = "always"},
-            {description = "No escuro, só no modo selvagem", data = "quad"},
-            {description = "Desativada (Off)", data = "off"},
+            {description = T("Feral at night (Default)", "De quatro à noite (Padrão)"), data = "quad"},
+            {description = T("Off", "Desativada"), data = "off"},
         },
-        default = "always",
+        default = "quad",
     },
     {
         name = "CLAW_DAMAGE",
-        label = "Dano das Garras (Claw Damage)",
-        hover = "Dano causado pelas garras quando desarmada ou no modo 4 patas.",
+        label = T("Claw damage", "Dano das garras"),
+        hover = T("Base damage with empty hands. Feral stance multiplies it by 1.5.", "Dano base de mãos vazias. O modo selvagem multiplica esse valor por 1,5."),
         options = {
-            {description = "27.2 (Machado)", data = 27.2},
-            {description = "34.0 (Lança - Padrão)", data = 34.0},
-            {description = "42.5 (Tentáculo/Forte)", data = 42.5},
+            {description = T("27.2 (Default)", "27,2 (Padrão)"), data = 27.2},
+            {description = T("34 (Spear)", "34 (Lança)"), data = 34.0},
+            {description = T("42.5 (Strong)", "42,5 (Forte)"), data = 42.5},
         },
-        default = 34.0,
+        default = 27.2,
     },
     {
         name = "YUNA_HEALTH",
-        label = "Vida Máxima (Max Health)",
-        hover = "Quantidade de vida inicial da Yuna.",
+        label = T("Maximum health", "Vida máxima"),
+        hover = T("Yuna's maximum health.", "Vida máxima da Yuna."),
         options = {
             {description = "125", data = 125},
-            {description = "150 (Padrão)", data = 150},
+            {description = T("150 (Default)", "150 (Padrão)"), data = 150},
             {description = "175", data = 175},
             {description = "200", data = 200},
         },
@@ -202,11 +230,11 @@ configuration_options = {
     },
     {
         name = "YUNA_HUNGER",
-        label = "Fome Máxima (Max Hunger)",
-        hover = "Quantidade de fome máxima da Yuna.",
+        label = T("Maximum hunger", "Fome máxima"),
+        hover = T("Yuna's maximum hunger.", "Fome máxima da Yuna."),
         options = {
             {description = "125", data = 125},
-            {description = "150 (Padrão)", data = 150},
+            {description = T("150 (Default)", "150 (Padrão)"), data = 150},
             {description = "175", data = 175},
             {description = "200", data = 200},
         },
@@ -214,11 +242,11 @@ configuration_options = {
     },
     {
         name = "YUNA_SANITY",
-        label = "Sanidade Máxima (Max Sanity)",
-        hover = "Quantidade de sanidade máxima da Yuna.",
+        label = T("Maximum sanity", "Sanidade máxima"),
+        hover = T("Yuna's maximum sanity.", "Sanidade máxima da Yuna."),
         options = {
             {description = "125", data = 125},
-            {description = "150 (Padrão)", data = 150},
+            {description = T("150 (Default)", "150 (Padrão)"), data = 150},
             {description = "175", data = 175},
             {description = "200", data = 200},
         },

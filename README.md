@@ -4,13 +4,40 @@ Mod de personagem para *Don't Starve Together*. Yuna pode correr de quatro, atac
 
 ![Yuna de frente, de perfil e de costas, com e sem capuz](tools/yuna_corpo.png)
 
-## Instalação da versão 1.5.9
+**[English character guide](YUNA_GUIDE.md)** · [Ficha em português](FICHA_YUNA.md)
 
-1. Abra o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.5.9.zip) e clique em **Download raw file**.
+English is the default. The host can switch the whole world to Brazilian Portuguese in **Server Mods → Yuna - The Nekomimi → Configure → Language → Português (Brasil)**. Save the settings and reload the world.
+
+## Instalação da versão 1.8.9
+
+1. Abra o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.8.9.zip) e clique em **Download raw file**.
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative **Yuna - The Nekomimi** nos mods do servidor antes de iniciar o mundo.
+4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. O menu de configuração segue o idioma do DST. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
 
-O ZIP da versão contém os 41 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
+O ZIP da versão contém os 52 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
+
+## Ficha da Yuna
+
+De quatro, Yuna ganha velocidade, dano e visão noturna. A postura consome estamina mesmo parada e faz Yuna receber 15% a mais de dano de golpes. Nas cavernas, a visão usa o horário do relógio da caverna.
+
+Pressione **H** para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva e permite a Caça Furtiva. [Ver o capuz da versão 1.8.8](FICHA_YUNA.md#capuz-emboscada-e-alimentação) · [Hood and ambush in English](YUNA_GUIDE.md#hood-and-food)
+
+A [ficha completa da personagem](FICHA_YUNA.md) reúne os atributos, passivas, habilidades, atalhos e custos.
+
+## Guizo espiritual
+
+Yuna começa com o Guizo Espiritual carregado no encaixe próprio da barra. Para mover um guizo de uma versão anterior, use o botão direito sobre ele no inventário. A durabilidade do item indica **100%** com carga e **0%** quando vazio. O guizo permanece com Yuna ao morrer nos modos com fantasma, equipado ou no inventário principal. Clique com o botão direito nos próprios ossos para gastar a carga e voltar com 1 de vida.
+
+Para recarregar, equipe o guizo vazio ou deixe-o no inventário e use **Shift + V** em vida. A meditação leva 3 segundos e custa 50 de mana e 1 Combustível do Pesadelo. Se perder o item, fabrique um guizo vazio na aba **Personagem** ou **Magia** com 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo.
+
+Sem carga, a emergência ressuscita Yuna com 1 HP. Os atributos mantêm a base de 150. No início, ficam disponíveis até 15 de vida, 45 de fome e 15 de sanidade. A área azul das barras indica a parte bloqueada e diminui durante 5 minutos. O espaço liberado precisa ser preenchido normalmente. Ao fim desse prazo, outra emergência fica disponível. O fantasma ainda pode possuir animais e recupera 3 de mana por segundo quando está livre.
+
+## Possessão e combate
+
+Como espírito, clique numa criatura para se aproximar e possuir automaticamente, ou pressione **Espaço** para escolher a criatura mais próxima. Como fantasma, use o botão direito. Durante a possessão, clique com o botão esquerdo para seguir e atacar um inimigo. **WASD** cancela a ordem de movimento ou ataque.
+
+A barra de possessão mostra os comandos da criatura, os atalhos e a recarga do ataque, do especial e do Blink. Aves comuns começam no chão. **Espaço** ou **F** alterna entre decolar e pousar. [Ver os ícones](tools/yuna_actions.png)
 
 ## Arquivos do projeto
 
@@ -24,5 +51,7 @@ O ZIP da versão contém os 41 arquivos usados pelo jogo. O botão **Code → Do
 Os [scripts em Python](tools/) usam Pillow e NumPy. Para atualizar as folhas a partir dos projetos do Spriter, execute `python tools/yuna_sheet.py` na raiz deste repositório.
 
 A geração completa usa também o modelo local `dummy_template` em uma pasta irmã deste repositório. As rotinas de compilação e prévia procuram o jogo e as ferramentas da Klei na instalação local da Steam. Esses recursos externos ficam fora deste repositório. O ZIP instalável já contém os recursos compilados.
+
+Para testar a lógica com componentes simulados, rode `lua5.1 tools/test_yuna_balance.lua` na raiz do projeto.
 
 Veja o [guia de desenvolvimento](GUIA_MODDING_DST_YUNA.md).

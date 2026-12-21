@@ -1,5 +1,7 @@
+local L = require("yuna_strings")
 -- Server-authoritative active skills for Yuna: Feline Dodge Roll, Blink & Meditation.
 local Spirit = require("yuna_projection")
+local Bell = require("yuna_bell")
 local Skills = {}
 
 local DODGE_STATE = "yuna_dodge"
@@ -95,7 +97,7 @@ function Skills.Dodge(player, angle)
         end
         if player.GetYunaMana ~= nil and player:GetYunaMana() < DODGE_MANA_COST then
             if player.components.talker ~= nil then
-                player.components.talker:Say("Sem mana para usar blink!")
+                player.components.talker:Say(L.need_blink)
             end
             return
         end
@@ -119,7 +121,7 @@ function Skills.Dodge(player, angle)
     end
     if player.GetYunaMana ~= nil and player:GetYunaMana() < DODGE_MANA_COST then
         if player.components.talker ~= nil then
-            player.components.talker:Say("Sem mana para rolar!")
+            player.components.talker:Say(L.need_roll)
         end
         return
     end
@@ -130,21 +132,29 @@ function Skills.Dodge(player, angle)
     player.sg:GoToState(DODGE_STATE, angle)
 end
 
-function Skills.ToggleMeditate(player)
+function Skills.ToggleMeditate(player, ritual)
     if player == nil or player.prefab ~= "yuna" or player.sg == nil then
         return
     end
-    if player.sg.currentstate ~= nil and player.sg.currentstate.name == MEDITATE_STATE then
+    local sitting = player.sg.currentstate ~= nil and player.sg.currentstate.name == MEDITATE_STATE
+    if sitting and ritual ~= true then
         player.sg:GoToState("idle")
         return
     end
-    if not CanAct(player, false) then
-        return
+    if not CanAct(player, true) then return end
+    local bell
+    if ritual == true then
+        if player._yuna_ritual ~= nil then return end
+        bell = Bell.CanCharge(player)
+        if bell == nil then return end
     end
-    if player.SetYunaQuadruped ~= nil then
-        player:SetYunaQuadruped(false)
+    if not sitting then
+        if player.SetYunaQuadruped ~= nil then
+            player:SetYunaQuadruped(false)
+        end
+        player.sg:GoToState(MEDITATE_STATE)
     end
-    player.sg:GoToState(MEDITATE_STATE)
+    if bell ~= nil then Bell.Channel(player, bell) end
 end
 
 Skills.dodge_state = State {
@@ -257,6 +267,8 @@ Skills.meditate_state = State {
         end
     end,
     events = {
+        -- SGwilson's default talk event leaves idle states, cancelling the ritual.
+        EventHandler("ontalk", function() return true end),
         EventHandler("locomote", function(inst)
             if inst.components.locomotor ~= nil and inst.components.locomotor:WantsToMoveForward() then
                 inst.sg:GoToState("run_start")
@@ -272,6 +284,7 @@ Skills.meditate_state = State {
         end),
     },
     onexit = function(inst)
+        Bell.Cancel(inst)
         inst._yuna_meditating = false
         if inst.components.sanity ~= nil then
             inst.components.sanity.externalmodifiers:RemoveModifier(inst, "yuna_meditate")
@@ -319,11 +332,13 @@ local function ApplyFeralBleed(attacker, target)
 end
 
 -- Both the local controller and the server resolve a left click through this picker.
--- Keep all real interactions (pickup, pet, trade...) ahead of unarmed attacks.
+-- Structures with combat (e.g. hives) accept ATTACK like a melee weapon.
+-- Keep normal interactions first. Claws never provide tool actions.
 local function CanClaw(player, target)
     if target == nil or target == player or not target:IsValid()
         or target.replica.combat == nil or target.isplayer
-        or target:HasAnyTag("player", "playerghost", "wall", "structure", "companion",
+        or (player.TargetForceAttackOnly ~= nil and player:TargetForceAttackOnly(target))
+        or target:HasAnyTag("player", "playerghost", "wall", "companion",
             "stealth", "mustforceattack", "INLIMBO", "noattack", "notarget")
         or player:HasAnyTag("playerghost", "dead")
         or player._projection ~= nil or player._projectionview ~= nil
@@ -453,7 +468,7 @@ function Skills.AttachCombatPassives(inst)
                 player.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
             end
             if player.components.talker ~= nil then
-                player.components.talker:Say("Ataque furtivo! Nya~!")
+                player.components.talker:Say(L.ambush)
             end
         end
         RefreshAmbushFX(player)
@@ -477,7 +492,7 @@ function Skills.AttachCombatPassives(inst)
                     ApplyFeralBleed(player, target)
                 end
                 if player.DoYunaStaminaDelta ~= nil then
-                    player:DoYunaStaminaDelta(8)
+                    player:DoYunaStaminaDelta(2)
                 end
                 local fx = SpawnPrefab("shadowstrike_slash_fx")
                 if fx ~= nil then

@@ -1,14 +1,19 @@
+local L = require("yuna_strings")
 -- All decisions about movement, ownership and combat are made by the server.
+local Bell = require("yuna_bell")
 local Spirit = {}
 local STATE = "yuna_projection"
 local RETURN_STATE = "yuna_projection_return"
 local BIRD_FLY_STATE = "yuna_bird_fly"
 local TETHER = 36
 local REACH = 5
+local SELECT_RANGE = 24
+local APPROACH_TIMEOUT = 9
 local ATTACK_RANGE = 10
 local MIN_PROJECT_MANA = 5
 local BRAIN_REASON = "yuna_possession"
 local ANIMAL_TAGS = {
+    "yuna_mod_npc",
     "animal", "smallcreature", "largecreature", "insect", "bird", "fish", "oceanfish",
     "hound", "spider", "bat", "worm", "squid", "otter", "slurper", "lavae", "monkey",
     "berrythief", "perd", "walrus", "pig", "manrabbit", "merm", "critter", "birchnutdrake",
@@ -20,6 +25,62 @@ local EXCLUDED = {
     "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece",
 }
 local HOST_EVENTS = { "onremove", "enterlimbo", "riderchanged" }
+
+function Spirit.ConfigureCatcoon(sg)
+    local hiss = sg.states.hiss
+    if hiss == nil or hiss.onenter == nil then return end
+
+    local enter = hiss.onenter
+    hiss.onenter = function(inst, ...)
+        -- The prefab requests this taunt on attacked, even with its brain paused.
+        if inst._yuna_pilot ~= nil then
+            inst.hiss = false
+            inst.sg:GoToState("idle")
+            return
+        end
+        return enter(inst, ...)
+    end
+end
+
+function Spirit.ConfigureGingerbreadPig(sg)
+    -- Proximity can queue the scare one frame before the possession starts.
+    local near = sg.events.onplayernear
+    if near == nil then return end
+    local onnear = near.fn
+    near.fn = function(inst, ...)
+        if inst._yuna_pilot == nil then return onnear(inst, ...) end
+    end
+end
+
+local function EndFlightProtection(inst, nextstate)
+    if inst._yuna_airborne and nextstate ~= "glide" then
+        inst._yuna_airborne = nil
+        inst:RemoveTag("untrappable")
+    end
+end
+
+function Spirit.ConfigureBird(sg)
+    -- Keep the native trap poll from catching a bird on ascent or descent.
+    local glide = sg.states.glide
+    if glide ~= nil then
+        local exit = glide.onexit
+        glide.onexit = function(inst, nextstate)
+            EndFlightProtection(inst, nextstate)
+            if exit ~= nil then return exit(inst, nextstate) end
+        end
+    end
+    local flyaway = sg.states.flyaway
+    local enter = flyaway.onenter
+    flyaway.onenter = function(inst, ...)
+        -- Fright and hit events request the native flight that despawns the bird.
+        if inst._yuna_pilot ~= nil then
+            local _, height = inst.Transform:GetWorldPosition()
+            inst.sg:GoToState(height > .1 and "glide" or "idle")
+            return
+        end
+        return enter(inst, ...)
+    end
+end
 
 local function IsEntity(target)
     return type(target) == "table" and target.entity ~= nil and target:IsValid()
@@ -46,10 +107,61 @@ local function IsProtected(player, target)
     return leader ~= nil and leader ~= player and leader:HasTag("player")
 end
 
+-- Prefabs registered by enabled mods are collected after modmain runs.
+-- Cache by prefab, but check components and protections per entity.
+local mod_prefabs = {}
+local function IsModPrefab(name)
+    if name == nil then return false end
+    if mod_prefabs[name] == nil then
+        mod_prefabs[name] = false
+        for _, modname in ipairs(ModManager:GetEnabledModNames()) do
+            local mod = ModManager:GetMod(modname)
+            if mod ~= nil and mod.Prefabs ~= nil and mod.Prefabs[name] ~= nil then
+                mod_prefabs[name] = true
+                break
+            end
+        end
+    end
+    return mod_prefabs[name]
+end
+
+local function SupportsAttack(inst)
+    local sg = inst.sg
+    if inst.components.combat == nil or sg == nil or sg.currentstate == nil then
+        return false
+    end
+    if sg:IsListeningForEvent("doattack") or sg.sg.name == "shark" then
+        return true
+    end
+    -- Some mod NPCs handle Combat:TryAttack directly on the entity.
+    local listeners = inst.event_listeners and inst.event_listeners.doattack
+    return listeners ~= nil and listeners[inst] ~= nil and inst:HasTag("yuna_mod_npc")
+end
+
+function Spirit.ConfigureHost(inst)
+    if not inst:IsValid() or inst.components.locomotor == nil or inst.sg == nil
+        or inst.sg.sg == nil or inst.sg.currentstate == nil then
+        return
+    end
+    if inst.Network ~= nil and inst.Physics ~= nil and inst.AnimState ~= nil
+        and inst.components.health ~= nil and inst.components.bosstargeter == nil
+        and not inst.isplayer and not inst:HasAnyTag(EXCLUDED)
+        and (inst.brainfn ~= nil or inst.sg:IsListeningForEvent("locomote")
+            or inst:HasAnyTag("npc", "monster", "character", "animal"))
+        and IsModPrefab(inst.prefab) then
+        inst:AddTag("yuna_mod_npc")
+    end
+    if SupportsAttack(inst) then
+        inst:AddTag("yuna_can_attack")
+    end
+end
+
 local function IsAnimal(target, pilot)
-    if not IsEntity(target) or target.isplayer or target.prefab == "bernie_active" or target:HasAnyTag(EXCLUDED) or not target:HasAnyTag(ANIMAL_TAGS)
+    if not IsEntity(target) or target.isplayer or target.prefab == "bernie_active" or target:HasAnyTag(EXCLUDED)
+        or (target.prefab ~= "gingerbreadpig" and not target:HasAnyTag(ANIMAL_TAGS))
         or target.components.bosstargeter ~= nil or target.components.locomotor == nil
-        or target.sg == nil or target.Physics == nil or target:IsInLimbo()
+        or target.sg == nil or target.sg.sg == nil or target.sg.currentstate == nil
+        or target.Physics == nil or target:IsInLimbo()
         or target.entity:GetParent() ~= nil or not target.entity:IsVisible() then
         return false
     end
@@ -61,6 +173,8 @@ local function IsAnimal(target, pilot)
         and (pilot ~= nil and target._yuna_pilot == pilot or not target.sg:HasStateTag("flight"))
 end
 
+local SyncActions
+
 local function SetVessel(player, vessel)
     local session = player._projection
     local seq = ((player._yuna_vessel_seq_counter or 0) % 65535) + 1
@@ -69,12 +183,17 @@ local function SetVessel(player, vessel)
     session.seq = seq
     session.direction = nil
     session.target = nil
+    session.clicked_attack = nil
+    session.chase_target = nil
+    session.approach_target = nil
+    player._yuna_spirit_target:set(nil)
     session.moving = false
     session.lastattack = nil
     session.attacking = false
     session.sprinting = false
-    session.bird_grounded = false
     session.special_cd = 0
+    session.next_action_check = nil
+    SyncActions(player, session, GetTime())
     player._yuna_vessel_seq:set(seq)
     player._yuna_vessel:set(vessel)
     -- Local hosts don't receive their own dirty event.
@@ -84,27 +203,25 @@ local function SetVessel(player, vessel)
 end
 
 local function SetAnimalSprint(player, animal, active)
-    if active then
-        if animal.components.locomotor ~= nil then
-            animal.components.locomotor:SetExternalSpeedMultiplier(player, "yuna_sprint", 1.55)
+    local locomotor = animal.components.locomotor
+    if locomotor ~= nil then
+        if active then
+            locomotor:SetExternalSpeedMultiplier(player, "yuna_sprint", 1.55)
+        else
+            locomotor:RemoveExternalSpeedMultiplier(player, "yuna_sprint")
         end
-        if animal.AnimState ~= nil then
-            animal.AnimState:SetDeltaTimeMultiplier(1.45)
-        end
-    else
-        if animal.components.locomotor ~= nil then
-            animal.components.locomotor:RemoveExternalSpeedMultiplier(player, "yuna_sprint")
-        end
-        if animal.AnimState ~= nil then
-            animal.AnimState:SetDeltaTimeMultiplier(1)
-        end
+    end
+    -- The mole's dig states and dirt effects run at the original animation cadence.
+    local sg = animal.sg
+    if animal.AnimState ~= nil and not (sg ~= nil and sg.sg.name == "mole") then
+        animal.AnimState:SetDeltaTimeMultiplier(active and 1.45 or 1)
     end
 end
 
 local function HasEnoughMana(player)
     if player.GetYunaMana ~= nil and player:GetYunaMana() < MIN_PROJECT_MANA then
         if player.components.talker ~= nil then
-            player.components.talker:Say("Sem mana suficiente para sair do corpo!")
+            player.components.talker:Say(L.need_spirit)
         end
         return false
     end
@@ -135,78 +252,19 @@ local function SyncAnimalHealth(player, animal, force)
     end
 end
 
-local function IsOwnSkeleton(player, target)
-    if not IsEntity(target) then
-        return false
+-- Sample actual HP, not incoming hits. DST sends death before the lethal
+-- healthdelta. Capture that last loss before ReleaseAnimal clears the session.
+local function TrackAnimalLoss(session, animal)
+    local hp = animal.components.health
+    if hp == nil or session.last_hp == nil then
+        return 0
     end
-    if not (target:HasTag("playerskeleton") or target.prefab == "skeleton_player" or target.prefab == "shallow_grave_player") then
-        return false
-    end
-    if player._yuna_skeleton ~= nil and player._yuna_skeleton:value() == target then
-        return true
-    end
-    if player.userid ~= nil and player.userid ~= "" and target.userid ~= nil and target.userid ~= "" then
-        return target.userid == player.userid
-    end
-    return (target.userid == nil or target.userid == "") and target.char == "yuna"
+    local current = math.max(0, hp.currenthealth)
+    local lost = math.max(0, session.last_hp - current)
+    session.hp_lost = math.min(session.hp_cap, session.hp_lost + lost)
+    session.last_hp = current
+    return session.hp_lost
 end
-
-local function FindOwnSkeletonNearPoint(player, x, z, radius)
-    local best, best_dist_sq
-    for _, ent in ipairs(TheSim:FindEntities(x, 0, z, radius or 2.5)) do
-        if IsOwnSkeleton(player, ent) and player:GetDistanceSqToInst(ent) <= REACH * REACH then
-            local ex, _, ez = ent.Transform:GetWorldPosition()
-            local dx, dz = ex - x, ez - z
-            local dist_sq = dx * dx + dz * dz
-            if best_dist_sq == nil or dist_sq < best_dist_sq then
-                best, best_dist_sq = ent, dist_sq
-            end
-        end
-    end
-    return best
-end
-
-local function TryReviveFromSkeleton(player, skel)
-    if not player:HasTag("playerghost") or not IsOwnSkeleton(player, skel)
-        or player:GetDistanceSqToInst(skel) > REACH * REACH then
-        return false
-    end
-    local mana = player.GetYunaMana ~= nil and player:GetYunaMana() or 0
-    local cost = TUNING.YUNA_REVIVE_MANA_COST or 10
-    if mana < cost then
-        if player.components.talker ~= nil then
-            player.components.talker:Say("Preciso de " .. cost .. " de mana para possuir meu esqueleto! (" .. math.floor(mana) .. "/" .. cost .. ")")
-        end
-        return true
-    end
-    player._yuna_skeleton_revive_1hp = true
-    if player.DoYunaManaDelta ~= nil then
-        player:DoYunaManaDelta(-cost)
-    end
-    local sx, _, sz = skel.Transform:GetWorldPosition()
-    if player.Physics ~= nil then
-        player.Physics:Teleport(sx, 0, sz)
-    else
-        player.Transform:SetPosition(sx, 0, sz)
-    end
-    local fx = SpawnPrefab("lavaarena_player_revive_from_corpse_fx")
-    if fx ~= nil then
-        fx.Transform:SetPosition(sx, 0, sz)
-    end
-    player:PushEvent("respawnfromghost", { source = skel })
-    skel:AddTag("NOCLICK")
-    skel:Hide()
-    player:DoTaskInTime(0.1, function()
-        if skel:IsValid() then
-            skel:Remove()
-        end
-    end)
-    if player._yuna_skeleton ~= nil then
-        player._yuna_skeleton:set(nil)
-    end
-    return true
-end
-
 local function ReleaseAnimal(player)
     local session = player._projection
     local animal = session.animal
@@ -214,6 +272,7 @@ local function ReleaseAnimal(player)
         return
     end
     session.animal = nil
+    session.hp_cap, session.hp_lost, session.last_hp = nil, nil, nil
     session.sprinting = false
     if session.blink_iframe_task ~= nil then
         session.blink_iframe_task:Cancel()
@@ -228,6 +287,8 @@ local function ReleaseAnimal(player)
         session.animalhealthdelta = nil
     end
     SyncAnimalHealth(player, nil, true)
+    local proximity_mode = session.proximity_mode
+    session.proximity_mode = nil
     local added_character_tag = session.added_character_tag
     session.added_character_tag = nil
     for _, event in ipairs(HOST_EVENTS) do
@@ -236,6 +297,9 @@ local function ReleaseAnimal(player)
     if session.animaldied ~= nil then
         player:RemoveEventCallback("death", session.animaldied, animal)
     end
+    player:RemoveEventCallback("trapped", session.ontrap, animal)
+    player:RemoveEventCallback("ontrapped", session.oncapture, animal)
+    session.trap, session.ontrap, session.oncapture = nil, nil, nil
     animal._yuna_pilot = nil
     if not animal:IsValid() then
         session.retarget = nil
@@ -246,12 +310,7 @@ local function ReleaseAnimal(player)
     if added_character_tag then
         animal:RemoveTag("character")
     end
-    if animal.components.locomotor ~= nil then
-        animal.components.locomotor:RemoveExternalSpeedMultiplier(player, "yuna_sprint")
-    end
-    if animal.AnimState ~= nil then
-        animal.AnimState:SetDeltaTimeMultiplier(1)
-    end
+    SetAnimalSprint(player, animal, false)
     if not animal:IsInLimbo() and animal.components.locomotor ~= nil
         and (animal.components.health == nil or not animal.components.health:IsDead()) then
         animal.components.locomotor:Stop()
@@ -274,6 +333,11 @@ local function ReleaseAnimal(player)
         if animal.sg.currentstate.name == BIRD_FLY_STATE or y > 0.2 then
             animal.sg:GoToState("glide")
         end
+    end
+    local proximity = animal.components.playerprox
+    if proximity_mode ~= nil and proximity ~= nil then
+        proximity.targetmode = proximity_mode
+        proximity:Schedule()
     end
     animal:RestartBrain(BRAIN_REASON)
 end
@@ -369,7 +433,7 @@ end
 
 local function GetAttackRange(animal)
     local combat = animal ~= nil and animal.components ~= nil and animal.components.combat or nil
-    local range = combat ~= nil and combat.attackrange or 0
+    local range = combat ~= nil and combat:GetAttackRange() or 0
     return math.min(16, math.max(ATTACK_RANGE, range + 2))
 end
 
@@ -381,12 +445,10 @@ local function IsValidSpecialTarget(player, animal, target, range)
         and (animal.components.combat == nil or animal.components.combat:CanTarget(target))
 end
 
-local function CanAttack(player, animal, target)
+local function CanAttack(player, animal, target, max_range)
     local combat = animal.components.combat
-    local sg = animal.sg
-    local sgname = sg ~= nil and sg.sg ~= nil and sg.sg.name or nil
-    local range = GetAttackRange(animal)
-    return combat ~= nil and sg ~= nil and (sg:IsListeningForEvent("doattack") or sgname == "shark")
+    local range = max_range or GetAttackRange(animal)
+    return SupportsAttack(animal)
         and IsEntity(target) and target ~= animal and not target.isplayer and not IsProtected(player, target)
         and target.components.health ~= nil and not target.components.health:IsDead()
         and not target:HasAnyTag("structure", "wall", "INLIMBO", "companion")
@@ -444,9 +506,11 @@ local function FaceAndSetTarget(animal, target, session)
     end
 end
 
-local function MakeStateSpecial(cd, state_name, opts)
+local function MakeStateSpecial(icon, cd, state_name, opts)
     opts = opts or {}
     return {
+        icon = icon,
+        state = state_name,
         cd = cd,
         range = opts.range,
         need_target = opts.need_target,
@@ -477,12 +541,12 @@ local function MakeStateSpecial(cd, state_name, opts)
     }
 end
 
-local HOWL_SPEC = MakeStateSpecial(4.0, "howl", { arg = { count = 1 } })
-local SIMPLE_HOWL_SPEC = MakeStateSpecial(4.0, "howl")
-local BELLOW_SPEC = MakeStateSpecial(3.0, "bellow")
-local WARRIOR_SPEC = MakeStateSpecial(2.0, "warrior_attack", { range = 10, need_target = true, arg = "target" })
-local TRI_ATTACK_SPEC = MakeStateSpecial(2.5, "tri_attack", { range = 6, need_target = true })
-local MUTANT_BIRD_SPEC = MakeStateSpecial(2.5, "shoot", {
+local HOWL_SPEC = MakeStateSpecial("howl", 4.0, "howl", { arg = { count = 1 } })
+local SIMPLE_HOWL_SPEC = MakeStateSpecial("howl", 4.0, "howl")
+local BELLOW_SPEC = MakeStateSpecial("bellow", 3.0, "bellow")
+local WARRIOR_SPEC = MakeStateSpecial("leap", 2.0, "warrior_attack", { range = 10, need_target = true, arg = "target" })
+local TRI_ATTACK_SPEC = MakeStateSpecial("combo", 2.5, "tri_attack", { range = 6, need_target = true })
+local MUTANT_BIRD_SPEC = MakeStateSpecial("acid", 2.5, "shoot", {
     range = 12,
     need_target = true,
     arg = "target",
@@ -493,14 +557,16 @@ local CREATURE_SPECIALS = {
     -- Targeted special attacks
     spider_warrior = WARRIOR_SPEC,
     spider_dropper = WARRIOR_SPEC,
-    spider_spitter = MakeStateSpecial(1.5, "spitter_attack", { range = 12, need_target = true, arg = "target" }),
-    spider_moon = MakeStateSpecial(2.5, "spike_attack", {
+    spider_spitter = MakeStateSpecial("spit", 1.5, "spitter_attack", { range = 12, need_target = true, arg = "target" }),
+    spider_moon = MakeStateSpecial("spikes", 2.5, "spike_attack", {
         range = 12,
         need_target = true,
         arg = "target",
         guard = function(animal) return animal.DoSpikeAttack ~= nil end,
     }),
     catcoon = {
+        fallback = "hairball",
+        icon = "pounce",
         cd = 2.5,
         range = 10,
         run = function(animal, target, sg, session)
@@ -516,6 +582,7 @@ local CREATURE_SPECIALS = {
         end,
     },
     squid = {
+        icon = "ink",
         cd = 4.0,
         range = 12,
         need_target = true,
@@ -525,7 +592,7 @@ local CREATURE_SPECIALS = {
             return true
         end,
     },
-    spat = MakeStateSpecial(3.0, "launchprojectile", {
+    spat = MakeStateSpecial("spit", 3.0, "launchprojectile", {
         range = 14,
         need_target = true,
         arg = "target",
@@ -535,8 +602,9 @@ local CREATURE_SPECIALS = {
                 or (animal.components.combat ~= nil and animal.components.combat:GetWeapon() ~= nil)
         end,
     }),
-    walrus = MakeStateSpecial(2.5, "blowdart", { range = 14, need_target = true, face = true }),
+    walrus = MakeStateSpecial("dart", 2.5, "blowdart", { range = 14, need_target = true, face = true }),
     knight = {
+        icon = "charge",
         cd = 3.5,
         range = 12,
         need_target = true,
@@ -546,11 +614,13 @@ local CREATURE_SPECIALS = {
             return true
         end,
     },
-    crabking_mob = MakeStateSpecial(3.0, "spin_attack", { range = 10, need_target = true, arg = "target" }),
-    birchnutdrake = MakeStateSpecial(2.0, "attack_leap", { range = 8, need_target = true, arg = "target" }),
+    crabking_mob = MakeStateSpecial("spin", 3.0, "spin_attack", { range = 10, need_target = true, arg = "target" }),
+    birchnutdrake = MakeStateSpecial("leap", 2.0, "attack_leap", { range = 8, need_target = true, arg = "target" }),
     bird_mutant = MUTANT_BIRD_SPEC,
     bird_mutant_spitter = MUTANT_BIRD_SPEC,
     buzzard = {
+        fallback = "taunt",
+        icon = "flame",
         cd = 4.0,
         range = 10,
         run = function(animal, target, sg, session)
@@ -565,8 +635,8 @@ local CREATURE_SPECIALS = {
             return false
         end,
     },
-    gnarwail = MakeStateSpecial(3.5, "body_slam_pre", { range = 10, need_target = true, arg = "target" }),
-    monkey = MakeStateSpecial(2.5, "throw", {
+    gnarwail = MakeStateSpecial("slam", 3.5, "body_slam_pre", { range = 10, need_target = true, arg = "target" }),
+    monkey = MakeStateSpecial("throw", 2.5, "throw", {
         range = 12,
         need_target = true,
         face = true,
@@ -577,13 +647,15 @@ local CREATURE_SPECIALS = {
     mermguard = TRI_ATTACK_SPEC,
 
     -- Self / AoE / no-target specials
-    spider_healer = MakeStateSpecial(4.0, "heal", {
+    spider_healer = MakeStateSpecial("heal", 4.0, "heal", {
         arg = "self",
         guard = function(animal) return animal.DoHeal ~= nil end,
     }),
-    mossling = MakeStateSpecial(4.0, "spin_pre", { range = 10 }),
-    mushgnome = MakeStateSpecial(3.5, "attack_pre", { range = 10, arg = "target" }),
+    mossling = MakeStateSpecial("spin", 4.0, "spin_pre", { range = 10 }),
+    mushgnome = MakeStateSpecial("spores", 3.5, "attack_pre", { range = 10, arg = "target" }),
     shark = {
+        fallback = "bite",
+        icon = "jaws",
         cd = 3.0,
         range = 12,
         run = function(animal, target, sg, session)
@@ -605,6 +677,7 @@ local CREATURE_SPECIALS = {
     moonpig = SIMPLE_HOWL_SPEC,
     werepig = SIMPLE_HOWL_SPEC,
     fruitdragon = {
+        icon = "flame",
         cd = 3.5,
         run = function(animal, _, sg)
             if animal._is_ripe and sg.sg.states.attack_fire ~= nil then
@@ -617,33 +690,156 @@ local CREATURE_SPECIALS = {
             return false
         end,
     },
-    cave_vent_mite = MakeStateSpecial(3.0, "blow_attack"),
-    archive_centipede = MakeStateSpecial(3.5, "roll_start"),
-    molebat = MakeStateSpecial(6.0, "summon_ally"),
-    grassgator = MakeStateSpecial(4.0, "dive"),
+    cave_vent_mite = MakeStateSpecial("wind", 3.0, "blow_attack"),
+    archive_centipede = MakeStateSpecial("roll", 3.5, "roll_start"),
+    molebat = MakeStateSpecial("summon", 6.0, "summon_ally"),
+    grassgator = MakeStateSpecial("dive", 4.0, "dive"),
     beefalo = BELLOW_SPEC,
     koalefant_summer = BELLOW_SPEC,
     koalefant_winter = BELLOW_SPEC,
     koalefant = BELLOW_SPEC,
 }
 
+local function GetSpecialSpec(animal)
+    local graph = animal.sg.sg
+    local spec = CREATURE_SPECIALS[animal.prefab] or CREATURE_SPECIALS[graph.name]
+    if spec ~= nil and spec.state ~= nil and (graph.states == nil or graph.states[spec.state] == nil) then
+        return nil
+    end
+    return spec
+end
+
+local function SpecialIcon(player, animal, session)
+    local graph = animal.sg.sg.name
+    local state = animal.sg.currentstate.name
+    if graph == "bird" then
+        return state == BIRD_FLY_STATE and "land" or "takeoff"
+    elseif graph == "mole" then
+        return animal.isunder and "emerge" or "dig"
+    elseif graph == "slurtle" or graph == "rocky"
+        or animal.prefab == "spider_hider" or animal.prefab == "rocky" then
+        return (state == "shield" or state == "shield_start") and "unhide" or "shell"
+    elseif graph == "worm" then
+        return (state == "lure" or state == "lure_enter") and "unhide" or "lure"
+    end
+
+    local spec = GetSpecialSpec(animal)
+    if spec == nil then return "" end
+    if spec == CREATURE_SPECIALS.fruitdragon then
+        return animal._is_ripe and "flame" or "charge"
+    elseif spec == CREATURE_SPECIALS.buzzard and not animal.canflamethrower then
+        return "taunt"
+    end
+    if spec.fallback ~= nil and GetSpecialTarget(player, animal, session, spec.range) == nil then
+        return spec.fallback
+    end
+    return spec.icon or "generic"
+end
+
+-- Replicate remaining tenths, so clients need no shared clock or guessed attack period.
+local function SetCooldown(netvar, seconds)
+    local ticks = math.clamp(math.ceil(seconds * 10), 0, 255)
+    if netvar:value() ~= ticks then netvar:set(ticks) end
+end
+
+SyncActions = function(player, session, now)
+    local animal = session.animal
+    if animal == nil then
+        player._yuna_special_icon:set("")
+        player._yuna_attack_time:set(0)
+        player._yuna_special_time:set(0)
+        player._yuna_blink_time:set(0)
+        return
+    end
+    local combat = animal.components.combat
+    SetCooldown(player._yuna_attack_time, combat ~= nil and combat:GetCooldown() or 0)
+    SetCooldown(player._yuna_special_time, session.special_cd - now)
+    SetCooldown(player._yuna_blink_time, (player._yuna_dodge_cd or 0) - now)
+    -- Limit proximity searches for contextual specials to five per second.
+    if now >= (session.next_action_check or 0) then
+        session.next_action_check = now + .2
+        local icon = SpecialIcon(player, animal, session)
+        if player._yuna_special_icon:value() ~= icon then
+            player._yuna_special_icon:set(icon)
+        end
+    end
+end
+
+local function StopAttackChase(session)
+    if session.chase_target ~= nil then
+        session.animal.components.locomotor:Stop()
+        session.chase_target = nil
+        session.moving = false
+    end
+end
+
+local function ClearAttackOrder(player, session)
+    StopAttackChase(session)
+    session.target = nil
+    if session.clicked_attack ~= nil then
+        session.clicked_attack = nil
+        player._yuna_spirit_target:set(nil)
+    end
+end
+
+local function DriveMole(player, session)
+    local animal = session.animal
+    local sg = animal.sg
+    local locomotor = animal.components.locomotor
+    local direction = session.direction
+
+    if sg:HasStateTag("busy") or sg:HasStateTag("sleeping") then
+        SetAnimalSprint(player, animal, false)
+        return
+    end
+    if direction == nil or sg.currentstate.name == "walk_pst" then
+        SetAnimalSprint(player, animal, false)
+        if direction == nil and locomotor:WantsToMoveForward() then
+            locomotor:Stop()
+        end
+        session.moving = false
+        return
+    end
+
+    SetAnimalSprint(player, animal, animal.isunder and session.sprinting)
+    if not locomotor:WantsToMoveForward() or sg:HasStateTag("idle") then
+        locomotor:WalkInDirection(direction, false)
+    elseif sg:HasStateTag("canrotate") then
+        -- WalkInDirection sends "locomote" and SGmole restarts walk_pre.
+        locomotor:SetMoveDir(direction)
+    end
+    session.moving = true
+end
+
 local function DriveAnimal(player, session)
     local animal = session.animal
     local sg = animal.sg
+    if sg.sg.name == "mole" then
+        DriveMole(player, session)
+        return
+    end
     if sg:HasStateTag("busy") or sg:HasStateTag("attack") or sg:HasStateTag("sleeping") then
         SetAnimalSprint(player, animal, false)
         return
     end
+
     local direction = session.direction
-    if session.target ~= nil and not CanAttack(player, animal, session.target) then
-        session.target = nil
+    local target = session.target
+    local max_range = session.clicked_attack ~= nil and SELECT_RANGE or nil
+    if target ~= nil and (not CanAttack(player, animal, target, max_range)
+        or (not session.ghost_mode and player:GetDistanceSqToInst(target) > TETHER * TETHER)) then
+        ClearAttackOrder(player, session)
+        target = nil
     end
-    if session.attacking and session.target == nil and animal.components.combat ~= nil
-        and (sg:IsListeningForEvent("doattack") or (sg.sg ~= nil and sg.sg.name == "shark")) then
-        session.target = FindEnemy(player, animal, GetAttackRange(animal))
+    if direction == nil and session.attacking and target == nil and SupportsAttack(animal) then
+        target = FindEnemy(player, animal, GetAttackRange(animal))
+        if target ~= nil and (session.ghost_mode or player:GetDistanceSqToInst(target) <= TETHER * TETHER) then
+            session.target = target
+        else
+            target = nil
+        end
     end
 
-    local target = session.target
     if target ~= nil then
         if animal.prefab == "spat" then
             EquipWeaponItem(animal, "meleeweapon")
@@ -653,6 +849,7 @@ local function DriveAnimal(player, session)
         local combat = animal.components.combat
         if animal:GetDistanceSqToInst(target) <= combat:CalcAttackRangeSq(target) then
             SetAnimalSprint(player, animal, false)
+            StopAttackChase(session)
             if session.moving then
                 animal.components.locomotor:Stop()
                 session.moving = false
@@ -661,23 +858,29 @@ local function DriveAnimal(player, session)
             if combat:CanAttack(target) then
                 combat:SetTarget(target)
                 session.lastattack = target
-                local attacked = false
-                if sg.sg ~= nil and sg.sg.name == "shark" then
+                if sg.sg.name == "shark" then
                     animal:PushEvent("dobite")
-                    attacked = true
-                elseif sg:IsListeningForEvent("doattack") then
-                    attacked = combat:TryAttack(target)
-                end
-                if attacked and not session.attacking then
-                    session.target = nil
+                else
+                    combat:TryAttack(target)
                 end
             end
             return
         end
+        if sg.sg.name ~= "bird" and sg.sg.name ~= "shark" then
+            local locomotor = animal.components.locomotor
+            if session.chase_target ~= target or locomotor.dest == nil then
+                locomotor:GoToEntity(target, nil, true)
+                session.chase_target = target
+            end
+            SetAnimalSprint(player, animal, session.sprinting)
+            session.moving = true
+            return
+        end
+        -- Swimming sharks and birds keep their own movement states.
         direction = animal:GetAngleToPoint(target.Transform:GetWorldPosition())
     end
 
-    -- Ordinary birds fly cleanly, or hop on the ground after landing with Space/F.
+    -- Ground movement never initiates flight. Only the special toggles flight.
     if sg.sg.name == "bird" then
         if sg.currentstate.name == BIRD_FLY_STATE or sg.currentstate.name == "glide" then
             return
@@ -692,20 +895,11 @@ local function DriveAnimal(player, session)
             return
         end
         if sg:HasStateTag("idle") then
-            if direction ~= nil then
+            if direction ~= nil and sg.sg.states.hop ~= nil then
                 animal.Transform:SetRotation(direction)
-                if session.bird_grounded and sg.sg.states.hop ~= nil then
-                    if animal.components.locomotor ~= nil then
-                        animal.components.locomotor:RemoveExternalSpeedMultiplier(player, "yuna_sprint")
-                    end
-                    if animal.AnimState ~= nil then
-                        animal.AnimState:SetDeltaTimeMultiplier(session.sprinting and 1.5 or 1)
-                    end
-                    sg:GoToState("hop")
-                else
-                    SetAnimalSprint(player, animal, false)
-                    sg:GoToState(BIRD_FLY_STATE)
-                end
+                SetAnimalSprint(player, animal, false)
+                animal.AnimState:SetDeltaTimeMultiplier(session.sprinting and 1.5 or 1)
+                sg:GoToState("hop")
             else
                 SetAnimalSprint(player, animal, false)
                 sg:SetTimeout(2)
@@ -724,6 +918,118 @@ local function DriveAnimal(player, session)
     end
 end
 
+local function CanApproachAnimal(player, origin, target)
+    return IsAnimal(target) and not IsProtected(player, target)
+        and origin:GetDistanceSqToInst(target) <= SELECT_RANGE * SELECT_RANGE
+        and (origin == player or player:GetDistanceSqToInst(target) <= TETHER * TETHER)
+end
+
+local function FindAnimalNearPoint(player, origin, x, z, radius, tags)
+    local best, best_dist_sq
+    for _, ent in ipairs(TheSim:FindEntities(x, 0, z, radius, tags)) do
+        if CanApproachAnimal(player, origin, ent) then
+            local ex, _, ez = ent.Transform:GetWorldPosition()
+            local dx, dz = ex - x, ez - z
+            local dist_sq = dx * dx + dz * dz
+            if best_dist_sq == nil or dist_sq < best_dist_sq then
+                best, best_dist_sq = ent, dist_sq
+            end
+        end
+    end
+    return best
+end
+
+local function ResolveAnimal(player, origin, target, click_x, click_z, nearest)
+    if target ~= nil then
+        return CanApproachAnimal(player, origin, target) and target or nil
+    end
+    local ox, _, oz = origin.Transform:GetWorldPosition()
+    if nearest then
+        return FindAnimalNearPoint(player, origin, ox, oz, SELECT_RANGE)
+    end
+    if type(click_x) == "number" and type(click_z) == "number"
+        and (click_x - ox)^2 + (click_z - oz)^2 <= SELECT_RANGE * SELECT_RANGE then
+        -- Only fish with NOCLICK need a world-point fallback.
+        return FindAnimalNearPoint(player, origin, click_x, click_z, 1.5, { "oceanfishable_creature" })
+    end
+end
+
+local function CancelGhostApproach(player)
+    local task = player._yuna_ghost_approach
+    if task ~= nil then
+        task:Cancel()
+        player._yuna_ghost_approach = nil
+        player.components.locomotor:Stop()
+        player._yuna_spirit_target:set(nil)
+    end
+end
+
+local function ApproachAsGhost(player, target)
+    CancelGhostApproach(player)
+    if player:GetDistanceSqToInst(target) <= REACH * REACH then
+        player.sg:GoToState(STATE, target)
+        return
+    end
+    local expires = GetTime() + APPROACH_TIMEOUT
+    player._yuna_spirit_target:set(target)
+    player.components.locomotor:GoToEntity(target, nil, true)
+    player._yuna_ghost_approach = player:DoPeriodicTask(.1, function(inst)
+        if not inst:HasTag("playerghost") or inst:HasTag("reviving")
+            or inst._projection ~= nil or inst.sg == nil or inst.sg:HasStateTag("busy")
+            or GetTime() >= expires or not CanApproachAnimal(inst, inst, target) then
+            CancelGhostApproach(inst)
+        elseif inst:GetDistanceSqToInst(target) <= REACH * REACH then
+            CancelGhostApproach(inst)
+            if HasEnoughMana(inst) then inst.sg:GoToState(STATE, target) end
+        elseif inst.components.locomotor.dest == nil then
+            inst.components.locomotor:GoToEntity(target, nil, true)
+        end
+    end)
+end
+
+local AttachAnimal
+local function AttachFromSpirit(player, target, vessel)
+    AttachAnimal(player, target)
+    if vessel.Dissipate ~= nil then vessel:Dissipate() else vessel:Remove() end
+end
+
+-- Native traps poll every .75 s. A sprinting host can cross their whole
+-- trigger radius between polls. Check contact at the possession tick rate.
+local TRAP_TAGS = { "trap" }
+local TRAP_EXCLUDED = { "INLIMBO", "trapsprung" }
+
+local function IsBeingTrapped(session)
+    local device = session.trap
+    return device ~= nil and device:IsValid() and device.components.trap ~= nil
+        and device.components.trap.target == session.animal
+end
+
+local function CheckTraps(session)
+    local animal = session.animal
+    if IsBeingTrapped(session) then return true end
+    if not animal:HasAnyTag("bird", "canbetrapped") or animal:HasTag("untrappable")
+        or animal.sg:HasStateTag("flight") or animal.sg.currentstate.name == BIRD_FLY_STATE then
+        return false
+    end
+    local item, loot = animal.components.inventoryitem, animal.components.lootdropper
+    if not ((item ~= nil and item.trappable) or (loot ~= nil and loot.trappable)) then
+        return false
+    end
+    local x, y, z = animal.Transform:GetWorldPosition()
+    if y > .1 then return false end
+    for _, device in ipairs(TheSim:FindEntities(x, y, z, 1.5, TRAP_TAGS, TRAP_EXCLUDED)) do
+        local trap = device.components.trap
+        if trap ~= nil and trap.isset and not trap.issprung and trap.task ~= nil
+            and trap.target == nil and animal:HasTag(trap.targettag)
+            and animal:GetDistanceSqToInst(device) <= trap.range * trap.range then
+            -- DST handles snapping shut, bait, live catches, drops and durability.
+            trap:DoTriggerOn(animal)
+            return true
+        end
+    end
+    return false
+end
+
 local function UpdateProjection(player)
     local session = player._projection
     local vessel = session.vessel
@@ -740,7 +1046,12 @@ local function UpdateProjection(player)
         session.direction = nil
         session.attacking = false
         session.sprinting = false
-        session.target = nil
+        if session.animal ~= nil then
+            ClearAttackOrder(player, session)
+        elseif session.approach_target ~= nil then
+            session.approach_target = nil
+            player._yuna_spirit_target:set(nil)
+        end
     end
     if session.animal ~= nil then
         if IsAnimal(vessel, player) and not IsProtected(player, vessel) then
@@ -748,6 +1059,7 @@ local function UpdateProjection(player)
                 local ax, _, az = vessel.Transform:GetWorldPosition()
                 player.Transform:SetPosition(ax, 0, az)
             end
+            if CheckTraps(session) then return end
             local now = GetTime()
             if now >= (session.next_aggro or 0) then
                 session.next_aggro = now + 0.5
@@ -774,18 +1086,40 @@ local function UpdateProjection(player)
             end
             SyncAnimalHealth(player, vessel)
             DriveAnimal(player, session)
+            if player._projection == session and session.animal == vessel then
+                SyncActions(player, session, now)
+            end
         elseif session.ghost_mode then
             Spirit.Return(player, true)
         else
             FloatFree(player)
         end
-    elseif session.direction ~= nil then
-        vessel.Transform:SetRotation(session.direction)
-        vessel.Physics:SetMotorVel(7, 0, 0)
-        session.moving = true
-    elseif session.moving then
-        vessel.Physics:Stop()
-        session.moving = false
+    else
+        local direction = session.direction
+        local target = session.approach_target
+        if target ~= nil then
+            if GetTime() >= session.approach_until or not CanApproachAnimal(player, vessel, target) then
+                session.approach_target = nil
+                player._yuna_spirit_target:set(nil)
+            elseif vessel:GetDistanceSqToInst(target) <= REACH * REACH then
+                if HasEnoughMana(player) then
+                    AttachFromSpirit(player, target, vessel)
+                    return
+                end
+                session.approach_target = nil
+                player._yuna_spirit_target:set(nil)
+            else
+                direction = vessel:GetAngleToPoint(target.Transform:GetWorldPosition())
+            end
+        end
+        if direction ~= nil then
+            vessel.Transform:SetRotation(direction)
+            vessel.Physics:SetMotorVel(7, 0, 0)
+            session.moving = true
+        elseif session.moving then
+            vessel.Physics:Stop()
+            session.moving = false
+        end
     end
 end
 
@@ -816,15 +1150,17 @@ local function StartProjection(player)
             return
         end
         if not session.ghost_mode and player.components.health ~= nil and not player.components.health:IsDead() then
-            local backlash = math.floor(player.components.health.maxhealth * 0.5 + 0.5)
+            local backlash = TrackAnimalLoss(session, animal) * 0.5
             Spirit.Return(player, false)
-            player.components.health:DoDelta(-backlash, false, "yuna_possession_backlash")
+            if backlash > 0 then
+                player.components.health:DoDelta(-backlash, false, "yuna_possession_backlash")
+            end
             if player:IsValid() and player.components.health ~= nil and not player.components.health:IsDead() then
                 if player.sg ~= nil and not player.sg:HasStateTag("dead") then
                     player.sg:GoToState("hit")
                 end
                 if player.components.talker ~= nil then
-                    player.components.talker:Say("Ai! O choque espiritual feriu meu corpo!")
+                    player.components.talker:Say(L.shock)
                 end
             end
         else
@@ -932,16 +1268,37 @@ Spirit.return_state = State {
     end,
 }
 
+-- Extra tracks use the bird's own bank, leaving takeoff, landing and hits native.
+local function UpdateBirdPose(inst, moving)
+    local anim = inst.AnimState
+    if anim:IsCurrentAnimation("takeoff_diagonal_pre") then return end
+    local clip
+    if inst.sg.statemem.level_flight then
+        clip = moving and "yuna_flight_cruise" or "yuna_flight_hover"
+    else
+        clip = moving and "takeoff_diagonal_loop" or "flap_loop"
+    end
+    if not anim:IsCurrentAnimation(clip) then
+        anim:PlayAnimation(clip, true)
+    end
+end
+
 Spirit.bird_fly_state = State {
     name = BIRD_FLY_STATE,
     tags = { "moving", "canrotate", "yuna_flying" },
     onenter = function(inst)
+        if not inst:HasTag("untrappable") then
+            inst._yuna_airborne = true
+            inst:AddTag("untrappable")
+        end
         inst.Physics:SetCollisionMask(inst.components.floater ~= nil and COLLISION.WORLD or COLLISION.GROUND)
         inst.DynamicShadow:SetSize(0.65, 0.5)
         inst.DynamicShadow:Enable(true)
         if inst.components.floater ~= nil then
             inst:PushEvent("on_no_longer_landed")
         end
+        local bank = inst.AnimState:GetBankHash()
+        inst.sg.statemem.level_flight = bank == hash("crow") or bank == hash("puffin")
         inst.AnimState:PlayAnimation("takeoff_diagonal_pre")
         inst.AnimState:PushAnimation("takeoff_diagonal_loop", true)
         if inst.SoundEmitter ~= nil and inst.sounds ~= nil and inst.sounds.takeoff ~= nil then
@@ -956,6 +1313,7 @@ Spirit.bird_fly_state = State {
             inst.sg:GoToState("glide")
             return
         end
+        UpdateBirdPose(inst, session.direction ~= nil)
         local target_y = 2.6 + math.sin(GetTime() * 5) * 0.2
         local _, y, _ = inst.Transform:GetWorldPosition()
         local vy = (target_y - y) * 6
@@ -964,10 +1322,6 @@ Spirit.bird_fly_state = State {
             inst.Transform:SetRotation(session.direction)
             inst.Physics:SetMotorVel(speed, vy, 0)
             inst.AnimState:SetDeltaTimeMultiplier(session.sprinting and 1.45 or 1)
-            if not inst.AnimState:IsCurrentAnimation("takeoff_diagonal_pre")
-                and not inst.AnimState:IsCurrentAnimation("takeoff_diagonal_loop") then
-                inst.AnimState:PlayAnimation("takeoff_diagonal_loop", true)
-            end
             if GetTime() >= (inst.sg.statemem.flapsound or 0) then
                 if inst.SoundEmitter ~= nil then
                     inst.SoundEmitter:PlaySound("dontstarve/birds/wingflap_cage")
@@ -977,23 +1331,37 @@ Spirit.bird_fly_state = State {
         else
             inst.Physics:SetMotorVel(0, vy, 0)
             inst.AnimState:SetDeltaTimeMultiplier(1)
-            if not inst.AnimState:IsCurrentAnimation("takeoff_diagonal_pre")
-                and not inst.AnimState:IsCurrentAnimation("flap_loop") then
-                inst.AnimState:PlayAnimation("flap_loop", true)
-            end
         end
     end,
-    onexit = function(inst)
+    onexit = function(inst, nextstate)
+        EndFlightProtection(inst, nextstate)
         inst.AnimState:SetDeltaTimeMultiplier(1)
         inst.DynamicShadow:SetSize(1, .75)
     end,
 }
 
-local function AttachAnimal(player, target)
+AttachAnimal = function(player, target)
     local session = player._projection
     session.animal = target
+    local health = target.components.health
+    session.last_hp = health ~= nil and health.currenthealth or nil
+    session.hp_cap = health ~= nil and health.maxhealth or 0
+    session.hp_lost = 0
     target._yuna_pilot = player
     target:StopBrain(BRAIN_REASON)
+    -- This hunt can replace the fleeing pig with crumbs independently of its brain.
+    if target.prefab == "gingerbreadpig" then
+        local proximity = target.components.playerprox
+        if proximity ~= nil and proximity.task ~= nil then
+            -- OnEntityWake schedules the proximity callback again.
+            session.proximity_mode = proximity.targetmode
+            proximity.targetmode = function() end
+            proximity:Stop()
+        end
+        if target.sg.currentstate.name == "scared" then
+            target.sg:GoToState("idle")
+        end
+    end
     target:ClearBufferedAction()
     target.components.locomotor:Stop()
     -- Combat can acquire targets on a timer independently of the brain.
@@ -1022,37 +1390,33 @@ local function AttachAnimal(player, target)
         player:ListenForEvent(event, session.lostanimal, target)
     end
     player:ListenForEvent("death", session.animaldied, target)
+    session.ontrap = function(animal, data)
+        if session.animal == animal and data ~= nil and data.trap ~= nil then
+            session.trap = data.trap
+        end
+    end
+    session.oncapture = function(animal, data)
+        -- The trap has committed its loot. Release before the host is removed.
+        if data ~= nil and data.trapper ~= nil then session.lostanimal(animal) end
+    end
+    player:ListenForEvent("trapped", session.ontrap, target)
+    player:ListenForEvent("ontrapped", session.oncapture, target)
     session.animalhealthdelta = function(animal)
         if session.animal == animal then
+            TrackAnimalLoss(session, animal)
             SyncAnimalHealth(player, animal)
         end
     end
     player:ListenForEvent("healthdelta", session.animalhealthdelta, target)
     SyncAnimalHealth(player, target, true)
     SetVessel(player, target)
-    if target.sg ~= nil and target.sg.sg.name == "mole" and target.isunder then
-        target.sg:GoToState("enter")
+    if target.prefab == "catcoon" and target.sg.currentstate ~= nil and target.sg.currentstate.name == "hiss" then
+        target.hiss = false
+        target.sg:GoToState("idle")
     end
 end
 
-local function FindAnimalNearPoint(player, origin, x, z, radius)
-    local best, best_dist_sq
-    local check_tether = origin ~= player
-    for _, ent in ipairs(TheSim:FindEntities(x, 0, z, radius or 2.0)) do
-        if IsAnimal(ent) and not IsProtected(player, ent)
-            and origin:GetDistanceSqToInst(ent) <= REACH * REACH
-            and (not check_tether or player:GetDistanceSqToInst(ent) <= TETHER * TETHER) then
-            local ex, _, ez = ent.Transform:GetWorldPosition()
-            local dx, dz = ex - x, ez - z
-            local dist_sq = dx * dx + dz * dz
-            if best_dist_sq == nil or dist_sq < best_dist_sq then
-                best, best_dist_sq = ent, dist_sq
-            end
-        end
-    end
-    return best
-end
-
+-- A clicked animal is tracked by entity so a moving target never swaps to a neighbour.
 Spirit.ghost_state = State {
     name = STATE,
     tags = { "busy", "pausepredict", "nomorph", "silentmorph" },
@@ -1118,15 +1482,10 @@ function Spirit.Toggle(player)
         if player.sg == nil or player.sg:HasStateTag("busy") then
             return
         end
-        local px, _, pz = player.Transform:GetWorldPosition()
-        local target = FindAnimalNearPoint(player, player, px, pz, REACH)
-        if target ~= nil then
-            if not HasEnoughMana(player) then
-                return
-            end
-            player.sg:GoToState(STATE, target)
-        elseif player.components.talker ~= nil then
-            player.components.talker:Say("Aproxime-se de um animal para possuir!")
+        if player._yuna_ghost_approach ~= nil then
+            CancelGhostApproach(player)
+        else
+            Spirit.Possess(player, 0, nil, nil, nil, true)
         end
         return
     end
@@ -1143,67 +1502,59 @@ function Spirit.Toggle(player)
     player.sg:GoToState(STATE)
 end
 
-function Spirit.Possess(player, seq, target, click_x, click_z)
-    local session = player ~= nil and player._projection or nil
+function Spirit.Possess(player, seq, target, click_x, click_z, nearest)
+    if player == nil or player.prefab ~= "yuna" then return end
+    local session = player._projection
     if session == nil then
-        if player ~= nil and player.prefab == "yuna" and player:HasTag("playerghost")
-            and player.sg ~= nil and not player.sg:HasStateTag("busy") then
-            local skel = IsOwnSkeleton(player, target) and target or nil
-            if skel == nil and type(click_x) == "number" and type(click_z) == "number" then
-                skel = FindOwnSkeletonNearPoint(player, click_x, click_z, 2.5)
-            end
-            if skel ~= nil and player:GetDistanceSqToInst(skel) <= REACH * REACH then
-                TryReviveFromSkeleton(player, skel)
-                return
-            end
-            local eligible = IsAnimal(target) and not IsProtected(player, target)
-                and player:GetDistanceSqToInst(target) <= REACH * REACH
-            if not eligible and type(click_x) == "number" and type(click_z) == "number" then
-                target = FindAnimalNearPoint(player, player, click_x, click_z, 2.0)
-                eligible = target ~= nil
-            end
-            if eligible then
-                if not HasEnoughMana(player) then
-                    return
-                end
-                player.sg:GoToState(STATE, target)
-            end
+        if seq ~= 0 or not player:HasTag("playerghost") or player.sg == nil
+            or player.sg:HasStateTag("busy") or player._yuna_return ~= nil or player:HasTag("reviving") then
+            return
         end
-        return
-    end
-    local vessel = session.vessel
-    if seq ~= session.seq or not IsEntity(vessel) then
-        return
-    end
-    if session.animal ~= nil then
-        if session.ghost_mode then
-            Spirit.Return(player, true)
+        if IsEntity(target) and (target.prefab == "skeleton_player" or target.prefab == "shallow_grave_player") then
+            CancelGhostApproach(player)
+            Bell.TryReturn(player, target)
+            return
+        end
+        target = ResolveAnimal(player, player, target, click_x, click_z, nearest == true)
+        if target ~= nil and HasEnoughMana(player) then
+            ApproachAsGhost(player, target)
         else
-            FloatFree(player)
+            CancelGhostApproach(player)
         end
         return
     end
-    local eligible = IsAnimal(target) and not IsProtected(player, target)
-        and vessel:GetDistanceSqToInst(target) <= REACH * REACH
-        and player:GetDistanceSqToInst(target) <= TETHER * TETHER
-    if not eligible and type(click_x) == "number" and type(click_z) == "number" then
-        target = FindAnimalNearPoint(player, vessel, click_x, click_z)
-        eligible = target ~= nil
-    end
-    if not eligible then
+
+    local vessel = session.vessel
+    if seq ~= session.seq or not IsEntity(vessel) then return end
+    if session.animal ~= nil then
+        if session.ghost_mode then Spirit.Return(player, true) else FloatFree(player) end
         return
     end
-    AttachAnimal(player, target)
-    if vessel.Dissipate ~= nil then
-        vessel:Dissipate()
+
+    target = ResolveAnimal(player, vessel, target, click_x, click_z, nearest == true)
+    if target == nil or not HasEnoughMana(player) then
+        if session.approach_target ~= nil then
+            session.approach_target = nil
+            player._yuna_spirit_target:set(nil)
+        end
+        return
+    end
+    if vessel:GetDistanceSqToInst(target) <= REACH * REACH then
+        AttachFromSpirit(player, target, vessel)
     else
-        vessel:Remove()
+        local now = GetTime()
+        session.direction = nil
+        session.deadline = now + .6
+        session.approach_target = target
+        session.approach_until = now + APPROACH_TIMEOUT
+        player._yuna_spirit_target:set(target)
     end
 end
 
 function Spirit.Special(player, seq)
     local session = player ~= nil and player._projection or nil
-    if session == nil or seq ~= session.seq or session.animal == nil or not IsEntity(session.animal) then
+    if session == nil or seq ~= session.seq or session.animal == nil
+        or not IsEntity(session.animal) or IsBeingTrapped(session) then
         return
     end
     local animal = session.animal
@@ -1213,6 +1564,7 @@ function Spirit.Special(player, seq)
     end
     local sgname = sg.sg.name
     local curname = sg.currentstate ~= nil and sg.currentstate.name or nil
+    session.next_action_check = nil
 
     -- Allow exiting shield/lure states even when those states carry the "busy" tag.
     if sgname == "slurtle" then
@@ -1243,10 +1595,8 @@ function Spirit.Special(player, seq)
 
     if sgname == "bird" then
         if curname == BIRD_FLY_STATE then
-            session.bird_grounded = true
             sg:GoToState("glide")
         elseif curname ~= "glide" then
-            session.bird_grounded = false
             SetAnimalSprint(player, animal, false)
             sg:GoToState(BIRD_FLY_STATE)
         end
@@ -1280,7 +1630,7 @@ function Spirit.Special(player, seq)
         return
     end
 
-    local spec = CREATURE_SPECIALS[animal.prefab] or CREATURE_SPECIALS[sgname]
+    local spec = GetSpecialSpec(animal)
     if spec == nil then
         return
     end
@@ -1291,7 +1641,7 @@ function Spirit.Special(player, seq)
     local target = GetSpecialTarget(player, animal, session, spec.range)
     if spec.need_target and target == nil then
         if player.components.talker ~= nil then
-            player.components.talker:Say("Nenhum alvo ao alcance!")
+            player.components.talker:Say(L.no_target)
         end
         return
     end
@@ -1305,36 +1655,46 @@ function Spirit.Special(player, seq)
     end
 end
 
-function Spirit.Drive(player, seq, angle, attacking, target, sprinting)
-    local session = player ~= nil and player._projection or nil
-    local vessel = session ~= nil and session.vessel or nil
-    if session == nil or seq ~= session.seq or not IsEntity(vessel)
+function Spirit.Drive(player, seq, angle, attacking, target, sprinting, cancel)
+    if player == nil or player.prefab ~= "yuna"
         or type(angle) ~= "number" or not (angle == -1 or angle >= 0 and angle < 360)
         or (attacking ~= nil and type(attacking) ~= "boolean")
-        or (sprinting ~= nil and type(sprinting) ~= "boolean") then
+        or (sprinting ~= nil and type(sprinting) ~= "boolean")
+        or (cancel ~= nil and type(cancel) ~= "boolean") then
         return
     end
-    attacking = attacking == true
-    sprinting = sprinting == true
+    local session = player._projection
+    if session == nil then
+        if seq == 0 and (angle >= 0 or cancel == true) then CancelGhostApproach(player) end
+        return
+    end
+
+    local vessel = session.vessel
+    if seq ~= session.seq or not IsEntity(vessel) then return end
     session.deadline = GetTime() + .6
-    session.direction = angle >= 0 and angle or nil
+    session.direction = cancel ~= true and angle >= 0 and angle or nil
+    local manual = session.direction ~= nil or cancel == true
     if session.animal ~= nil then
-        if target ~= nil and CanAttack(player, vessel, target) then
+        if not manual and target ~= nil and CanAttack(player, vessel, target, SELECT_RANGE)
+            and (session.ghost_mode or player:GetDistanceSqToInst(target) <= TETHER * TETHER) then
+            session.clicked_attack = target
             session.target = target
-        elseif not attacking and (session.attacking or session.direction ~= nil) then
-            session.target = nil
+            player._yuna_spirit_target:set(target)
+        elseif manual or target ~= nil or (not attacking and session.attacking and session.clicked_attack == nil) then
+            ClearAttackOrder(player, session)
         end
-        session.attacking = attacking
-        session.sprinting = sprinting
-    else
-        session.sprinting = false
+        session.attacking = cancel ~= true and attacking == true
+        session.sprinting = cancel ~= true and sprinting == true
+    elseif manual and session.approach_target ~= nil then
+        session.approach_target = nil
+        player._yuna_spirit_target:set(nil)
     end
 end
 
 function Spirit.BlinkAnimal(player, angle)
     local session = player ~= nil and player._projection or nil
     local animal = session ~= nil and session.animal or nil
-    if not IsEntity(animal) or animal.Physics == nil then
+    if not IsEntity(animal) or animal.Physics == nil or IsBeingTrapped(session) then
         return false
     end
     if animal.components.health ~= nil and animal.components.health:IsDead() then
@@ -1377,18 +1737,17 @@ function Spirit.BlinkAnimal(player, angle)
         return false
     end
 
-    local puff1 = SpawnPrefab("small_puff")
-    if puff1 ~= nil then
-        puff1.Transform:SetPosition(ax, ay, az)
-    end
-    if animal.components.locomotor ~= nil then
-        animal.components.locomotor:Stop()
-    end
+    -- Stop() pushes "locomote" and interrupts the host's gait. Keep its
+    -- animation and movement input, but discard paths from the old position.
     animal.Physics:Teleport(tx, ay, tz)
     animal.Transform:SetRotation(dir)
-    local puff2 = SpawnPrefab("small_puff")
-    if puff2 ~= nil then
-        puff2.Transform:SetPosition(tx, ay, tz)
+    if session.chase_target ~= nil then
+        animal.components.locomotor:ResetPath()
+        session.chase_target = nil
+    end
+    local trail = SpawnPrefab("yuna_blink_fx")
+    if trail ~= nil then
+        trail:DoBlink(ax, ay, az, tx - ax, tz - az)
     end
     local emitter = animal.SoundEmitter or player.SoundEmitter
     if emitter ~= nil then
