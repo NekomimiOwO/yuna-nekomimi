@@ -14,7 +14,7 @@ local function net()
     return {value=function(self) return self.v end, set=function(self,v) self.v=v end}
 end
 net_bool, net_entity, net_tinybyte, net_ushortint = net, net, net, net
-net_byte, net_string = net, net
+net_byte, net_string, net_uint = net, net, net
 FRAMES=1/30
 State, TimeEvent, FlattenTree, Vector3 = id, noop, id, noop
 function EventHandler(name,fn) return {name=name,fn=fn} end
@@ -34,7 +34,7 @@ local function entity(kind)
         components={}, IsValid=function(self)return not self.removed end,
         Remove=function(self)self.removed=true end,
         entity={GetParent=noop,IsVisible=yes}, Transform={GetWorldPosition=function()return 0,0,0 end},
-        Physics={Teleport=noop,SetActive=noop,Stop=noop},MiniMapEntity={SetIcon=noop},
+        Physics={Teleport=noop,SetActive=noop,Stop=noop},MiniMapEntity={SetIcon=noop,SetEnabled=function(self,on) self.enabled=on end},
         AnimState={OverrideSymbol=noop,ClearOverrideSymbol=noop,SetDeltaTimeMultiplier=noop,PlayAnimation=noop,PushAnimation=noop},
         IsInLimbo=no,watched={},ClearBufferedAction=noop,StopBrain=noop,RestartBrain=noop,Show=noop,
         GetDistanceSqToInst=function(self) return self.dist or 0 end}
@@ -508,18 +508,20 @@ do
 end
 print("OK: legacy hunger, recovery without refill, gain limits and existing penalties")
 -- Exercise the same callbacks registered by modmain, with host input.
-local env=setmetatable({},{__index=_G})
+local pt = YUNA_TEST_PT == true
+local env=setmetatable({locale=pt and "pt_BR" or "en"},{__index=_G})
 setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
-assert(env.version=="1.8.9" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
-local pt = YUNA_TEST_PT == true
+assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
+assert(env.version=="1.9.15" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 if pt then cfg.YUNA_LANGUAGE="pt_BR" end
 GLOBAL=_G
 STRINGS=setmetatable({}, {__index=function(t,k) t[k]={} return t[k] end})
 AddMinimapAtlas,AddModCharacter,modimport,AddComponentPostInit,AddStategraphState=noop,noop,noop,noop,noop
 local component_hooks={}
 function AddComponentPostInit(name,fn) component_hooks[name]=fn end
+function AddBrainPostInit(name,fn) assert((name=="rabbitbrain" or name=="molebrain" or name=="catcoonbrain") and type(fn)=="function") end
 local widget_hooks,graph_hooks={},{}
 function AddStategraphPostInit(name,fn) graph_hooks[name]=fn end
 function AddClassPostConstruct(name,fn) widget_hooks[name]=fn end
@@ -554,11 +556,415 @@ function AddCharacterRecipe(name,ingredients,tech,config,filters)
     bell_recipe=config
 end
 cfg.NIGHT_VISION_MODE="always"
+ACTIONS=ACTIONS or {}
+ACTIONS.ACTIVATE = ACTIONS.ACTIVATE or {id="ACTIVATE",priority=2}
+MAX_VIRTUALROOMSETS=32
+VIRTUALROOM_BOUNDINGBOXES,VIRTUALROOMSETHASHTONAME,VIRTUALROOMSETNAMETOHASH={},{},{}
+hash=id
+local scene_action, player_postinit
+function AddPlayerPostInit(fn) player_postinit=fn end
+function AddComponentAction(category,component,fn)
+    assert(category=="SCENE" and component=="yuna_passage")
+    scene_action=fn
+end
+function AddAction(name,label,fn)
+    ACTIONS[name]={id=name,str=label,fn=fn}
+    return ACTIONS[name]
+end
+ActionHandler,AddStategraphActionHandler=id,noop
 dofile("yuna_nekomimi/modmain.lua")
 assert(TUNING.YUNA_NIGHT_VISION_MODE=="quad")
+do
+    local layout = require("yuna_burrow_layout")
+    local h = entity("rabbithole")
+    h.iscollapsed = net()
+    h.iscollapsed:set(false)
+    local p = entity("yuna")
+    local function first(target, player, right)
+        local list = {}
+        scene_action(target, player, list, right)
+        return list[1]
+    end
+    assert(first(h, p, true) == ACTIONS.YUNA_ENTER_DEN)
+    local stump = entity("catcoonden")
+    local rmb = { ACTIONS.ACTIVATE }
+    scene_action(stump, p, rmb, true)
+    table.sort(rmb, function(a,b) return a.priority > b.priority end)
+    assert(rmb[1] == ACTIONS.YUNA_ENTER_STUMP and rmb[2] == ACTIONS.ACTIVATE)
+    assert(rmb[1].str == (pt and "Entrar no tronco" or "Enter stump"))
+    assert(first(stump,p,false) == nil and first(stump,entity("wilson"),true) == nil)
+    stump:AddTag("burnt")
+    assert(first(stump,p,true) == nil)
+    assert(first(h, p, false) == nil and first(h, entity("wilson"), true) == nil)
+    local guest = entity("wilson")
+    guest:AddTag("player")
+    player_postinit(guest)
+    assert(guest._yuna_den_exit and guest._yuna_den_map_hidden)
+    assert(first(h, guest, true) == nil)
+    h:AddTag("yuna_den_guest_open")
+    assert(first(h, guest, true) == ACTIONS.YUNA_ENTER_DEN)
+    h:RemoveTag("yuna_den_guest_open")
+    assert(first(h, guest, true) == nil)
+    assert(ACTIONS.YUNA_OPEN_DEN.str == (pt and "Abrir para visitantes" or "Open for guests"))
+    local owner, dedicated = ThePlayer, TheNet.IsDedicated
+    ThePlayer, TheNet.IsDedicated = p, no
+    p.components.playercontroller = { IsAOETargeting = no }
+    p.replica = { inventory = { GetActiveItem = no } }
+    local picker = {
+        GetRightClickActions = function() return { ACTIONS.YUNA_ENTER_DEN } end,
+        SortActionList = function(_, actions) return actions end,
+    }
+    require("yuna_burrow").AttachGuestPicker(picker, p)
+    shift=true
+    assert(picker:GetRightClickActions(nil,h)[1] == ACTIONS.YUNA_OPEN_DEN)
+    shift=false
+    assert(picker:GetRightClickActions(nil,h)[1] == ACTIONS.YUNA_ENTER_DEN)
+    ThePlayer, TheNet.IsDedicated = owner, dedicated
+    local exit = entity("yuna_burrow_exit")
+    p._yuna_den_exit = net()
+    assert(first(exit, p, true)==nil)
+    p._yuna_den_exit:set(entity("yuna_burrow_exit"))
+    assert(first(exit, p, true)==nil)
+    p._yuna_den_exit:set(exit)
+    assert(first(exit, p, true)==ACTIONS.YUNA_EXIT_DEN)
+    guest._yuna_den_exit:set(exit)
+    assert(first(exit, guest, true)==ACTIONS.YUNA_EXIT_DEN)
+    assert(ACTIONS.YUNA_ENTER_DEN.str == (pt and "Entrar" or "Enter"))
+    p:AddTag("playerghost")
+    assert(first(h, p, true) == nil)
+    p:RemoveTag("playerghost")
+    h.iscollapsed:set(true)
+    assert(first(h, p, true) == nil)
+    local themes = {}
+    for i = 1, 500 do
+        local seed = layout.Seed(i * 2.5, -i)
+        assert(seed == layout.Seed(i * 2.5 + .0001, -i))
+        local a, b = layout.Make(seed), layout.Make(seed)
+        assert(a.grid[0] and #a.cells >= 11 and #a.cells <= 15)
+        assert(a.nx == b.nx and a.nz == b.nz and #a.cells == #b.cells)
+        local seen = {}
+        for j, cell in ipairs(a.cells) do
+            local key = cell.x * 10 + cell.z
+            assert(a.grid[key] and not seen[key] and math.abs(cell.x) <= 2 and math.abs(cell.z) <= 2)
+            assert(cell.x == b.cells[j].x and cell.z == b.cells[j].z and cell.kind == b.cells[j].kind)
+            seen[key] = true
+        end
+        assert(seen[math.floor(a.nx / 3.6 + .5) * 10 + math.floor(a.nz / 3.6 + .5)])
+        themes[a.theme] = true
+    end
+    assert(themes[1] and themes[2] and themes[3])
+end
+do
+    -- A regular surface spawn still works. Block normal searches, searches
+    -- ending on the private floor and direct landings e.g. baited bird traps.
+    local oldmap, tiles = TheWorld.Map, WORLD_TILES
+    WORLD_TILES={YUNA_BURROW=275}
+    TheWorld.Map={
+        GetTileAtPoint=function(_,x,y,z) return x==5 and 275 or (x<0 and 4 or 1) end,
+        GetVirtualRoomSetNameAtPoint=function(_,x,y,z)
+            return x==7 and "YUNA_RABBIT_DEN_1" or x==9 and "VAULT" or nil
+        end,
+    }
+    local inside, outside = {x=5,z=3}, {x=-1,z=2}
+    local rim, vault = {x=7,z=3}, {x=9,z=3}
+    local calls=0
+    local function land(_, pt, flag)
+        calls=calls+1
+        return pt, flag
+    end
+    local spawner={GetSpawnPoint=function(_,pt,forced)return forced or pt end,SpawnBird=land,SpawnBirdCorpse=land}
+    component_hooks.birdspawner(spawner)
+    assert(spawner:GetSpawnPoint(inside)==nil and spawner:GetSpawnPoint(outside, inside)==nil)
+    assert(spawner:GetSpawnPoint(outside)==outside)
+    assert(spawner:GetSpawnPoint(rim)==nil and spawner:GetSpawnPoint(outside,rim)==nil)
+    assert(spawner:GetSpawnPoint(vault)==vault)
+    assert(spawner:SpawnBird(rim,true)==nil and spawner:SpawnBirdCorpse(rim)==nil)
+    assert(spawner:SpawnBird(inside,true)==nil and spawner:SpawnBirdCorpse(inside)==nil and calls==0)
+    local bird, skipbait=spawner:SpawnBird(outside,true)
+    assert(bird==outside and skipbait and spawner:SpawnBirdCorpse(outside)==outside and calls==2)
+    local rain={StartTracking=function(_,f) return f end}
+    component_hooks.frograin(rain)
+    local function frog(x,y)
+        local f=entity("frog")
+        f.Transform.GetWorldPosition=function()return x,y,2 end
+        f.sg.currentstate.name="fall"
+        local tracked=rain:StartTracking(f)
+        return tracked==f and not f.removed
+    end
+    assert(not frog(5,35) and frog(-1,35) and frog(9,35) and frog(5,0))
+    local graph={name="bird",states={flyaway={onenter=noop},glide={ontimeout=function(_,v)return v end}}}
+    graph_hooks.bird(graph)
+    local function retry(pt, protect)
+        local b=entity("crow")
+        b:AddTag("bird")
+        b.persists=false
+        b.sg.sg=graph
+        b.sg.currentstate.name="glide"
+        b.Transform.GetWorldPosition=function() return pt.x,1.95,pt.z end
+        b.components.inventoryitem={IsHeld=no}
+        b.components.health.IsDead=no
+        if protect then protect(b) end
+        local val=graph.states.glide.ontimeout(b,42)
+        assert(b.removed and val==nil or not b.removed and val==42)
+        return not b.removed
+    end
+    assert(not retry(rim) and not retry(inside))
+    assert(retry(vault) and retry(outside))
+    assert(retry(rim,function(b)b.persists=true end))
+    assert(retry(rim,function(b)b._yuna_pilot=ThePlayer end))
+    assert(retry(rim,function(b)b.components.inventoryitem.IsHeld=yes end))
+    assert(retry(rim,function(b)b.sg.HasStateTag=yes end))
+    assert(retry(rim,function(b)b.sg.currentstate.name="trapped" end))
+    assert(retry(rim,function(b)b.components.follower={leader=ThePlayer} end))
+    assert(retry(rim,function(b)b.components.health.IsDead=yes end))
+    TheWorld.Map, WORLD_TILES=oldmap, tiles
+end
+do
+    -- A remote client may receive the seed after the exit itself. Redraws
+    -- must not duplicate the nest or leave clickable drops behind.
+    local oldprefab, oldcreate, olduint = Prefab, CreateEntity, net_uint
+    local backdrop, foreground = LAYER_BACKGROUND, LAYER_WORLD_BACKGROUND
+    LAYER_BACKGROUND, LAYER_WORLD_BACKGROUND = 4, 5
+    local oldevents, orientation, scale, owner = TheWorld.events, ANIM_ORIENTATION, TILE_SCALE, ThePlayer
+    TheWorld.events, ANIM_ORIENTATION, TILE_SCALE, ThePlayer = {}, {OnGround=1,OnGroundFixed=2}, 4, entity(pt and "wilson" or "yuna")
+    local oldcamera, oldpush = TheCamera, TheWorld.PushEvent
+    TheWorld.PushEvent = function(self, event)
+        for fn in pairs(self.events[event] or {}) do fn(self) end
+    end
+    local cam = { dist=42, ctrl=true, gain=1, listeners={} }
+    function cam:SetDistance(d) self.dist=d end
+    function cam:GetDistance() return self.dist end
+    function cam:IsControllable() return self.ctrl end
+    function cam:SetControllable(b) self.ctrl=b end
+    function cam:GetGains() return 4,20,self.gain end
+    function cam:SetGains(_,_,g) self.gain=g end
+    function cam:AddListener(k,fn) assert(not self.listeners[k]) self.listeners[k]=fn end
+    function cam:RemoveListener(k) self.listeners[k]=nil end
+    TheCamera=cam
+    local isdedicated, master = TheNet.IsDedicated, TheWorld.ismastersim
+    TheNet.IsDedicated, TheWorld.ismastersim = no, false
+    if pt then
+        player_postinit(ThePlayer)
+    else
+        ThePlayer._yuna_den_exit=net()
+        require("yuna_burrow").AttachView(ThePlayer)
+    end
+    net_uint = function() local n=net() n:set(0) return n end
+    Prefab = function(name, fn) assert(name=="yuna_burrow_exit") return fn end
+    CreateEntity = function()
+        local prop=create_inventory_item()
+        prop.entity.AddLight=noop
+        prop.Light={SetColour=noop,SetRadius=noop,SetIntensity=noop,SetFalloff=noop,EnableClientModulation=noop,
+            Enable=function(self,on) self.lit=on end}
+        prop.AnimState.OverrideMultColour=function(self,r,g,b,a)self.alpha=a end
+        prop.AnimState.SetOrientation=function(self,n) self.orientation=n end
+        prop.AnimState.SetLayer=function(self,n) self.layer=n end
+        prop.AnimState.SetSortOrder=function(self,n) self.order=n end
+        prop.AnimState.SetOceanBlendParams=noop
+        prop.AnimState.SetBank=function(self,n) self.bank=n end
+        prop.AnimState.SetBuild=function(self,n) self.build=n end
+        prop.AnimState.SetMultColour=function(self,r,g,b,a) self.black=r==0 and g==0 and b==0 and a==1 end
+        prop.Transform.SetScale=function(self,x,y,z) self.scale=x end
+        return prop
+    end
+    local newexit = dofile("yuna_nekomimi/scripts/prefabs/yuna_burrow_exit.lua")
+    local exit, other = newexit(), newexit()
+    assert(not exit._scenery and not other._scenery and not next(cam.listeners))
+    other._layoutseed:set(19825)
+    other:PushEvent("yunaburrowdirty")
+    exit._layoutseed:set(19825)
+    exit:PushEvent("yunaburrowdirty")
+    assert(not exit._scenery and not exit.Light.lit and exit.AnimState.alpha==0)
+    -- An observer receives the icon state even before the exit entity.
+    local tracked=entity("yuna")
+    local burrow=require("yuna_burrow")
+    burrow.AttachMapIcon(tracked)
+    assert(tracked.MiniMapEntity.enabled)
+    local function map_hidden(hidden)
+        tracked._yuna_den_map_hidden:set(hidden)
+        tracked:PushEvent("yunadenmapdirty")
+    end
+    local proxies={}
+    local revealable={
+        RefreshRevealSources=function() proxies.public,proxies.private=true,true end,
+        StopRevealing=function() proxies.public=nil end,
+        StopPrivateRevealing=function() proxies.private=nil end,
+    }
+    tracked.components.maprevealable=revealable
+    burrow.AttachPlayer(tracked)
+    revealable:RefreshRevealSources()
+    assert(proxies.public and proxies.private)
+    map_hidden(true)
+    revealable:RefreshRevealSources()
+    assert(not tracked.MiniMapEntity.enabled and not proxies.public and not proxies.private)
+    revealable:RefreshRevealSources()
+    assert(not proxies.public and not proxies.private)
+    map_hidden(false)
+    revealable:RefreshRevealSources()
+    assert(tracked.MiniMapEntity.enabled and proxies.public and proxies.private)
+
+    -- Run the local environment on this one camera only. Leave unrelated
+    -- particles, vision sources and other players' view events untouched.
+    local savedworld, savedemitter = TheWorld.components, TheWorld.SoundEmitter
+    local savedmanager, savedmixer, savedfocal, savedsim = EmitterManager, TheMixer, TheFocalPoint, TheSim
+    local awake, paused, audio, stack = {}, {}, { waves=1, rain=1 }, {}
+    local function particles(name)
+        local fx=entity(name)
+        fx.VFXEffect={ClearAllParticles=function(_,n) assert(n==0) fx.cleared=true end}
+        awake[fx]=true
+        return fx
+    end
+    local weather={particles("rain"),particles("snow"),particles("lunarhail"),particles("pollen")}
+    local trail=particles("yuna_blink_fx")
+    EmitterManager={
+        awakeEmitters={infiniteLifetimes=awake},
+        Hibernate=function(_,fx) assert(awake[fx]) paused[fx],awake[fx]=true,nil end,
+        Wake=function(_,fx) assert(paused[fx]) paused[fx],awake[fx]=nil,true end,
+    }
+    TheMixer={mixes={normal={levels={["set_ambience/ambience"]=.8,["set_sfx/movement"]=1}}},
+        AddNewMix=function(self,k,_,_,levels) self.mixes[k]={levels=levels} end,
+        PushMix=function(self,k) assert(#stack==0) table.insert(stack,k) end,
+        PopMix=function(self,k) assert(table.remove(stack)==k) end}
+    local emitter={
+        PlaySound=function(_,_,k,v) audio[k]=v end,
+        PlayingSound=function(_,k) return audio[k]~=nil end,
+        KillSound=function(_,k) audio[k]=nil end,
+        SetVolume=function(_,k,v) assert(audio[k]) audio[k]=v end,
+    }
+    local waves, light, tint, filter, nativecc = true,1
+    local post_lights = {}
+    TheFocalPoint={SoundEmitter=emitter,components={}}
+    function TheFocalPoint:AddComponent(name)
+        assert(name=="updatelooper")
+        local looper={
+            AddPostUpdateFn=function(_,fn) assert(not next(post_lights)) post_lights[fn]=true end,
+            RemovePostUpdateFn=function(_,fn) assert(post_lights[fn]) post_lights[fn]=nil end,
+        }
+        self.components[name]=looper
+        return looper
+    end
+    TheWorld.SoundEmitter=emitter
+    TheSim={SetVisualAmbientColour=function(_,r,g,b)assert(r>g and g>b) light=r end}
+    TheWorld.components={
+        ambientsound={SetWavesEnabled=function(_,on) waves=on end},
+        ambientlighting={OnUpdate=function(_,dt) assert(dt==0) light=.33 end},
+    }
+    local watcher={underdome=true,IsUnderRainDome=function(self)return self.underdome end}
+    ThePlayer.components.raindomewatcher=watcher
+    ThePlayer.StopUpdatingComponent=function(_,c) assert(c==watcher) c.paused=true end
+    ThePlayer.StartUpdatingComponent=function(_,c) assert(c==watcher) c.paused=false end
+    ThePlayer.components.playervision={GetCCTable=function() return nativecc end}
+    ThePlayer:ListenForEvent("ccoverrides",function(_,cc)tint=cc end)
+    ThePlayer:ListenForEvent("pushdsp",function(_,f)assert(not filter) filter=f end)
+    ThePlayer:ListenForEvent("popdsp",function(_,f)assert(filter==f) filter=nil end)
+    local function sheltered()
+        assert(not waves and audio.waves==0 and audio.yuna_burrow and #stack==1)
+        assert(watcher.paused and not watcher.underdome and filter.lowdsp.set_ambience==950)
+        assert(TheMixer.mixes.normal.levels["set_ambience/ambience"]==.8)
+        assert(TheMixer.mixes[stack[1]].levels["set_sfx/movement"]==1)
+        assert(light==.28 and tint.day==tint.night and tint.dusk==tint.full_moon)
+        -- The stock night light can be published after the camera update.
+        light=0
+        assert(next(post_lights))
+        for fn in pairs(post_lights) do fn(TheFocalPoint) end
+        assert(light==.28)
+        assert(awake[trail] and not trail.cleared)
+        for _,fx in ipairs(weather) do assert(paused[fx] and fx.cleared) end
+    end
+    local function restored()
+        assert(waves and audio.waves==1 and audio.rain==1 and not audio.yuna_burrow and #stack==0)
+        assert(not watcher.paused and not filter and light==.33 and not next(paused) and not next(post_lights))
+        assert(tint==nativecc)
+    end
+    local remote=entity("yuna")
+    remote._yuna_den_exit=net()
+    require("yuna_burrow").AttachView(remote)
+    remote._yuna_den_exit:set(exit)
+    remote:PushEvent("yunadenviewdirty")
+    assert(waves and light==1 and #stack==0 and not next(paused) and not next(post_lights))
+    local function visit(target)
+        ThePlayer._yuna_den_exit:set(target)
+        ThePlayer:PushEvent("yunadenviewdirty")
+    end
+    visit(exit)
+    sheltered()
+    assert(audio.rain==.5 and exit._scenery[#exit._scenery].Light.lit)
+    audio.rain=nil
+    visit(exit)
+    assert(not audio.rain)
+    nativecc={night="equipment"}
+    ThePlayer:PushEvent("ccoverrides",nativecc)
+    visit(exit)
+    assert(tint==nativecc)
+    nativecc=nil
+    ThePlayer:PushEvent("ccoverrides")
+    audio.rain=1
+    assert(exit.AnimState.alpha==1 and exit.Light.lit)
+    assert(not other._scenery and not other.Light.lit and other.AnimState.alpha==0)
+    assert(cam.dist==18 and not cam.ctrl and cam.gain==3)
+    -- Native FocalPoint:StopFocusSource resets defaults after X or losing a vessel.
+    for i=1,3 do
+        cam.dist,cam.ctrl,cam.gain=30,true,1
+        for _,fn in pairs(cam.listeners) do fn(0) end
+        assert(cam.dist==18 and not cam.ctrl)
+        sheltered()
+        assert(audio.rain==.5)
+    end
+    local props = exit._scenery
+    assert(props[1].AnimState.clip=="dark" and props[1].AnimState.black)
+    local ground=props[2].AnimState
+    local plan=require("yuna_burrow_layout").Make(19825)
+    assert(ground.clip==plan.flooranim and ground.bank==plan.floorbank and ground.build==ground.bank)
+    assert(ground.orientation==ANIM_ORIENTATION.OnGround and ground.layer==LAYER_BACKGROUND)
+    assert(props[1].AnimState.order<ground.order)
+    assert(exit.AnimState.clip=="idle" and exit.AnimState.layer>ground.layer)
+    assert(exit.AnimState.bank=="rabbithole" and exit.AnimState.build=="rabbit_hole" and exit.Transform.scale==1.65)
+    assert(#props>10 and #props<90)
+    for i=3,#props do assert(props[i].AnimState.layer~=LAYER_BACKGROUND) end
+    exit:PushEvent("yunaburrowdirty")
+    assert(exit._scenery==props)
+    other._molehill:set(true)
+    visit(other)
+    assert(other.AnimState.bank=="mole" and other.AnimState.build=="mole_build" and other.AnimState.clip=="mound_idle")
+    assert(exit._scenery==nil and exit.AnimState.alpha==0 and not exit.Light.lit)
+    assert(other._scenery and other.Light.lit)
+    visit(nil)
+    restored()
+    assert(not other._scenery and cam.dist==42 and cam.ctrl and cam.gain==1 and not next(cam.listeners))
+    cam.dist=16
+    visit(exit)
+    assert(exit._scenery and exit._scenery~=props and cam.dist==16 and not cam.ctrl)
+    ThePlayer:PushEvent("playerdeactivated")
+    restored()
+    assert(not exit._scenery and cam.dist==16 and cam.ctrl and not next(cam.listeners))
+    ThePlayer:PushEvent("playeractivated")
+    assert(exit._scenery)
+    exit:PushEvent("onremove")
+    exit:Remove()
+    assert(exit._scenery==nil)
+    -- A lost exit on a remote client must not leave the camera locked.
+    for _,fn in pairs(cam.listeners) do fn(0) end
+    restored()
+    assert(not next(cam.listeners) and cam.ctrl and not ThePlayer._yuna_den_view)
+    visit(other)
+    ThePlayer:PushEvent("onremove")
+    assert(not next(cam.listeners) and cam.ctrl and not other._scenery)
+    restored()
+    TheWorld.components, TheWorld.SoundEmitter = savedworld, savedemitter
+    EmitterManager, TheMixer, TheFocalPoint, TheSim = savedmanager, savedmixer, savedfocal, savedsim
+    TheCamera, TheWorld.PushEvent = oldcamera, oldpush
+    TheWorld.events, ANIM_ORIENTATION, TILE_SCALE, ThePlayer = oldevents,orientation,scale,owner
+    LAYER_BACKGROUND, LAYER_WORLD_BACKGROUND = backdrop, foreground
+    for _,prop in ipairs(props) do
+        assert(prop.removed and not prop.persists and prop:HasTag("NOCLICK"))
+    end
+    Prefab, CreateEntity, net_uint = oldprefab, oldcreate, olduint
+    TheNet.IsDedicated, TheWorld.ismastersim = isdedicated, master
+end
 local lang=require("yuna_strings")
 assert(lang.language==(pt and "pt_BR" or "en"))
-assert(STRINGS.CHARACTER_TITLES.yuna==(pt and "A Nekomimi Ágil" or "The Nimble Nekomimi"))
+assert(STRINGS.CHARACTER_TITLES.yuna==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nimble Nekomimi"))
+assert(STRINGS.CHARACTER_NAMES.yuna=="Yuna" and STRINGS.NAMES.YUNA=="Yuna")
 assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.FISH==lang.inspect_fish)
 assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL==lang.bell_yuna)
 assert(lang.actions.howl==(pt and "Uivo" or "Howl"))
@@ -568,12 +974,50 @@ assert(rpc.meditate==Skills.ToggleMeditate and rpc.possess==Spirit.Possess)
 local bell_slot=EQUIPSLOTS.YUNA_SPIRIT_BELL
 assert(ThePlayer.components.inventory:GetEquippedItem(bell_slot)==inv_bell(ThePlayer))
 assert(inv_bell(ThePlayer).components.equippable.restrictedtag=="yuna")
-local function add_slot(self,slot) self.added=slot end
+local function add_slot(self,slot,atlas,image)
+    self.added, self.atlas, self.image = slot, atlas, image
+end
 local y_bar={owner=ThePlayer,AddEquipSlot=add_slot}
 local w_bar={owner=entity("wilson"),AddEquipSlot=add_slot}
 widget_hooks["widgets/inventorybar"](y_bar)
 widget_hooks["widgets/inventorybar"](w_bar)
 assert(y_bar.added==bell_slot and w_bar.added==nil)
+assert(y_bar.atlas=="images/yuna_bell_slot.xml" and y_bar.image=="yuna_bell_slot.tex")
+do
+    local y=create()
+    local hat=entity("strawhat")
+    local slots=y.components.inventory.equipslots
+    local sg=y.sg
+    local torso
+    y.AnimState.OverrideSymbol=function(_,symbol,build,value)
+        if symbol=="torso" then torso=value end
+    end
+    y.AnimState.ClearOverrideSymbol=function(_,symbol)
+        if symbol=="torso" then torso=nil end
+    end
+    slots[EQUIPSLOTS.HEAD]=hat
+    y:PushEvent("equip",{eslot=EQUIPSLOTS.HEAD,item=hat})
+    Skills.ToggleHood(y)
+    assert(not y._yuna_hood_up and sg.currentstate.name=="idle" and torso==nil)
+
+    slots[EQUIPSLOTS.HEAD]=nil
+    y:PushEvent("unequip",{eslot=EQUIPSLOTS.HEAD,item=hat})
+    Skills.ToggleHood(y)
+    assert(sg.currentstate.name=="yuna_adjust_hood")
+    sg.HasStateTag=function(self,tag)
+        return tag=="yuna_adjusting_hood" and self.currentstate.name=="yuna_adjust_hood"
+    end
+    slots[EQUIPSLOTS.HEAD]=hat
+    y:PushEvent("equip",{eslot=EQUIPSLOTS.HEAD,item=hat})
+    assert(sg.currentstate.name=="idle" and not y._yuna_hood_up and torso==nil)
+
+    y:SetYunaHood(true,true)
+    Skills.ToggleHood(y)
+    assert(y._yuna_hood_up and torso==nil and y.components.moisture.waterproofnessmodifiers.v==nil)
+    slots[EQUIPSLOTS.HEAD]=nil
+    y:PushEvent("unequip",{eslot=EQUIPSLOTS.HEAD,item=hat})
+    assert(torso=="yuna_hood_torso" and y.components.moisture.waterproofnessmodifiers.v==0.70)
+end
 spend_charge(ThePlayer)
 inputs[KEY_V]()
 assert(sent==1 and ThePlayer._yuna_meditating and not ThePlayer._yuna_ritual)
@@ -1433,3 +1877,59 @@ do
     Spirit.Return(pilot,false)
 end
 print("OK: blink preserves movement, checks terrain, matches trail to landing and respects mana, cooldown and immunity")
+
+-- The player's Blink uses the same trail and range as the host while
+-- obeying DST's ground obstruction and room boundary checks.
+do
+    local old_map,old_spawn,old_degrees=TheWorld.Map,SpawnPrefab,DEGREES
+    local old_teleport,old_vector=IsTeleportingPermittedFromPointToPoint,Vector3
+    DEGREES=math.pi/180
+    Vector3=function(x,y,z)return {x=x,y=y,z=z} end
+    local yuna=create()
+    place(yuna,2,2)
+    yuna.Physics.Teleport=function(_,x,y,z)yuna.worldx,yuna.worldz=x,z end
+    local health=yuna.components.health
+    health.invincible=true
+    health.SetInvincible=function(self,enabled) self.invincible=enabled end
+    local locomotor=yuna.components.locomotor
+    locomotor.HasDestination=no
+    locomotor.Stop=function()error("blink interrupted direct movement")end
+    local prediction_updates=0
+    yuna.components.playercontroller={RemotePausePrediction=function(_,frames)
+        assert(frames==0)
+        prediction_updates=prediction_updates+1
+    end}
+    local blocked=true
+    TheWorld.Map={
+        IsPassableAtPoint=yes,
+        IsGroundTargetBlocked=function(_,pt)return blocked or pt.x>7 end,
+    }
+    IsTeleportingPermittedFromPointToPoint=function(x,y,z,tx,ty,tz)return tx<=6 end
+    local trails=0
+    SpawnPrefab=function(name)
+        assert(name=="yuna_blink_fx")
+        return {DoBlink=function(_,x,y,z,dx,dz)
+            near(x,2) near(z,2) near(dx,3.5) near(dz,0)
+            trails=trails+1
+        end}
+    end
+    local mana=yuna:GetYunaMana()
+    Skills.Dodge(yuna,0)
+    assert(yuna._yuna_dodge_cd==nil and yuna:GetYunaMana()==mana and trails==0)
+    blocked=false
+    yuna:AddTag("yuna_quadruped")
+    yuna.sg.currentstate.name="yuna_feral_run"
+    Skills.Dodge(yuna,0)
+    near(yuna.worldx,5.5)
+    assert(yuna.sg.currentstate.name=="yuna_feral_run" and yuna:HasTag("yuna_quadruped"))
+    assert(health.invincible and trails==1 and prediction_updates==1)
+    near(yuna:GetYunaMana(),mana-10)
+    near(yuna._yuna_dodge_cd,now+1.5)
+    local protection=yuna._yuna_blink_protection
+    near(protection.blink_iframe_task.delay,.4)
+    protection.blink_iframe_task.fn(yuna)
+    assert(health.invincible and protection.blink_iframe_task==nil)
+    TheWorld.Map,SpawnPrefab,DEGREES=old_map,old_spawn,old_degrees
+    IsTeleportingPermittedFromPointToPoint,Vector3=old_teleport,old_vector
+end
+print("OK: the player's blink keeps the feral run, checks obstructions and teleport limits, and retains existing invincibility")

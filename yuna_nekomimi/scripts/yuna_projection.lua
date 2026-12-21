@@ -1,6 +1,7 @@
 local L = require("yuna_strings")
 -- All decisions about movement, ownership and combat are made by the server.
 local Bell = require("yuna_bell")
+local Blink = require("yuna_blink")
 local Spirit = {}
 local STATE = "yuna_projection"
 local RETURN_STATE = "yuna_projection_return"
@@ -272,16 +273,14 @@ local function ReleaseAnimal(player)
         return
     end
     session.animal = nil
+    local marker = session.possession_marker
+    session.possession_marker = nil
+    if marker ~= nil and marker:IsValid() then
+        marker:Remove()
+    end
     session.hp_cap, session.hp_lost, session.last_hp = nil, nil, nil
     session.sprinting = false
-    if session.blink_iframe_task ~= nil then
-        session.blink_iframe_task:Cancel()
-        session.blink_iframe_task = nil
-        if animal:IsValid() and animal.components.health ~= nil then
-            animal.components.health:SetInvincible(session.blink_was_invincible == true)
-        end
-        session.blink_was_invincible = nil
-    end
+    Blink.EndImmunity(animal, session)
     if session.animalhealthdelta ~= nil then
         player:RemoveEventCallback("healthdelta", session.animalhealthdelta, animal)
         session.animalhealthdelta = nil
@@ -1380,6 +1379,11 @@ AttachAnimal = function(player, target)
         end
     end
     target:AddTag("yuna_possessed")
+    local marker = SpawnPrefab("yuna_possession_marker")
+    if marker ~= nil then
+        marker:AttachToHost(target)
+        session.possession_marker = marker
+    end
     if not target:HasTag("character") then
         target:AddTag("character")
         session.added_character_tag = true
@@ -1704,71 +1708,31 @@ function Spirit.BlinkAnimal(player, angle)
         return false
     end
 
-    local dir = (type(angle) == "number" and angle >= 0 and angle < 360) and angle or animal.Transform:GetRotation()
-    local rad = dir * DEGREES
-    local dx, dz = math.cos(rad), -math.sin(rad)
-    local ax, ay, az = animal.Transform:GetWorldPosition()
     local px, _, pz = player.Transform:GetWorldPosition()
-
+    local map = TheWorld.Map
     local is_flying = animal.sg ~= nil and animal.sg.currentstate ~= nil and animal.sg.currentstate.name == BIRD_FLY_STATE
     local is_aquatic = animal:HasTag("aquatic") or animal:HasTag("oceanfish") or animal.components.oceanfishable ~= nil
         or animal.prefab == "squid" or animal.prefab == "shark" or animal.prefab == "gnarwail"
 
-    local tx, tz
-    for _, dist in ipairs({ 5.5, 4.5, 3.5, 2.5, 1.5 }) do
-        local cx, cz = ax + dx * dist, az + dz * dist
-        local within_tether = session.ghost_mode or ((cx - px) * (cx - px) + (cz - pz) * (cz - pz) <= TETHER * TETHER)
-        if within_tether then
-            local passable
-            if is_flying then
-                passable = TheWorld.Map:IsValidTileAtPoint(cx, 0, cz)
-            elseif is_aquatic then
-                passable = TheWorld.Map:IsOceanAtPoint(cx, 0, cz)
-            else
-                passable = TheWorld.Map:IsPassableAtPoint(cx, 0, cz)
-            end
-            if passable then
-                tx, tz = cx, cz
-                break
-            end
+    local landing = Blink.FindLanding(animal, angle, function(x, z)
+        if not session.ghost_mode and (x - px)^2 + (z - pz)^2 > TETHER * TETHER then
+            return false
+        elseif is_flying then
+            return map:IsValidTileAtPoint(x, 0, z)
+        elseif is_aquatic then
+            return map:IsOceanAtPoint(x, 0, z)
         end
-    end
-    if tx == nil then
-        return false
-    end
+        return map:IsPassableAtPoint(x, 0, z)
+    end)
+    if landing == nil then return false end
 
-    -- Stop() pushes "locomote" and interrupts the host's gait. Keep its
-    -- animation and movement input, but discard paths from the old position.
-    animal.Physics:Teleport(tx, ay, tz)
-    animal.Transform:SetRotation(dir)
+    Blink.Move(animal, landing, player.SoundEmitter)
+    -- Rebuild chases from the new position while preserving the host's gait.
     if session.chase_target ~= nil then
         animal.components.locomotor:ResetPath()
         session.chase_target = nil
     end
-    local trail = SpawnPrefab("yuna_blink_fx")
-    if trail ~= nil then
-        trail:DoBlink(ax, ay, az, tx - ax, tz - az)
-    end
-    local emitter = animal.SoundEmitter or player.SoundEmitter
-    if emitter ~= nil then
-        emitter:PlaySound("dontstarve/wilson/attack_whoosh")
-    end
-
-    if animal.components.health ~= nil then
-        if session.blink_iframe_task ~= nil then
-            session.blink_iframe_task:Cancel()
-        else
-            session.blink_was_invincible = animal.components.health:IsInvincible() == true
-        end
-        animal.components.health:SetInvincible(true)
-        session.blink_iframe_task = animal:DoTaskInTime(0.4, function(ent)
-            if ent:IsValid() and ent.components.health ~= nil then
-                ent.components.health:SetInvincible(session.blink_was_invincible == true)
-            end
-            session.blink_iframe_task = nil
-            session.blink_was_invincible = nil
-        end)
-    end
+    Blink.GrantImmunity(animal, session)
     return true
 end
 

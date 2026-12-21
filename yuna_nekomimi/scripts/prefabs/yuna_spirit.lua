@@ -43,4 +43,38 @@ local function fn()
     return inst
 end
 
-return Prefab("yuna_spirit", fn, assets)
+-- Overhead marker for other clients and the pilot. Parenting lets it follow
+-- flight and Blink without a position update task.
+local function possession_marker()
+    local inst = CreateEntity()
+    inst.entity:AddTransform()
+    inst.entity:AddAnimState()
+    inst.entity:AddNetwork()
+
+    inst:AddTag("FX")
+    inst:AddTag("NOCLICK")
+    inst:AddTag("notarget")
+    inst.Transform:SetScale(.32, .32, .32)
+    inst.AnimState:SetBank("ghost")
+    inst.AnimState:SetBuild("ghost_yuna_build")
+    inst.AnimState:SetLightOverride(.42)
+    inst.AnimState:SetMultColour(.68, .94, .98, .86)
+    inst.AnimState:SetFinalOffset(1)
+    inst.AnimState:PlayAnimation("idle", true)
+    inst.entity:SetPristine()
+
+    if TheWorld.ismastersim then
+        inst.persists = false
+        inst.AttachToHost = function(self, host)
+            local _, top = host.AnimState:GetVisualBB()
+            -- AnimState bounds use a screen axis with negative Y above the feet.
+            local y = math.clamp(-(top or 0), .68, 6) + .24
+            self.entity:SetParent(host.entity)
+            self.Transform:SetPosition(0, y, 0)
+        end
+    end
+    return inst
+end
+
+return Prefab("yuna_spirit", fn, assets),
+    Prefab("yuna_possession_marker", possession_marker, assets)

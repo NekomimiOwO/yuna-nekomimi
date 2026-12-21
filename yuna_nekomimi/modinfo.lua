@@ -5,7 +5,7 @@ local function T(en, pt)
     return en
 end
 
-name = "Yuna - The Nekomimi"
+name = T("Yuna - The Nekomimi", "Yuna - Gata Espiritual")
 description = T([[
 Yuna, the Nimble Nekomimi
 
@@ -13,22 +13,24 @@ Yuna, the Nimble Nekomimi
 • Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage and drain stamina even when still.
 • X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
 • V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
-• Middle mouse rolls or blinks for 10 mana.
+• Middle mouse blinks up to 5.5 units for 10 mana.
 • Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
 • H raises the hood. With no hat, gain 70% rain protection and ambush in low light. Fish dishes heal 25% more.
+• Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
 ]], [[
-Yuna, a Nekomimi Ágil
+Yuna - Gata Espiritual
 
 • 150 de vida, fome e sanidade. 100 de mana e estamina.
 • Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate e gaste estamina mesmo parada.
 • X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
 • V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
-• O botão do meio usa rolamento ou Blink por 10 de mana.
+• O botão do meio usa Blink de até 5,5 unidades por 10 de mana.
 • Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 • H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva e emboscada no escuro. Pratos de peixe curam 25% a mais.
+• Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
 ]])
 author = "Yuna Mod Team"
-version = "1.8.9"
+version = "1.9.15"
 
 forumthread = ""
 
@@ -130,8 +132,8 @@ configuration_options = {
     },
     {
         name = "KEY_DODGE",
-        label = T("Roll / Blink key", "Tecla de rolamento e Blink"),
-        hover = T("Roll as Yuna or blink as a possessed creature. Costs 10 mana and grants 0.4 s of invulnerability. Cooldown of 1.5 s.", "Role como Yuna ou use Blink durante a posse. Custa 10 de mana e dá 0,4 s de invulnerabilidade. Recarga de 1,5 s."),
+        label = T("Blink key", "Tecla de Blink"),
+        hover = T("Blink as Yuna or as a possessed creature. Costs 10 mana and grants 0.4 s of invulnerability. Cooldown of 1.5 s.", "Use Blink no corpo da Yuna ou durante a posse. Custa 10 de mana e dá 0,4 s de invulnerabilidade. Recarga de 1,5 s."),
         options = {
             {description = T("Middle mouse (Default)", "Botão do meio (Padrão)"), data = "MOUSEBUTTON_MIDDLE"},
             {description = "C", data = "KEY_C"},

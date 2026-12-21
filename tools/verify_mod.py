@@ -72,6 +72,11 @@ def verify_mod():
     required_files = [
         "modinfo.lua",
         "modmain.lua",
+        "modworldgenmain.lua",
+        "anim/yuna_burrow_floor.zip",
+        "anim/yuna_catcoon_floor.zip",
+        "anim/yuna_burrow_floor_b.zip",
+        "anim/yuna_burrow_floor_c.zip",
         "modicon.tex",
         "modicon.xml",
         "scripts/prefabs/yuna.lua",
@@ -79,6 +84,14 @@ def verify_mod():
         "scripts/yuna_projection.lua",
         "scripts/yuna_spirit_controls.lua",
         "scripts/yuna_skills.lua",
+        "scripts/yuna_blink.lua",
+        "scripts/yuna_burrow.lua",
+        "scripts/yuna_mole_burrow.lua",
+        "scripts/yuna_catcoon_burrow.lua",
+        "scripts/yuna_burrow_environment.lua",
+        "scripts/yuna_burrow_layout.lua",
+        "scripts/components/yuna_passage.lua",
+        "scripts/prefabs/yuna_burrow_exit.lua",
         "scripts/yuna_bell.lua",
         "scripts/prefabs/yuna_spirit_bell.lua",
         "scripts/widgets/yuna_action_bar.lua",
@@ -98,6 +111,8 @@ def verify_mod():
         "anim/yuna_bird_flight.zip",
         "anim/ghost_yuna_build.zip",
         "anim/yuna_spirit_bell.zip",
+        "images/yuna_bell_slot.tex",
+        "images/yuna_bell_slot.xml",
         "images/inventoryimages/yuna_spirit_bell.tex",
         "images/inventoryimages/yuna_spirit_bell.xml",
         "bigportraits/yuna.tex",
@@ -161,7 +176,49 @@ def verify_mod():
                 assert "atlas-0.tex" in names, f"Missing texture atlas: {rel}"
                 bdata = zf.read("build.bin")
                 assert bdata[:4] == b"BILD", f"Invalid BILD header in {rel}"
-                if rel == "anim/yuna.zip":
+                if rel.startswith("anim/yuna_burrow_floor"):
+                    from build_quad_anims import read_run_poses
+                    from draw_yuna_burrow import NAME, bank_for, footprints, transforms, SCALE
+                    assert set(names) == {"anim.bin", "build.bin", "atlas-0.tex"}
+                    assert struct.unpack_from("<I", bdata, 20 + len(p.stem))[0] == 1
+                    clips = read_run_poses(p, p.stem)
+                    plans = {n: cells for n, cells in footprints() if bank_for(n) == p.stem}
+                    expected = {(name, 255) for name in plans}
+                    if p.stem == NAME:
+                        expected.add(("dark", 255))
+                        assert clips["dark", 255][0]["elements"][0]["frame"] == 0
+                    assert set(clips) == expected
+                    shapes = {}
+                    for name, cells in plans.items():
+                        frames = clips[name, 255]
+                        assert len(frames)==1 and len(frames[0]["elements"])==1
+                        element = frames[0]["elements"][0]
+                        canonical = min(shape for shape,_ in transforms(cells))
+                        assert shapes.setdefault(element["frame"], canonical)==canonical
+                        a,b,c,d,x0,y0 = element["matrix"]
+                        assert x0==y0==0
+                        restored = {(round((a*x+c*y)*SCALE/150), round((b*x+d*y)*SCALE/150))
+                                    for x,y in canonical}
+                        assert restored==set(cells), f"Floor geometry mismatch for {name}"
+                    assert len(shapes) == (9 if p.stem == NAME + "_c" else 6)
+                    if p.stem == NAME:
+                        assert 0 not in shapes
+                elif rel == "anim/yuna_catcoon_floor.zip":
+                    from build_quad_anims import read_run_poses
+                    from draw_catcoon_den import BANK, CELLS, SCALE
+                    assert set(names) == {"anim.bin", "build.bin", "atlas-0.tex"}
+                    clips = read_run_poses(p, BANK)
+                    assert set(clips) == {(f"stump_{i}", 255) for i in range(1, 5)}
+                    cells = set(CELLS)
+                    for i in range(1, 5):
+                        frames = clips[f"stump_{i}", 255]
+                        assert len(frames)==1 and len(frames[0]["elements"])==1
+                        a,b,c,d,x0,y0 = frames[0]["elements"][0]["matrix"]
+                        assert x0==y0==0
+                        assert {(round((a*x+c*z)*SCALE/150), round((b*x+d*z)*SCALE/150))
+                                for x,z in CELLS} == cells
+                        cells = {(-z,x) for x,z in cells}
+                elif rel == "anim/yuna.zip":
                     verify_yuna_build(bdata)
                     from build_quad_anims import read_run_poses
                     clips = read_run_poses(p)

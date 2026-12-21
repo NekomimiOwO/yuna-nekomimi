@@ -1,10 +1,10 @@
-# Yuna — A Nekomimi Ágil
+# Yuna - Gata Espiritual
 
-Ficha da versão **1.8.9** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.15** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e emboscada](#capuz-emboscada-e-alimentação)
 
-**Idioma do mod.** O padrão é inglês. Antes de abrir o mundo, o anfitrião pode selecionar **Mods do servidor → Yuna - The Nekomimi → Configurar → Language (Idioma) → Português (Brasil)**. Salve e carregue o mundo. O idioma da Yuna vale para todos nesse mundo. O menu de configuração acompanha o idioma do DST.
+**Idioma do mod.** O padrão é inglês. Na lista de mods, procure **Yuna - Gata Espiritual** se o DST estiver em português ou **Yuna - The Nekomimi** se estiver em inglês. Antes de abrir o mundo, o anfitrião pode escolher **Configurar → Language (Idioma) → Português (Brasil)**. Salve e carregue o mundo para aplicar o idioma a todos. Na seleção de personagens em português, o nome é **Yuna** e o título começa por ele, **Yuna - Gata Espiritual**.
 
 ![Yuna com e sem capuz](tools/yuna_corpo.png)
 
@@ -22,6 +22,38 @@ Yuna alterna entre a forma humana e a postura selvagem de quatro patas. Ela pode
 | Dano das garras fora da forma selvagem | 27,2 |
 
 Ela começa com mana e estamina cheias, capuz abaixado e um Guizo Espiritual equipado com uma carga. O inventário inicial padrão inclui dois peixes de lago, um graveto e uma pederneira. Vida, fome, sanidade, dano das garras, velocidade e gasto de fome no modo selvagem podem variar conforme as opções do mundo.
+
+## Tocas e visitantes
+
+Use o **botão direito** para entrar ou para subir pela abertura na sala. A Yuna pode entrar em pé, sem custo de mana. Desmonte ou largue um objeto pesado antes de saltar. Tocas alagadas ficam fechadas.
+
+Com a Yuna, use **Shift + botão direito** numa entrada de coelho, toupeira ou Catcoon para liberar a passagem por **10 segundos**. Os convidados entram com o botão direito e usam o salto do buraco de minhoca. O prazo vale até o início do salto. Quem já começou pode concluir a travessia e sair mesmo depois do prazo ou depois que a Yuna partir.
+
+- A mesma entrada leva todas as visitantes à mesma sala. A câmera se aproxima e cada visitante vê só a sua sala. O mapa fica pausado durante a visita e o marcador do visitante fica oculto para quem está fora, inclusive com bússola. Voltar ao corpo com **X** mantém o enquadramento. Subir restaura o zoom da superfície.
+- O teto protege visitantes, moradores e itens no chão da chuva. A chuva e os trovões ficam abafados. A luz interna se mantém durante as fases do dia e a lua cheia. Relógio, estações e temperatura continuam seguindo o mundo. Pássaros da superfície não aparecem nas salas.
+- O interior roda no mesmo servidor. A última saída libera a sala. Se a entrada for destruída, quem estiver dentro volta à superfície e mantém o que já recolheu. Se a conexão cair ou o servidor reiniciar, a posição salva fica junto à entrada, do lado de fora.
+- O servidor decide quando os 10 segundos acabam. Com atraso de rede, o convite pode parecer aberto na tela quando o servidor já fechou a passagem.
+
+## Tocas de coelho
+
+Cada entrada tem seu desenho e um ninho de palha. Se o coelho estiver em casa, você encontra o próprio animal. Ele aparece no ninho caso volte enquanto você estiver lá. Se o morador ficou inativo na superfície, pode voltar ao entardecer após o tempo estimado de caminhada, desde que o caminho direto esteja livre.
+
+De dia e fora da primavera, ele pode sair sozinho após a pausa da manhã. Se você o assustar, ele corre para a saída e desvia se você estiver no caminho. Quando a última visitante sai, o coelho solto volta ao abrigo e os itens deixados no chão voltam à superfície.
+
+Com as opções padrão, leva **20 minutos de jogo rodando** para nascer um substituto depois da morte ou da captura do morador. A pausa normal para o mesmo coelho sair de manhã é de **1 a 3 minutos**.
+
+## Tocas de toupeira
+
+Clique com o **botão direito** no montinho de uma toupeira. A sala abre mesmo quando ela está fora. Você vê os itens que a toupeira deixou no depósito e pode pegá-los normalmente.
+
+- A mesma toupeira aparece perto do ninho só quando está abrigada. Se ela voltar durante a visita, os itens que levou para casa também aparecem. Ela pode sair de novo pelo montinho no entardecer ou à noite.
+- A última saída devolve ao depósito os itens que ainda estavam no chão. Os itens que você já recolheu são seus. Se alguém cavar o montinho, as visitantes e os itens que ficaram na sala voltam à superfície.
+
+## Tronco oco do Catcoon
+
+Use **Entrar no tronco** com o botão direito. O botão esquerdo oferece **Vasculhar**. O interior é menor que o das tocas, com madeira, musgo, samambaias e folhas. O Catcoon aparece quando está no tronco ou quando volta para casa durante a visita.
+
+Os itens que ele guardou ficam disponíveis no chão. Ao fechar a sala, os itens soltos do depósito voltam ao tronco. Se alguém destruir o tronco, as visitantes, os itens soltos e o Catcoon presente voltam à superfície.
 
 ## Postura selvagem e garras
 
@@ -59,7 +91,7 @@ Na versão 1.8.8, a borda creme vai até a gola. O capuz esconde o laço e as me
 | Capuz abaixado | 0% | Desativada |
 | Com chapéu | 0% | Desativada |
 
-O chapéu mantém os próprios efeitos. Se você tirar o chapéu com o capuz ainda levantado, a proteção do capuz volta automaticamente.
+Com chapéu equipado, `H` fica bloqueado. Se você equipar um chapéu durante o gesto, a animação é cancelada. O chapéu mantém os próprios efeitos. Se você tirar o chapéu com o capuz ainda levantado, a proteção do capuz volta automaticamente.
 
 **Caça Furtiva.** Ao entardecer, à noite ou nas cavernas, fique 8 s fora de combate. Quando surgirem as partículas vermelhas, o primeiro golpe com as garras ou uma arma contra uma criatura elegível recebe um bônus de 75% do dano do golpe, arredondado ao inteiro mais próximo, com mínimo de 15. Por exemplo, um golpe de 40 ganha mais 30. A recarga é de 10 s. Ataques contra estruturas não ativam a emboscada.
 
@@ -78,14 +110,15 @@ O chapéu mantém os próprios efeitos. Se você tirar o chapéu com o capuz ain
 | Possuindo criatura de combate | −3,5 |
 
 - **Meditação (`V`).** Yuna senta e recupera 3,5 de mana/s, 10 de estamina/s e 2,5 de sanidade/min. Enquanto tem fome disponível, também recupera até 0,5 de vida/s e gasta 0,5 de fome/s adicionais. Sair do lugar ou ser atingida interrompe a meditação.
-- **Rolamento felino (botão do meio).** Esquiva direcional com cerca de 0,4 s de invulnerabilidade e recarga de 1,5 s. Custa 10 de mana.
-- **Blink (botão do meio durante possessão).** Teleporte de até 5,5 unidades na direção escolhida com 0,4 s de invulnerabilidade. Custa 10 de mana quando há um destino válido. Usa a mesma recarga de 1,5 s. Terreno e alcance da projeção limitam o destino. Um rastro azulado indica o trajeto e a criatura mantém o movimento ao chegar.
+- **Blink (botão do meio).** Teleporte instantâneo de até 5,5 unidades com rastro azulado. Funciona no corpo da Yuna e durante a possessão. Custa 10 de mana e dá 0,4 s de invulnerabilidade, com recarga compartilhada de 1,5 s. Use uma direção de movimento ou a direção para a qual está olhando. O terreno e as barreiras de teleporte do DST limitam o destino no corpo da Yuna. Durante a possessão, valem o terreno do animal e o alcance da projeção. Se faltar um destino válido, o Blink fica disponível e preserva a mana.
 
 ## Projeção e possessão
 
 - **Projeção (`X`).** Projetar o espírito e iniciar uma posse exigem pelo menos 5 de mana. Não há cobrança na entrada. Yuna deixa o corpo parado e flutua com `WASD`. Um aviso aparece a 30 unidades do corpo. Se ultrapassar 36, Yuna volta automaticamente. Pressione `X` para voltar. Um golpe no corpo aplica dano normalmente e encerra a projeção. Um golpe fatal mata Yuna.
 - **Posse por clique.** Como espírito projetado, clique numa criatura a até 24 unidades ou pressione `Espaço` para buscar a mais próxima. A alma segue a criatura por até 9 s e assume o controle ao chegar a 5 unidades. Mover-se com `WASD` cancela a aproximação. Como fantasma livre, clique com o botão direito para se aproximar e possuir ou use `X` para buscar a criatura mais próxima. Pressione `X` de novo para cancelar a aproximação ou sair da posse. Sem corpo vivo, o limite de 36 unidades não se aplica. Chefes, jogadores, criaturas já controladas, montadas ou protegidas por outro jogador ficam de fora.
 - **Controle do hospedeiro.** `WASD` move, `Shift` acelera e `Espaço` aciona um especial disponível. Clique com o botão esquerdo para fixar um inimigo a até 24 unidades. A criatura possuída não pode fixar estruturas como alvo. A criatura segue o alvo e repete os ataques com sua recarga normal. `F` busca ameaças próximas enquanto estiver pressionado. Use `WASD` para cancelar uma ordem ou o botão direito para soltar o hospedeiro. A possessão termina se a mana zerar.
+- **Sinal da possessão.** Uma alminha azulada flutua acima do hospedeiro e indica aos jogadores próximos que a Yuna está lá. Ela acompanha os movimentos e some ao terminar a possessão.
+- **Ataques de outros jogadores.** Criaturas que normalmente podem ser atacadas continuam vulneráveis mesmo com PvP desligado. O alcance e as proteções do animal seguem as regras do jogo. Se o animal morrer, vale a regra de choque espiritual abaixo.
 - **Armadilhas.** Aves possuídas podem ser capturadas andando ou pousando em armadilhas de pássaros. Voar por cima é seguro. Coelhos, aranhas, sapos e outras presas compatíveis ativam a armadilha de chão. A captura libera o espírito ou o fantasma da Yuna sem choque espiritual. O conteúdo da armadilha segue as regras do DST para a espécie.
 - **Gingerbread Pig.** Durante a Festa de Inverno, Yuna pode possuir o porquinho de pão de gengibre como espírito ou fantasma. Ele é pacífico. A reação à proximidade de jogadores fica pausada durante a posse e volta quando Yuna o solta.
 - **NPCs de outros mods.** A Yuna reconhece criaturas móveis com vida, lógica de NPC e registro no DST, mesmo com etiquetas próprias. A barra oferece movimento, corrida, Blink e saída. Se o hospedeiro aceitar o ataque padrão do jogo, também aparecem a mira e o ataque. Espaço aparece quando existe um especial compatível. Chefes, jogadores e companheiros protegidos continuam fora da seleção.
@@ -95,6 +128,8 @@ O chapéu mantém os próprios efeitos. Se você tirar o chapéu com o capuz ain
 - **Fantasma.** Yuna ainda pode possuir criaturas com o guizo vazio ou durante a exaustão. A drenagem no hospedeiro é a mesma. Os 3 de mana/s se aplicam enquanto ela estiver livre.
 
 ## Guizo Espiritual
+
+O espaço exclusivo do guizo tem moldura de bronze e fundo azul-esverdeado com uma lua crescente.
 
 | Uso | Regra |
 | --- | --- |
@@ -116,7 +151,9 @@ A exaustão e a carga ficam salvas. Recarga e ressurreição com uma carga norma
 | `X` como fantasma | Buscar a criatura mais próxima, cancelar a aproximação ou sair da posse |
 | `V` | Meditar ou levantar |
 | `Shift + V` | Carregar o guizo |
-| Botão do meio | Rolar ou usar Blink na possessão |
+| Botão do meio | Usar Blink no próprio corpo ou na posse |
+| Botão direito na toca, tronco ou saída | Entrar ou voltar à superfície |
+| Shift + botão direito na entrada | Abrir a passagem para visitantes por 10 segundos |
 | Botão direito | Possuir como fantasma ou espírito, soltar o hospedeiro ou reviver nos próprios ossos |
 | Botão esquerdo | Selecionar na projeção ou fixar alvo no combate |
 | `Espaço` em projeção | Seguir a criatura elegível mais próxima para possuir |

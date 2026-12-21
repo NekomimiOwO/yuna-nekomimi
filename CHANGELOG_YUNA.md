@@ -1,14 +1,126 @@
-# Changelog — Yuna - The Nekomimi (Don't Starve Together)
+# Histórico de mudanças de Yuna - Gata Espiritual
 
-> **Resumo:** Registro completo de todas as correções, melhorias, mecânicas novas, controles e ajustes visuais implementados no mod **Yuna - The Nekomimi** (`yuna_nekomimi`).
+> **Resumo:** Registro completo de todas as correções, melhorias, mecânicas novas, controles e ajustes visuais implementados no mod **Yuna - Gata Espiritual** (`yuna_nekomimi`).
 >
-> **Pasta do mod no workspace:** `E:\Gemini\DST Mods\Yuna\yuna_nekomimi`  
-> **Pasta instalada (Steam):** `C:\Program Files (x86)\Steam\steamapps\common\Don't Starve Together\mods\yuna_nekomimi`  
-> **Pacote atual** — [Yuna 1.8.9](versoes/yuna_nekomimi-1.8.9.zip)
+> **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
+> **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
+> **Pacote atual** — [Yuna 1.9.15](versoes/yuna_nekomimi-1.9.15.zip)
 >
-> **Estado atual** — 52/52 arquivos do mod idênticos no projeto e no ZIP. Os 20 scripts Lua passaram na validação de sintaxe e o pacote passou em `tools/verify_mod.py`.
+> **Estado atual** — 67/67 arquivos do mod idênticos no projeto, no ZIP e na instalação da Steam. Os 29 scripts Lua passaram na validação de sintaxe e o pacote passou em `tools/verify_mod.py`.
 
 ---
+
+## 1.9.15 — Yuna em primeiro na seleção
+
+- O título usa **Yuna - Gata Espiritual** em português e **Yuna - The Nimble Nekomimi** em inglês. O nome da personagem é **Yuna** nos dois idiomas.
+- As fichas e o guia técnico documentam os títulos da seleção e os nomes que aparecem na lista de mods.
+
+## 1.9.14 — Nome em português e guias atualizados
+
+- O menu do DST em português exibe **Yuna - Gata Espiritual**. A seleção da personagem usa o título **Gata Espiritual** quando o mundo está em português.
+- As fichas nos dois idiomas reúnem os controles de convite, as regras dos moradores e depósitos, os indicadores de mapa e a saída ao reconectar. O guia técnico registra o que foi conferido sobre o prazo no servidor e as limitações dos testes de rede.
+- As duas línguas passaram na suíte. O ZIP, a pasta do projeto e a instalação da Steam foram comparados arquivo por arquivo.
+
+## 1.9.13 — Convite para visitar tocas
+
+- **Shift + botão direito** permite que Yuna cave e libere uma toca de coelho, de toupeira ou um tronco oco para outros personagens por 10 segundos. A travessia usa o salto do buraco de minhoca. O prazo só impede novas entradas. Quem já iniciou o salto pode entrar, e os convidados podem voltar à superfície mesmo depois da saída da Yuna.
+- No servidor de teste, Wilson visitou a toca e saiu após o prazo. Wendy concluiu o salto após o fechamento da janela e voltou à superfície quando o tronco foi destruído. A câmera, a luz e o áudio locais também foram testados com um visitante que usava Wilson.
+
+## 1.9.12 — Clique direito no tronco do Catcoon
+
+- **Entrar no tronco** tem prioridade no botão direito da Yuna. O botão esquerdo continua exibindo **Vasculhar**. A escolha de entrada das tocas de coelho e toupeira continua usando a ação anterior.
+- O teste com o seletor nativo reproduziu o botão direito vazio com a prioridade anterior e confirmou a caminhada até o tronco, a entrada e a saída com a nova ação.
+
+## 1.9.11 — Tronco oco do Catcoon
+
+- Yuna pode entrar pelo tronco oco. A planta tem sete ladrilhos e quatro orientações, com madeira, musgo, folhas e samambaias. A saída usa o desenho do próprio tronco.
+- A sala apresenta o Catcoon quando ele está abrigado ou quando volta. O depósito usa os itens que ele guardou e devolve ao tronco o que ficar no chão. Se o tronco for destruído, a sala fecha e os visitantes, o morador presente e os itens soltos voltam à superfície.
+- O tronco e as tocas compartilham a reserva de espaços. O contador do Catcoon acompanha a mesma vaga durante a visita. Os testes abriram o tronco junto com uma toca de coelho, conferiram a volta do morador e a coleta, e reabriram um mundo salvo com a sala ocupada. As sete pepitas voltaram ao depósito e o tronco ficou com um único morador abrigado.
+
+## 1.9.10 — Luz noturna estável nas tocas
+
+- A luz da toca também é reaplicada depois da atualização da simulação. Isso evita que a iluminação externa escureça o chão em quadros alternados à noite. A correção afeta apenas a imagem da visitante e mantém os efeitos da visão noturna ao voltar à superfície.
+- A simulação com os componentes de iluminação e pós-atualização do DST reproduziu 45 quadros escuros em 90 na versão anterior. Na versão nova, os 90 quadros ficaram estáveis com a visão noturna desligada. Também foram verificadas as mudanças de fase e a restauração ao sair.
+
+## 1.9.9 — Tocas de toupeira
+
+- Yuna pode entrar pelo montinho de uma toupeira. A moradora aparece apenas quando volta para casa e usa a saída durante o período em que está ativa. O depósito mostra os itens reais, incluindo os que a toupeira deixa durante a visita.
+- Os itens recolhidos ficam com a visitante. O restante volta ao depósito ao fechar ou recarregar a sala. Ao cavar a entrada, os itens da sala ficam na superfície.
+- Tocas de toupeira e coelho compartilham a reserva de espaços. O teste com duas Yunas conferiu salas distintas, a chegada da toupeira, a coleta e a devolução de itens, e a escavação de uma entrada sem fechar a outra sala. Após salvar e reabrir um mundo com a sala aberta, as sete pepitas voltaram ao montinho, a toupeira ficou abrigada e a sala antiga foi liberada.
+
+## 1.9.8 — Saída do coelho durante o dia
+
+- O morador pode sair de manhã enquanto Yuna permanece na toca. Se ela o assustar durante o dia, ele corre até a saída. A esquiva nativa tem prioridade quando Yuna se aproxima do caminho.
+- A passagem move o mesmo coelho para a superfície, confirma que ele ainda pertence à toca e restaura o vínculo com a casa. O mod usa a janela diurna e respeita o fechamento da entrada e a primavera.
+
+## 1.9.7 — Volta do coelho quando a superfície está inativa
+
+- Ao entardecer, o morador de uma toca visitada pode voltar mesmo quando a distância da superfície deixou sua IA inativa. O servidor usa o tempo estimado de caminhada, checa o caminho direto e só traz o mesmo animal. Uma armadilha no caminho impede a volta simulada. Coelhos ativos voltam pela IA normal.
+
+## 1.9.6 — Visibilidade no mapa durante visitas
+
+- O ícone de Yuna e os marcadores de rastreamento desaparecem dos mapas dos outros jogadores durante a visita a uma toca. Na superfície, os marcadores voltam a seguir as regras do DST. Cada visitante recebe esse tratamento de forma independente.
+
+## 1.9.5 — Abrigo e som nas tocas
+
+- O teto protege as visitantes, o coelho e itens soltos da chuva. A umidade acumulada antes da entrada continua sujeita à secagem normal. O interior bloqueia raios e a queda de sapos. Relógio, estações e temperatura continuam compartilhados.
+- A luz âmbar permanece estável durante o dia, o entardecer, a noite e a lua cheia. Pequenos pontos de luz iluminam o ninho, as raízes e os cogumelos. A visitante deixa de ver gotas, respingos, neve, granizo lunar e pólen. O retorno com **X** preserva a iluminação da toca. Ao subir, a luz volta a acompanhar a visão atual de Yuna.
+- A visitante ouve o ambiente subterrâneo, sem as ondas e a paisagem sonora da superfície. A chuva acompanha a tempestade real e os trovões ficam abafados. Passos, coelhos, vozes e música conservam seus volumes.
+- Os testes em servidor dedicado temporário usaram três personagens, uma sala compartilhada e duas salas independentes. Foram conferidos umidade, imunidade de outra fonte, raios, sapos, saída, escavação, morte e remoção da visitante. O teste da câmera e dos componentes locais do DST em Lua cobriu 144 plantas, cinco distâncias de câmera, mudanças de fase, clarão e visão felina. O volume percebido e o resultado na tela ainda precisam de avaliação no cliente gráfico.
+- No servidor descartável, a morte forçada de personagens criados por `SpawnPrefab` registrou `Could not find anim [death] in bank [ghost]`. O aviso também apareceu na superfície com Wilson e Yuna. Todos passaram ao estado de fantasma e a sala foi liberada.
+
+## 1.9.4 — Pássaros na borda da toca
+
+- O filtro de pouso agora cobre toda a sala, inclusive a faixa escura além do piso. As aves da superfície continuam usando as regras do jogo.
+- O mod interrompe o pouso de aves selvagens que chegam à toca por outra via. A última visitante já não leva esses pássaros para a superfície ao sair. A proteção preserva aves capturadas, guardadas, vinculadas ou sob possessão.
+- Na versão 1.9.3, 46 de 200 buscas encontraram pontos de pouso na borda e dois corvos ficaram presos no ar. Na 1.9.4, as 200 buscas retornaram zero pontos. O teste de 729 posições na sala também passou. O servidor descartou um corvo forçado a pousar durante a saída e preservou a ave no inventário. Com a toca aberta, uma ave pousou na superfície e outra foi capturada por uma armadilha.
+
+## 1.9.3 — Abertura original, bordas da toca e câmera após a projeção
+
+- A saída no centro volta a usar a abertura de coelho da superfície, com a mesma escala da versão 1.9.0. Clique nela com o botão direito para subir.
+- As raízes e a terra [desaparecem aos poucos no preto](tools/yuna_burrow_floor.png). O fundo passou de 160 para 224 unidades de lado. O jogo agora carrega uma textura por banco para evitar que o fundo exiba recortes do piso.
+- Cada visitante desenha somente o interior da sala indicada pela sua saída. O fundo é local e desaparece ao sair. Duas Yunas que entram pela mesma abertura continuam juntas.
+- A câmera continua próxima depois de voltar ao corpo com X ou perder o alvo de possessão. Sair da toca restaura o enquadramento anterior.
+- A validação cobriu as 144 plantas em 7.000 sementes, três Yunas simuladas em duas salas e cinco distâncias com os scripts de câmera do DST. O teste de servidor foi feito sem renderização. A aparência em jogo ainda requer conferência no cliente.
+
+## 1.9.2 — Piso contínuo, escada visível e controle de aves
+
+- O [chão da toca](tools/yuna_burrow_floor.png) agora tem uma única peça por sala, com raízes e pedras apenas no contorno externo. As 144 plantas mantêm as galerias e posições de ninho da versão anterior.
+- A [escada de madeira](tools/yuna_burrow_ladder.png) identifica a saída no centro e fica em uma camada acima do piso. Clique nela com o botão direito para subir.
+- O gerador de pássaros ignora o terreno da toca, inclusive em pedidos diretos de armadilhas. A geração normal na superfície continua habilitada.
+- A comparação de 7.000 sementes cobriu todas as plantas. O servidor dedicado reconheceu os 144 desenhos e a saída. Em uma sala com 15 células, 750 buscas por pontos de pouso falharam como esperado. Um pássaro surgiu na superfície. A aparência final ainda requer conferência no cliente gráfico.
+
+## 1.9.1 — Interior subterrâneo e isolamento das tocas
+
+- O chão usa uma camada invisível de colisão, sem desenho próprio no minimapa. Só as visitantes da mesma toca recebem a vista de terra, raízes, pedras, palha e fundo escuro. A alteração preserva o mar do mundo normal.
+- As salas ficam em áreas inacessíveis nas margens do mapa. O servidor verifica o espaço a cada entrada e devolve à superfície quem entrar sem passar pela toca. Uma vaga pode ser reutilizada quando sai a última visitante.
+- Em dois mapas de teste, 24 pedidos simultâneos abriram 17 e 22 salas distintas. Os pedidos excedentes foram bloqueados. O número disponível varia com o mapa e outras salas virtuais. O servidor dedicado validou a captura do coelho, a saída, o isolamento e a recuperação do terreno após reiniciar.
+- O [desenho de referência do chão](tools/yuna_burrow_floor.png) mostra a composição das camadas antes da iluminação e da câmera do jogo. A aparência final ainda precisa de conferência no cliente gráfico.
+
+## 1.9.0 — Tocas de coelho
+
+- Yuna pode entrar nas tocas em pé com o botão direito. Ela salta na abertura, levanta terra e emerge no interior. O mesmo botão na abertura central leva de volta. A câmera se aproxima e a exploração do mapa de superfície pausa durante a visita.
+- Cada toca tem uma disposição estável de galerias, chão, vegetação e ninho. A sala virtual existe durante a visita e é compartilhada entre as Yunas que usaram a mesma entrada.
+- A caça acompanha o coelho original da toca. Se estiver fora, morto ou capturado, entrar não cria outro. A morte e a captura continuam sob controle do jogo.
+- A saída de emergência devolve as visitantes à superfície se a entrada for cavada. A posição de reconexão fica do lado de fora.
+- Testes locais em servidor dedicado cobriram o percurso a pé, a identidade do coelho, a captura por armadilha, a toca vazia, a morte, a remoção da toca e a recuperação do mundo. Com cinco Yunas simuladas, quatro salas ficaram abertas ao mesmo tempo e todas foram encerradas. A apresentação visual ainda precisa de conferência em um cliente gráfico.
+
+## 1.8.12 — Blink instantâneo no corpo da Yuna
+
+- O botão do meio agora faz a Yuna se teletransportar até 5,5 unidades no próprio corpo. O rastro azul, o som e a janela de invulnerabilidade são compartilhados com o Blink da possessão.
+- O Blink no corpo respeita os obstáculos no destino e as barreiras de teleporte do DST. Se não houver destino válido, o comando não gasta mana nem inicia a recarga.
+- Custa 10 de mana, concede 0,4 s de invulnerabilidade e tem 1,5 s de recarga compartilhada. Funciona em pé, de quatro e durante a meditação, que termina se o salto ocorrer.
+
+## 1.8.11 — Alminha acima do animal possuído
+
+- Uma alminha azulada sinaliza a presença da Yuna aos outros jogadores. Ela acompanha a criatura no chão, no ar e no Blink, e desaparece ao sair da posse.
+- Confirmado em servidor com PvP desligado que outros jogadores podem atacar um hospedeiro normalmente atacável. O dano continua sujeito ao alcance e às proteções do jogo. Se o hospedeiro morrer, o choque espiritual segue a regra existente.
+
+## 1.8.10 — Fundo do guizo e bloqueio do capuz
+
+- O espaço do Guizo Espiritual ganhou um [fundo próprio de bronze e lua crescente](tools/yuna_bell_slot.png). A carga continua indicada na durabilidade do item.
+- Com chapéu equipado, o atalho do capuz fica bloqueado. Equipar um chapéu durante o gesto cancela a animação. O capuz e a gola voltam a aparecer ao retirar o chapéu se o capuz já estava levantado.
+- Verificada a patada de mãos vazias no modo selvagem no servidor de teste. O jogo toca `yuna_claw_swipe` e aplica o golpe junto ao rastro. Fora da postura, usa a animação normal de soco. Equipada, Yuna usa a animação da arma.
 
 ## 1.8.9 — Moletom sem estampa
 
@@ -296,7 +408,7 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 | **`X`** | Projeção Espiritual / Voltar ao Corpo | Deixa o corpo no chão e flutua como espírito (`>= 5` de mana). Pressionar novamente volta ao corpo. |
 | **`Z`** | Modo selvagem | Mais velocidade e dano causado. Gasta estamina até parada e recebe 15% a mais de dano de golpes. Exige 15 de estamina para entrar. |
 | **`H`** | Capuz de gatinho | Levantado sem chapéu, protege 70% da chuva e habilita a Caça Furtiva no entardecer, à noite e nas cavernas. |
-| **`Mouse3`** (Botão do Meio) | Rolamento Felino / Blink | Na Yuna: rolamento com i-frames. Em animal possuído: **Blink** (teleporte curto com i-frames). Custa `10` de mana, cooldown `1.5s`. Configurável. |
+| **Botão do meio** | Blink | Teleporte de até 5,5 unidades no corpo da Yuna ou no animal possuído. Custa 10 de mana e recupera em 1,5 s. Atalho configurável. |
 | **`V`** | Meditação | Senta e recupera **`+3.5` mana/s**, **`+2.5` sanidade/min**, **`+0.5` vida/s** e **`+10` estamina/s**, consumindo **`-0.5` fome/s**. |
 | **Fabricação → Personagem ou Magia** | Guizo Espiritual | Sem um guizo no inventário, fabrique um item vazio com 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo. |
 | **`Shift + V`** | Carregar o guizo | Em vida e com o guizo vazio equipado ou no inventário, medite por 3 segundos. Custa 50 de mana e 1 Combustível do Pesadelo ao concluir. |
@@ -388,10 +500,11 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
   - **`+10.0` estamina/s**
 - Partículas azuis/ciano (`yuna_meditate_fx`).
 
-### Rolamento Felino & Blink em Animais (`Mouse3`)
-- Custo: **`10` de mana** | Recarga: **`1.5s`** | Padrão: **`MOUSEBUTTON_MIDDLE` (`Mouse3`)**.
-- **Yuna:** rolamento direcional rápido (`yuna_dodge`) com i-frames e puff de poeira.
-- **Animal possuído (`Spirit.BlinkAnimal`):** teleporte direcional (tenta `5.5` → `4.5` → `3.5` → `2.5` → `1.5`), respeitando *tether* e terreno (chão passável, oceano para aquáticos, tile válido para pássaros voando), com puffs, som e `0.4s` de i-frames (restaurando `SetInvincible` com segurança ao soltar o animal).
+### Blink no corpo e durante a posse
+
+- O salto tenta as distâncias de 5,5, 4,5, 3,5, 2,5 e 1,5 unidades, nessa ordem. O rastro termina onde o personagem chega.
+- No próprio corpo, Yuna respeita as regras nativas de teleporte. Durante a posse, o salto respeita o alcance da projeção e o terreno da criatura.
+- São 10 de mana, 1,5 s de recarga compartilhada e 0,4 s de invulnerabilidade.
 
 ### Estamina (`0–100`), `YunaStaminaBadge` & Modo Selvagem `1.5x`
 - Inspirado no multiplicador do *red mode* do mod de referência **芒伊木** (`3027486043`).

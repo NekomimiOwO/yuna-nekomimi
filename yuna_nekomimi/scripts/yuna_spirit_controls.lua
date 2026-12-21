@@ -339,6 +339,8 @@ local function ClearView(player)
         if view.hint ~= nil then view.hint:Kill() end
         if TheFocalPoint ~= nil then
             TheFocalPoint.components.focalpoint:StopFocusSource(player, FOCUS)
+            -- Restore the burrow framing before the next rendered frame.
+            if player._yuna_den_view then player._yuna_den_view.HoldZoom() end
         end
     end
     RefreshGhostVision(player)

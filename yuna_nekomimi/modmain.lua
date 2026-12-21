@@ -6,9 +6,12 @@ PrefabFiles = {
     "yuna_ambush_fx",
     "yuna_blink_fx",
     "yuna_spirit_bell",
+    "yuna_burrow_exit",
 }
 
 Assets = {
+    Asset("IMAGE", "images/yuna_bell_slot.tex"),
+    Asset("ATLAS", "images/yuna_bell_slot.xml"),
     Asset("IMAGE", "images/yuna_actions.tex"),
     Asset("ATLAS", "images/yuna_actions.xml"),
     Asset("IMAGE", "images/saveslot_portraits/yuna.tex"),
@@ -134,18 +137,60 @@ local skin_modes = {
 AddModCharacter("yuna", "FEMALE", skin_modes)
 modimport("scripts/yuna_feral.lua")
 
+local Burrow = require("yuna_burrow")
+Burrow.Register()
+AddComponentPostInit("birdspawner", Burrow.FilterBirdSpawns)
+AddComponentPostInit("frograin", Burrow.FilterFrogRain)
+AddBrainPostInit("rabbitbrain", Burrow.ConfigureRabbitBrain)
+AddBrainPostInit("molebrain", Burrow.ConfigureMoleBrain)
+AddBrainPostInit("catcoonbrain", Burrow.ConfigureCatcoonBrain)
+STRINGS.NAMES.YUNA_BURROW_EXIT = L.den_exit
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_BURROW_EXIT = L.den_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_BURROW_EXIT = L.den_inspect
+local function RegisterPassageAction(id, label, priority)
+    local action = AddAction(id, label, Burrow.Start)
+    action.rmb = true
+    action.priority = priority or 1
+    action.distance = 1.5
+    AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(action, "jumpin_pre"))
+    AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(action, "jumpin_pre"))
+end
+RegisterPassageAction("YUNA_ENTER_DEN", L.den_enter)
+-- The native Ransack action appears on both mouse buttons at the stump.
+-- Keep it on left click and give Yuna's right-click entry precedence.
+RegisterPassageAction("YUNA_ENTER_STUMP", L.stump_enter, GLOBAL.ACTIONS.ACTIVATE.priority + 1)
+RegisterPassageAction("YUNA_EXIT_DEN", L.den_leave)
+local open_den = AddAction("YUNA_OPEN_DEN", L.den_open_guests, Burrow.OpenForGuests)
+open_den.rmb = true
+open_den.distance = 1.5
+open_den.invalid_hold_action = true
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(open_den, "dig_start"))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(open_den, "dig_start"))
+AddStategraphState("wilson", Burrow.state)
+AddPlayerPostInit(Burrow.AttachGuest)
+AddComponentPostInit("playeractionpicker", Burrow.AttachGuestPicker)
+AddComponentAction("SCENE", "yuna_passage", Burrow.Collect)
+local function AddBurrowEntrance(inst)
+    if GLOBAL.TheWorld.ismastersim then inst:AddComponent("yuna_passage") end
+end
+AddPrefabPostInit("rabbithole", AddBurrowEntrance)
+AddPrefabPostInit("molehill", AddBurrowEntrance)
+AddPrefabPostInit("catcoonden", AddBurrowEntrance)
+
 local Spirit = require("yuna_projection")
 local Controls = require("yuna_spirit_controls")
 local Skills = require("yuna_skills")
 AddComponentPostInit("playeractionpicker", Skills.AttachClawActions)
 AddStategraphState("wilson", Spirit.state)
 AddStategraphState("wilson", Spirit.return_state)
-AddStategraphState("wilson", Skills.dodge_state)
 AddStategraphState("wilson", Skills.meditate_state)
 AddStategraphState("wilson", Skills.hood_state)
 AddStategraphState("wilsonghost", Spirit.ghost_state)
 AddStategraphState("bird", Spirit.bird_fly_state)
-AddStategraphPostInit("bird", Spirit.ConfigureBird)
+AddStategraphPostInit("bird", function(sg)
+    Spirit.ConfigureBird(sg)
+    Burrow.ConfigureBird(sg)
+end)
 AddStategraphPostInit("catcoon", Spirit.ConfigureCatcoon)
 AddStategraphPostInit("gingerbreadpig", Spirit.ConfigureGingerbreadPig)
 AddModRPCHandler("yuna", "project", Spirit.Toggle)
@@ -205,7 +250,7 @@ end)
 
 AddClassPostConstruct("widgets/inventorybar", function(self)
     if self.owner ~= nil and self.owner.prefab == "yuna" then
-        self:AddEquipSlot(BELL_SLOT, "images/hud.xml", "equip_slot.tex")
+        self:AddEquipSlot(BELL_SLOT, "images/yuna_bell_slot.xml", "yuna_bell_slot.tex")
     end
 end)
 

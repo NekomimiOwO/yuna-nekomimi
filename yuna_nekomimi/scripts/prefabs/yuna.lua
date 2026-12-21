@@ -27,6 +27,7 @@ end
 local prefabs = FlattenTree(start_inv, true)
 prefabs[#prefabs + 1] = "wolfgang_mighty_fx"
 prefabs[#prefabs + 1] = "yuna_spirit"
+prefabs[#prefabs + 1] = "yuna_possession_marker"
 prefabs[#prefabs + 1] = "yuna_spirit_bell"
 prefabs[#prefabs + 1] = "yuna_meditate_fx"
 prefabs[#prefabs + 1] = "yuna_ambush_fx"
@@ -136,7 +137,8 @@ local function ApplyHoodVisuals(inst)
     end
     local has_hat = inst.components.inventory ~= nil and inst.components.inventory:GetEquippedItem(EQUIPSLOTS.HEAD) ~= nil
     local has_body = inst.components.inventory ~= nil and inst.components.inventory:GetEquippedItem(EQUIPSLOTS.BODY) ~= nil
-    if inst._yuna_hood_up and not has_hat then
+    local hood_visible = inst._yuna_hood_up and not has_hat
+    if hood_visible then
         inst.AnimState:OverrideSymbol("headbase", "yuna", "yuna_hood_headbase")
         inst.AnimState:OverrideSymbol("hair", "yuna", "yuna_hood_hair")
         inst.AnimState:OverrideSymbol("hairpigtails", "yuna", "yuna_hood_pigtails")
@@ -153,7 +155,7 @@ local function ApplyHoodVisuals(inst)
     end
 
     if not has_body then
-        if inst._yuna_hood_up then
+        if hood_visible then
             inst.AnimState:OverrideSymbol("torso", "yuna", "yuna_hood_torso")
         else
             inst.AnimState:ClearOverrideSymbol("torso")
@@ -316,6 +318,9 @@ local function OnEquip(inst, data)
         end
         UpdateYunaCombat(inst)
     elseif data ~= nil and data.eslot == EQUIPSLOTS.HEAD then
+        if inst.sg ~= nil and inst.sg:HasStateTag("yuna_adjusting_hood") then
+            inst.sg:GoToState("idle")
+        end
         ApplyHoodVisuals(inst)
     elseif data ~= nil and data.eslot == EQUIPSLOTS.BODY then
         if data.item ~= nil and data.item:HasTag("heavy") and inst:HasTag("yuna_quadruped") then
@@ -538,6 +543,7 @@ local common_postinit = function(inst)
     inst._yuna_night_vision = net_bool(inst.GUID, "yuna.night_vision", "yuna_nightvisiondirty")
     inst._yuna_hood = net_bool(inst.GUID, "yuna._yuna_hood", "yuna_hooddirty")
 
+    inst._yuna_den_exit = net_entity(inst.GUID, "yuna.den_exit", "yunadenviewdirty")
     inst._yuna_vessel = net_entity(inst.GUID, "yuna.vessel", "yuna_vesseldirty")
     inst._yuna_special_icon = net_string(inst.GUID, "yuna.special_icon")
     inst._yuna_attack_time = net_byte(inst.GUID, "yuna.attack_time")
@@ -554,6 +560,9 @@ local common_postinit = function(inst)
     inst._yuna_animal_hp = net_ushortint(inst.GUID, "yuna.animal_hp", "yuna_animal_hpdirty")
     inst._yuna_animal_maxhp = net_ushortint(inst.GUID, "yuna.animal_maxhp", "yuna_animal_hpdirty")
     SpiritControls.Attach(inst)
+    local burrow = require("yuna_burrow")
+    burrow.AttachMapIcon(inst)
+    if not TheNet:IsDedicated() then burrow.AttachView(inst) end
 
     inst:ListenForEvent("newstate", SyncFeralRun)
     inst:ListenForEvent("yuna_nightvisiondirty", UpdateYunaNightVision)
@@ -638,6 +647,7 @@ local master_postinit = function(inst)
     inst.OnSave = OnSave
     inst.OnLoad = OnLoad
     inst.OnNewSpawn = OnNewSpawn
+    require("yuna_burrow").AttachPlayer(inst)
     inst.OnDespawn = Spirit.Return
 end
 

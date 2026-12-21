@@ -1,4 +1,4 @@
-# Yuna — The Nekomimi
+# Yuna - Gata Espiritual
 
 Mod de personagem para *Don't Starve Together*. Yuna pode correr de quatro, atacar com as garras, projetar o espírito e tomar o controle de animais. O capuz protege da chuva.
 
@@ -6,24 +6,33 @@ Mod de personagem para *Don't Starve Together*. Yuna pode correr de quatro, atac
 
 **[English character guide](YUNA_GUIDE.md)** · [Ficha em português](FICHA_YUNA.md)
 
-English is the default. The host can switch the whole world to Brazilian Portuguese in **Server Mods → Yuna - The Nekomimi → Configure → Language → Português (Brasil)**. Save the settings and reload the world.
+O idioma padrão dentro do mundo é inglês. No menu do DST em português, procure **Yuna - Gata Espiritual**. No menu em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
 
-## Instalação da versão 1.8.9
+## Instalação da versão 1.9.15
 
-1. Abra o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.8.9.zip) e clique em **Download raw file**.
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.15.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
-3. Ative **Yuna - The Nekomimi** nos mods do servidor antes de iniciar o mundo.
+3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
 4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. O menu de configuração segue o idioma do DST. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
 
-O ZIP da versão contém os 52 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
+O ZIP da versão contém os 67 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
 
 ## Ficha da Yuna
 
 De quatro, Yuna ganha velocidade, dano e visão noturna. A postura consome estamina mesmo parada e faz Yuna receber 15% a mais de dano de golpes. Nas cavernas, a visão usa o horário do relógio da caverna.
 
-Pressione **H** para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva e permite a Caça Furtiva. [Ver o capuz da versão 1.8.8](FICHA_YUNA.md#capuz-emboscada-e-alimentação) · [Hood and ambush in English](YUNA_GUIDE.md#hood-and-food)
+Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva e permite a Caça Furtiva. [Ver o capuz da versão 1.8.8](FICHA_YUNA.md#capuz-emboscada-e-alimentação) · [Hood and ambush in English](YUNA_GUIDE.md#hood-and-food)
 
 A [ficha completa da personagem](FICHA_YUNA.md) reúne os atributos, passivas, habilidades, atalhos e custos.
+
+## Tocas e troncos ocos
+
+- Use o **botão direito** para entrar em uma toca de coelho, num montinho de toupeira ou num tronco oco do Catcoon. No tronco, o botão esquerdo oferece **Vasculhar**.
+- Use **Shift + botão direito** com a Yuna para convidar outros personagens por **10 segundos**. Clique com o botão direito na saída para subir, mesmo depois de fechar a janela de entrada.
+- As salas protegem da chuva e abafam a tempestade. As tocas têm luz quente. O tronco é menor e tem madeira, musgo e iluminação esverdeada. A toupeira e o Catcoon guardam itens que podem ser recolhidos durante a visita.
+- Para testar pelo console, use `c_spawn("rabbithole")`, `c_spawn("molehill")` ou `c_spawn("catcoonden")`.
+
+[Regras das tocas, visitantes e moradores](FICHA_YUNA.md#tocas-e-visitantes)
 
 ## Guizo espiritual
 
@@ -36,6 +45,8 @@ Sem carga, a emergência ressuscita Yuna com 1 HP. Os atributos mantêm a base d
 ## Possessão e combate
 
 Como espírito, clique numa criatura para se aproximar e possuir automaticamente, ou pressione **Espaço** para escolher a criatura mais próxima. Como fantasma, use o botão direito. Durante a possessão, clique com o botão esquerdo para seguir e atacar um inimigo. **WASD** cancela a ordem de movimento ou ataque.
+
+Uma alminha azulada indica aos jogadores próximos que a Yuna está no animal. Outros jogadores podem acertar hospedeiros normalmente atacáveis mesmo com o PvP desligado.
 
 A barra de possessão mostra os comandos da criatura, os atalhos e a recarga do ataque, do especial e do Blink. Aves comuns começam no chão. **Espaço** ou **F** alterna entre decolar e pousar. [Ver os ícones](tools/yuna_actions.png)
 

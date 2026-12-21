@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 import re
 from PIL import Image, ImageDraw, ImageFilter
 
-from dst_compiler import build_ktex_bytes, compile_scml_build_dir, make_element
+from dst_compiler import build_ktex_bytes, compile_png_to_tex_xml, compile_scml_build_dir, make_element
+from yuna_ink import Ink, paper
 
 NAME = "yuna_spirit_bell"
 ICON_SIZE = 64
@@ -107,9 +108,38 @@ def draw_bell(charged: bool) -> Image.Image:
     return outlined.resize((128, 128), Image.Resampling.LANCZOS)
 
 
+def draw_slot():
+    """A dark inlay with a quiet crest that stays legible behind the bell."""
+    art = Ink(68, 68)
+    art.path("M8 2 L60 2 L66 8 L66 60 L60 66 L8 66 L2 60 L2 8 Z",
+             "#493a31", "#17181c", 3.4)
+    art.path("M9 6 L59 6 L62 10 L62 58 L58 62 L10 62 L6 58 L6 10 Z",
+             "#263539", "#967454", 2.2)
+    art.path("M13 11 L54 11 L57 14 L57 54 L54 57 L14 57 L11 54 L11 14 Z",
+             "#30494b", "#172729", 1.6)
+    art.path("M14 54 L55 54 L55 34 C42 47 33 41 14 48 Z", "#263d42", None)
+    art.path("M40 19 C25 19 19 27 20 37 C21 46 32 51 44 44 "
+             "C32 45 26 37 28 30 C29 25 33 21 40 19 Z", "#507675", None)
+    art.path("M44 23 Q45 29 49 30 Q46 31 44 36 Q43 32 39 30 Q43 29 44 23 Z",
+             "#638580", None)
+    for x in (8, 60):
+        for y in (8, 60):
+            art.oval((x-2, y-2, x+2, y+2), "#b99265", "#281f21", 1)
+    art.path("M12 6 L23 6 M46 6 L56 6 M7 12 L7 21", None, "#c19a6b", 1.1)
+    art.path("M15 59 L20 61 M52 59 L47 61", None, "#846751", 1.1)
+    return paper(art.finish())
+
+
+def build_slot(mod, preview):
+    path = mod / "images" / "yuna_bell_slot.tex"
+    draw_slot().save(preview)
+    compile_png_to_tex_xml(str(preview), str(path))
+
+
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
     mod = root / "yuna_nekomimi"
+    build_slot(mod, root / "tools" / "yuna_bell_slot.png")
     inventory = mod / "images" / "inventoryimages"
     inventory.mkdir(parents=True, exist_ok=True)
     states = [draw_bell(False), draw_bell(True)]

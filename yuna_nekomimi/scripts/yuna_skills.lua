@@ -1,10 +1,10 @@
 local L = require("yuna_strings")
--- Server-authoritative active skills for Yuna: Feline Dodge Roll, Blink & Meditation.
+-- Server-authoritative active skills for Yuna: Blink & Meditation.
 local Spirit = require("yuna_projection")
 local Bell = require("yuna_bell")
+local Blink = require("yuna_blink")
 local Skills = {}
 
-local DODGE_STATE = "yuna_dodge"
 local MEDITATE_STATE = "yuna_meditate"
 local DODGE_COOLDOWN = 1.5
 local DODGE_MANA_COST = 10
@@ -48,10 +48,12 @@ function Skills.ToggleHood(player)
     if not CanAct(player, false, true) or player.SetYunaHood == nil then
         return
     end
+    if player.components.inventory:GetEquippedItem(EQUIPSLOTS.HEAD) ~= nil then
+        return
+    end
     local up = not player._yuna_hood_up
-    -- Keep the active pose if a hat covers the hood or the hands are unavailable.
-    if player.components.inventory:GetEquippedItem(EQUIPSLOTS.HEAD) ~= nil
-        or NeedsCarryPose(player) or player.sg:HasStateTag("yuna_meditating") then
+    -- Keep the current pose when Yuna cannot use her hands.
+    if NeedsCarryPose(player) or player.sg:HasStateTag("yuna_meditating") then
         player:SetYunaHood(up, true)
         return
     end
@@ -64,7 +66,7 @@ end
 
 Skills.hood_state = State {
     name = HOOD_STATE,
-    tags = { "busy", "nopredict", "nomorph" },
+    tags = { "busy", "nopredict", "nomorph", "yuna_adjusting_hood" },
     onenter = function(inst, up)
         inst.sg.statemem.hood_up = up == true
         inst.components.locomotor:Stop()
@@ -86,50 +88,58 @@ Skills.hood_state = State {
     ontimeout = FinishHood,
 }
 
+local function BlinkBody(player, angle)
+    if player.Physics == nil then return false end
+
+    local map = TheWorld.Map
+    local landing = Blink.FindLanding(player, angle, function(tx, tz, x, y, z)
+        return map:IsPassableAtPoint(tx, 0, tz)
+            and not map:IsGroundTargetBlocked(Vector3(tx, 0, tz))
+            and IsTeleportingPermittedFromPointToPoint(x, y, z, tx, 0, tz)
+    end)
+    if landing == nil then return false end
+
+    if player.sg.currentstate.name == MEDITATE_STATE then
+        player.sg:GoToState("idle")
+    end
+    local locomotor = player.components.locomotor
+    if locomotor ~= nil and locomotor:HasDestination() then
+        locomotor:Stop()
+        locomotor:Clear()
+    end
+    player:ClearBufferedAction()
+    if player.components.playercontroller ~= nil then
+        -- Refresh the remote position without pausing the local movement animation.
+        player.components.playercontroller:RemotePausePrediction(0)
+    end
+
+    Blink.Move(player, landing)
+    player._yuna_blink_protection = player._yuna_blink_protection or {}
+    Blink.GrantImmunity(player, player._yuna_blink_protection)
+    return true
+end
+
 function Skills.Dodge(player, angle)
-    if player ~= nil and player.prefab == "yuna" and player._projection ~= nil and player._projection.animal ~= nil then
-        if angle ~= nil and (type(angle) ~= "number" or angle < 0 or angle >= 360) then
-            return
-        end
-        local now = GetTime()
-        if now < (player._yuna_dodge_cd or 0) then
-            return
-        end
-        if player.GetYunaMana ~= nil and player:GetYunaMana() < DODGE_MANA_COST then
-            if player.components.talker ~= nil then
-                player.components.talker:Say(L.need_blink)
-            end
-            return
-        end
-        if Spirit.BlinkAnimal(player, angle) then
-            if player.DoYunaManaDelta ~= nil then
-                player:DoYunaManaDelta(-DODGE_MANA_COST)
-            end
-            player._yuna_dodge_cd = now + DODGE_COOLDOWN
-        end
+    if player == nil or player.prefab ~= "yuna"
+        or (angle ~= nil and (type(angle) ~= "number" or not (angle >= 0 and angle < 360))) then
         return
     end
-    if not CanAct(player, true) then
-        return
-    end
-    if angle ~= nil and (type(angle) ~= "number" or angle < 0 or angle >= 360) then
-        return
-    end
+    local possessing = player._projection ~= nil and player._projection.animal ~= nil
+    if not possessing and not CanAct(player, true) then return end
+
     local now = GetTime()
-    if now < (player._yuna_dodge_cd or 0) then
-        return
-    end
-    if player.GetYunaMana ~= nil and player:GetYunaMana() < DODGE_MANA_COST then
+    if now < (player._yuna_dodge_cd or 0) then return end
+    if player:GetYunaMana() < DODGE_MANA_COST then
         if player.components.talker ~= nil then
-            player.components.talker:Say(L.need_roll)
+            player.components.talker:Say(L.need_blink)
         end
         return
     end
-    if player.DoYunaManaDelta ~= nil then
+    local blink = possessing and Spirit.BlinkAnimal or BlinkBody
+    if blink(player, angle) then
         player:DoYunaManaDelta(-DODGE_MANA_COST)
+        player._yuna_dodge_cd = now + DODGE_COOLDOWN
     end
-    player._yuna_dodge_cd = now + DODGE_COOLDOWN
-    player.sg:GoToState(DODGE_STATE, angle)
 end
 
 function Skills.ToggleMeditate(player, ritual)
@@ -156,76 +166,6 @@ function Skills.ToggleMeditate(player, ritual)
     end
     if bell ~= nil then Bell.Channel(player, bell) end
 end
-
-Skills.dodge_state = State {
-    name = DODGE_STATE,
-    tags = { "busy", "evade", "noattack", "nopredict", "nomorph" },
-    onenter = function(inst, angle)
-        inst.components.locomotor:Stop()
-        inst:ClearBufferedAction()
-        if inst.components.playercontroller ~= nil then
-            inst.components.playercontroller:RemotePausePrediction()
-        end
-        if type(angle) == "number" and angle >= 0 and angle < 360 then
-            inst.Transform:SetRotation(angle)
-        end
-        local health = inst.components.health
-        inst.sg.statemem.was_invincible = health ~= nil and health:IsInvincible() or false
-        if health ~= nil then
-            health:SetInvincible(true)
-        end
-        inst.components.locomotor:EnableGroundSpeedMultiplier(false)
-        if inst.Physics ~= nil then
-            inst.Physics:SetCollisionMask(COLLISION.WORLD, COLLISION.OBSTACLES, COLLISION.LIMITS)
-            inst.Physics:SetMotorVelOverride(18, 0, 0)
-        end
-        inst.AnimState:PlayAnimation("jumpout")
-        local fx = SpawnPrefab("small_puff")
-        if fx ~= nil then
-            fx.Transform:SetPosition(inst.Transform:GetWorldPosition())
-        end
-        if inst.SoundEmitter ~= nil then
-            inst.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
-        end
-        inst.sg:SetTimeout(0.6)
-    end,
-    timeline = {
-        TimeEvent(6 * FRAMES, function(inst)
-            if inst.Physics ~= nil then
-                inst.Physics:SetMotorVelOverride(11, 0, 0)
-            end
-        end),
-        TimeEvent(10 * FRAMES, function(inst)
-            if inst.Physics ~= nil then
-                inst.Physics:ClearMotorVelOverride()
-                inst.Physics:Stop()
-            end
-        end),
-        TimeEvent(12 * FRAMES, function(inst)
-            if inst.components.health ~= nil then
-                inst.components.health:SetInvincible(inst.sg.statemem.was_invincible == true)
-            end
-        end),
-        TimeEvent(14 * FRAMES, function(inst)
-            inst.sg:GoToState("idle")
-        end),
-    },
-    ontimeout = function(inst)
-        inst.sg:GoToState("idle")
-    end,
-    onexit = function(inst)
-        if inst.Physics ~= nil then
-            inst.Physics:ClearMotorVelOverride()
-        end
-        if inst.components.locomotor ~= nil then
-            inst.components.locomotor:EnableGroundSpeedMultiplier(true)
-        end
-        ChangeToCharacterPhysics(inst)
-        if inst.components.health ~= nil then
-            inst.components.health:SetInvincible(inst.sg.statemem.was_invincible == true)
-        end
-    end,
-}
 
 Skills.meditate_state = State {
     name = MEDITATE_STATE,

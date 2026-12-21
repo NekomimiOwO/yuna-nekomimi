@@ -1,13 +1,13 @@
-# Guia Completo de Modding DST — Baseado no Mod *Yuna - The Nekomimi*
+# Guia de modding do DST para Yuna - Gata Espiritual
 
-Este guia consolida tudo que foi descoberto, auditado nos scripts nativos do **Don't Starve Together** (`scripts.zip`), comparado com mods de referência (como **芒伊木** `3027486043`) e implementado na prática no mod **Yuna - The Nekomimi**.
+Este guia consolida tudo que foi descoberto, auditado nos scripts nativos do **Don't Starve Together** (`scripts.zip`), comparado com mods de referência (como **芒伊木** `3027486043`) e implementado no mod **Yuna - Gata Espiritual**.
 
 ---
 
 ## 1. Estrutura do Projeto & Pipeline de Sincronização
 
 ```text
-E:\Gemini\DST Mods\Yuna\
+Yuna/
 ├── yuna_nekomimi\                  # Fonte do mod (e runtime)
 │   ├── modinfo.lua                 # Metadados e configuration_options
 │   ├── modmain.lua                 # Registro de Prefabs, SGs, RPCs, hooks de HUD/Input
@@ -26,7 +26,8 @@ E:\Gemini\DST Mods\Yuna\
 │       ├── yuna_bell.lua           # Guizo, recarga, ressurreição e exaustão
 │       ├── yuna_feral.lua          # Stategraph da corrida de 4 patas
 │       ├── yuna_projection.lua     # Servidor: projeção, possessão, especiais, Blink e armadilhas
-│       ├── yuna_skills.lua         # Servidor: rolamento, meditação, passivas de combate
+│       ├── yuna_blink.lua          # Alcance, deslocamento, rastro e invulnerabilidade do Blink
+│       ├── yuna_skills.lua         # Servidor: Blink, meditação e passivas de combate
 │       └── yuna_spirit_controls.lua# Cliente: câmera, input, highlights, hoverer, banners
 ├── versoes\                        # Pacotes instaláveis da Yuna
 └── tools\
@@ -37,11 +38,11 @@ E:\Gemini\DST Mods\Yuna\
     └── verify_mod.py               # Valida arquivos obrigatórios, KTEX, XML, BILD e símbolos
 ```
 
-Os comandos abaixo partem de `E:\Gemini\DST Mods\Yuna`. As ferramentas de arte usam o modelo compartilhado em `..\dummy_template`.
+Execute os comandos abaixo na raiz do repositório. As ferramentas de arte usam o modelo compartilhado em `..\dummy_template`.
 
 ### Idiomas e ficha da personagem
 
-A [ficha em português](FICHA_YUNA.md) e o [guia em inglês](YUNA_GUIDE.md) descrevem a versão 1.8.8. O menu inicial lê `locale` em `modinfo.lua`. Quando o mundo abre, `modmain.lua` lê `YUNA_LANGUAGE` e chama `L.SetLanguage` antes de carregar as falas e os componentes. Use `en` para inglês ou `pt_BR` para português brasileiro. O servidor define uma opção comum para que mensagens de combate e textos locais coincidam.
+A [ficha em português](FICHA_YUNA.md) e o [guia em inglês](YUNA_GUIDE.md) descrevem a versão 1.9.15. O menu inicial lê `locale` em `modinfo.lua` e exibe **Yuna - Gata Espiritual** em português ou **Yuna - The Nekomimi** em inglês. Quando o mundo abre, `modmain.lua` lê `YUNA_LANGUAGE` e chama `L.SetLanguage` antes de carregar as falas e os componentes. Use `en` para inglês ou `pt_BR` para português brasileiro. O servidor define uma opção comum para que mensagens de combate e textos locais coincidam. A seleção usa a arte do nome **Yuna** e o título de `STRINGS.CHARACTER_TITLES.yuna`. Como o lobby também usa o título no campo de nome, os títulos começam por **Yuna** nos dois idiomas.
 
 Inclua as duas traduções na mesma linha de `scripts/yuna_strings.lua`. Preserve os marcadores como `%s` e use chaves estáveis para ícones, estados e RPCs. Em português, `speech_yuna.lua` consulta o catálogo do próprio DST e dá prioridade às falas específicas da Yuna. A tabela global de idiomas do jogo permanece intacta.
 
@@ -124,7 +125,7 @@ Abra [yuna.scml](yuna_nekomimi/exported/yuna/yuna.scml) no Spriter e selecione a
 | Borda e franja | [yuna_head.py](tools/yuna_head.py) | `front_cowl`, `side_cowl` e `back_cowl` desenham o tecido. `hood_inset` limita a pele, o blush e o cabelo à abertura. A máscara das costas fica vazia. |
 | Gola | [yuna_outfit.py](tools/yuna_outfit.py) | `hood_neck` liga o tecido ao moletom. A gola e as dobras do capuz usam `FOLD` e `SEAM`. |
 | Transição | [yuna_hood.py](tools/yuna_hood.py) | `folded_head` recolhe as mechas conforme o capuz sobe. Cada vista tem 9 etapas, de 0 a 8. Os extremos devem coincidir com a cabeça descoberta e a coberta. |
-| Troca no jogo | [yuna_skills.lua](yuna_nekomimi/scripts/yuna_skills.lua) e [yuna.lua](yuna_nekomimi/scripts/prefabs/yuna.lua) | Os dois clipes têm 25 quadros a 30 fps. Em `12 * FRAMES` (0,4 s), o servidor chama `SetYunaHood`. Com chapéu, montada, carregando peso ou meditando, a troca preserva a pose atual. |
+| Troca no jogo | [yuna_skills.lua](yuna_nekomimi/scripts/yuna_skills.lua) e [yuna.lua](yuna_nekomimi/scripts/prefabs/yuna.lua) | Os dois clipes têm 25 quadros a 30 fps. Em `12 * FRAMES` (0,4 s), o servidor chama `SetYunaHood`. Com chapéu equipado, o comando é bloqueado. Equipar um chapéu durante o gesto cancela o estado pela tag `yuna_adjusting_hood`. Montada, carregando peso ou meditando, a troca preserva a pose atual. |
 
 Ao alterar as curvas em Python, gere os sprites antes de compilar. Se editou os PNGs ou o SCML manualmente, comece pela compilação para preservar as edições. Depois da compilação, rode na raiz do projeto:
 
@@ -174,17 +175,17 @@ def calibrate_dst_gamma(im: Image.Image, gamma: float = 1.30, gain: float = 0.74
 ```lua
 AddStategraphState("wilson", Spirit.state)
 AddStategraphState("wilson", Spirit.return_state)
-AddStategraphState("wilson", Skills.dodge_state)
 AddStategraphState("wilson", Skills.meditate_state)
 AddStategraphState("wilson", Skills.hood_state)
 AddStategraphState("wilsonghost", Spirit.ghost_state)
 AddStategraphState("bird", Spirit.bird_fly_state)
 ```
 
-- **Previsão do cliente:** para estados de ação controlada pelo servidor (rolamento, projeção, retorno), adicione `tags = { "busy", "pausepredict" }` ou `"nopredict"` e chame `inst.components.playercontroller:RemotePausePrediction()`.
-- **I-frames seguros (rolamento / blink):** salve `was_invincible = health:IsInvincible()` ao entrar, ative `health:SetInvincible(true)` e **sempre** restaure no `onexit` (e ao soltar o animal possuído!) para nunca deixar uma entidade invencível permanentemente.
+- **Previsão do cliente:** para estados de ação controlada pelo servidor (projeção e retorno), adicione `tags = { "busy", "pausepredict" }` ou `"nopredict"` e chame `inst.components.playercontroller:RemotePausePrediction()`.
+- **Blink instantâneo.** O código usa a mesma busca de destino, efeito e temporizador em `yuna_blink.lua` para o corpo da Yuna e a criatura. `BlinkBody` verifica o bloqueio do piso e as regras nativas de teleporte. `Spirit.BlinkAnimal` usa as restrições da espécie e o alcance da projeção.
+- **Janela de invulnerabilidade.** Preserve o valor de `health.invincible` e restaure-o ao fim dos 0,4 s ou ao soltar o animal. `health:IsInvincible()` também considera tags temporárias de outros estados.
 - **Limpeza garantida:** cancele tasks periódicas, remova FX parentados e restaure `Physics`/`locomotor` sempre no `onexit`.
-- **Reaproveitar animações nativas:** `yuna_feral.lua` usa `run_monkey_loop` + `SetPredictedSixFaced()`, `yuna_projection.lua` usa `death2`/`death2_idle`/`corpse_revive` e `yuna_skills.lua` usa `jumpout` e `emote_pre_sit2`/`emote_loop_sit2`.
+- **Reaproveitar animações nativas:** `yuna_feral.lua` usa `run_monkey_loop` + `SetPredictedSixFaced()`, `yuna_projection.lua` usa `death2`/`death2_idle`/`corpse_revive` e `yuna_skills.lua` usa `emote_pre_sit2`/`emote_loop_sit2`.
 
 ---
 
@@ -262,7 +263,7 @@ Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), usados e
 ## 8. Modificadores Seguros e Boas Práticas no DST
 
 - **Dano multiplicador:** use `combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")` em vez de sobrescrever `damagemultiplier` diretamente (não quebra outros mods/buffs).
-- **Proteção contra chuva.** Em `ApplyHoodVisuals`, o servidor aplica `inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")` com o capuz levantado e a cabeça livre. Ao abaixar o capuz ou equipar um chapéu, `RemoveModifier(inst, "yuna_hood")` retira apenas o bônus do capuz. Ao tirar o chapéu, o jogo reavalia a proteção.
+- **Proteção contra chuva.** Em `ApplyHoodVisuals`, o servidor aplica `inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")` com o capuz levantado e a cabeça livre. Ao abaixar o capuz ou equipar um chapéu, `RemoveModifier(inst, "yuna_hood")` remove o bônus, e o torso volta à gola abaixada se o espaço do corpo estiver livre. Ao tirar o chapéu, o jogo reavalia a proteção.
 - **Dieta (`eater.custom_stats_mod_fn`):** sempre encadeie `old_custom_stats` se já existir; preserve `oneatfn` anterior.
 - **Anti-recursão em `onhitother`:** ao causar dano extra (ex.: Caça Furtiva ou combo de sangramento), use `health:DoDelta(...)` protegido por flag `player._yuna_proc_guard` para nunca gerar loops infinitos de eventos de combate.
 - **Persistência (`OnSave`/`OnLoad`):** salve `yuna_hood_up`, `yuna_quad_up`, `yuna_mana` e `yuna_stamina`. No `OnLoad`, restaure `yuna_stamina` **antes** de `SetYunaQuadruped` (pois entrar em modo selvagem exige estamina mínima).
@@ -279,3 +280,62 @@ Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), usados e
   - Locais: `C:\Program Files (x86)\Steam\steamapps\common\Don't Starve Together\mods\`.
 - **PowerShell 5.1:** não use `&&` nem `||` — use `;` e verifique `$LASTEXITCODE`. Para scripts Python inline sem problemas de aspas, use here-string `@' ... '@ | python -`.
 - **Sem `luac` no ambiente:** utilize validação léxica em Python (removendo strings/comentários, checando pilha de `()[]{}`, `if`/`function`/`for`/`while`/`do`/`repeat`/`until`/`end`) combinada com `tools/verify_mod.py` e checagem de paridade SHA-256 com a pasta da Steam.
+
+## 10. Tocas, troncos e salas virtuais
+
+- A ação de cena usa o componente `yuna_passage` e `jumpin_pre` para a aproximação e a previsão do cliente. O servidor valida a distância, o estado da entrada e a personagem novamente no fim do mergulho.
+- `yuna_burrow_layout.lua` calcula as galerias a partir da posição da toca. O servidor pinta apenas células originalmente `IMPASSABLE`, isoladas de outros conjuntos de salas. O cliente recebe a semente pela saída e monta rochas, plantas e ninho sem criar recursos coletáveis.
+- `rabbithole` usa `spawner`. A condição para mostrar o animal é `IsOccupied()`. A referência `child` sozinha também existe quando o coelho está pastando fora. `ReleaseChild()` pode criar um coelho ou disparar a rolagem do Rei Coelho. A visita retira o morador do limbo e mantém os eventos de captura e morte do próprio jogo.
+- O marcador da saída precisa de `ignorewalkableplatformdrowning` durante a troca de piso. Ao pintar um vizinho antes do centro, o DST pode remover o marcador por queda no vazio e invalidar o lote de terreno ainda em uso.
+- O retorno usa `GoHome` apenas para o mesmo morador vivo e solto. A sessão do jogador grava a posição externa. Após carregar o mundo, o marcador restaura os itens, o ocupante e o piso depois de `spawner:LoadPostPass`.
+- Para testar, use uma toca vazia, uma ocupada, duas visitas simultâneas, uma captura, a remoção da entrada e um salvamento durante a visita. Confira também se a contagem de salas de `TheWorld.components.virtualroommanager` volta ao valor anterior.
+- A partir da versão 1.9.1, `modworldgenmain.lua` registra `YUNA_BURROW` antes da criação das camadas do mapa. O piso é terreno caminhável com `isinvisibletile` e `nogroundoverlays`, sem definição para o minimapa. A partir da versão 1.9.3, `_yuna_den_exit` é uma referência de rede à saída exata. A visitante cria localmente o fundo preto, o piso e os adornos. Só a semente define a planta, e duas saídas com sementes iguais continuam independentes.
+- Desde a versão 1.9.2, cada planta usa uma única imagem contínua. São 21 desenhos que o compilador gira e espelha para formar 144 plantas. `ANIM_ORIENTATION.OnGround` com rotação zero mantém os eixos da textura alinhados a X e Z. No teste com `GetSymbolPosition`, `OnGroundFixed` aplicou um giro de 45 graus. A saída clicável usa `rabbithole`, `rabbit_hole` e `idle` em `LAYER_WORLD_BACKGROUND`, acima do piso em `LAYER_BACKGROUND`.
+- Execute `python tools/draw_yuna_burrow.py` para compilar os três bancos de desenho com uma textura por banco. Mantenha `bank_for` e `Layout.Make` em sincronia. O fundo ocupa 224 unidades de lado e as bordas do piso têm pelo menos 12 pixels transparentes. A prévia do gerador mostra somente o piso sobre o preto.
+- Ao encerrar o foco da projeção, `FocalPoint:StopFocusSource` pode chamar `TheCamera:SetDefault()`. `RefreshView` mantém o limite local de 18 unidades pelo callback da câmera. Durante a visita, um observador de câmera cobre outras perdas de foco. `CloseView` remove o observador e restaura a distância, o controle e a velocidade de aproximação. Teste X duas vezes, tente afastar a câmera, saia e confira se o zoom da superfície voltou.
+- Na borda da toca, `IsPassableAtPoint` pode aprovar um ponto que `GetTileAtPoint` identifica como `IMPASSABLE`. O gerador do DST escolhe corvo para terreno desconhecido. `Burrow.FilterBirdSpawns` verifica tanto o piso quanto o nome retornado por `GetVirtualRoomSetNameAtPoint` na origem e no destino, inclusive em pedidos diretos. Um bloqueio geral de `IMPASSABLE` afetaria outras áreas.
+- Se uma ave selvagem chegar por outro caminho, `Burrow.ConfigureBird` interrompe a repetição de `glide` dentro da toca. `ClearFloor` trata a saída antes da primeira repetição. O DST marca a ave comum com `persists = false` durante o rastreamento e restaura o valor ao entrar no inventário. Confira também posse, vínculo, captura e o nome do estado `trapped`, que no `SGbird` não consta nas tags do próprio estado.
+- Para reproduzir em um servidor de testes, force um corvo a descer a 6,5 unidades de distância do centro nos dois eixos de uma quina sem galeria. Verifique se ele desaparece antes de repetir o pouso, inclusive se a última visitante sair no mesmo instante. Teste um pouso normal e uma armadilha de pássaros na superfície enquanto a toca está aberta.
+- O servidor indexa as margens do mapa na primeira visita. Antes de abrir outra sala confere a área, os limites e os objetos existentes. O limite de salas simultâneas depende do terreno e das vagas no gerenciador de salas virtuais, compartilhado com o jogo e demais mods. Visitar uma toca ocupada não usa outra vaga.
+
+### 10.1. Clima e som por visitante
+
+- A saída cria um `raindome` nativo antes de `SetPristine`. Só o servidor habilita o raio de 15 unidades e o `lightningblocker` depois de posicionar a sala. O teto cobre o morador e os objetos. Na travessia, `Environment.Shelter` adiciona ou remove a própria saída como fonte de `rainimmunity` sem esperar a próxima varredura. Preserve as outras fontes e o valor de umidade atual.
+- `scripts/yuna_burrow_environment.lua` acompanha a vista da visitante local. Os emissores de precipitação pausam com `EmitterManager:Hibernate`. Na saída, acorde apenas os que o mod pausou. O observador local do domo fica suspenso para evitar o contorno da bolha, o efeito de lente e o som da barreira.
+- A luz é reaplicada após a câmera e também no callback local de pós-atualização do ponto focal. Isso cobre os quadros em que o clima publica a luz externa depois da câmera. A transição aproveita o escurecimento do salto. A visão felina continua em `prefabs/yuna.lua`. Ao sair, a iluminação ambiente é recalculada com a fase e a visão atuais. Não modifique o relógio nem a iluminação de simulação no host.
+- O componente `ambientsound` conta blocos intransponíveis como mar. `SetWavesEnabled(false)` impede o próximo cálculo, mas um loop já ativo também precisa ser silenciado. A mixagem local reduz `set_ambience/ambience` e um filtro passa-baixas em `set_ambience` abafa os trovões. A chuva mantém o ritmo do jogo. Use a mesma tabela em `pushdsp` e `popdsp`.
+- Para conferir em multiplayer, alterne o host e um cliente como visitantes durante uma tempestade. Teste a mudança de fase, o retorno com **X**, uma segunda toca, morte, desconexão e remoção da entrada. Verifique o som e a umidade de quem ficou fora e a volta da visão felina ao sair de quatro à noite.
+
+### 10.2. Ícone da visitante no mapa
+
+A netvar `yuna.den_map_hidden` controla o ícone direto em todos os clientes, mesmo quando o cliente ainda desconhece a entidade da saída. No servidor, `maprevealable` remove os marcadores públicos e privados da visitante e guarda suas fontes de rastreamento. A transição oculta os ícones antes de mover Yuna para a sala e restaura a visibilidade depois de posicioná-la na superfície.
+
+### 10.3. Volta do coelho fora da área ativa
+
+No entardecer, a IA manda o coelho voltar para casa. O motor deixa de executar essa IA se o coelho estiver inativo por distância. Enquanto a sala está aberta, o servidor estima a caminhada com `homeseeker:GetHomeDirectTravelTime()` para o morador inativo próximo à entrada. Ao terminar, confere o dono, o estado do animal, o caminho direto e as armadilhas antes de chamar `spawner:GoHome()`. O evento de ocupação apresenta o mesmo coelho na sala. Coelhos ativos continuam usando a IA original.
+
+### 10.4. Saída do coelho pela abertura
+
+O gancho da IA em `rabbitbrain` deixa o pânico e a esquiva de curto alcance com o comportamento do DST. Quando há luz do dia e a entrada pode ser usada, `locomotor:GoToPoint()` traça o caminho até a abertura. A travessia exige que o coelho ainda pertença ao `spawner` original e esteja junto à saída. O mod move essa entidade para um ponto seguro na superfície e restaura a referência da casa. A travessia não chama `ReleaseChild()`.
+
+### 10.5. Depósito da toupeira
+
+`molehill` e `rabbithole` passam pelo mesmo alocador e pela mesma verificação de colisão de salas. `yuna_mole_burrow.lua` solta na sala as próprias entidades guardadas no inventário da toca. O marcador acompanha os itens ainda pertencentes ao depósito e perde a referência quando alguém recolhe um deles. Ao fechar ou carregar uma sala antiga, os itens restantes voltam ao inventário do montinho. Se a entrada foi destruída, a limpeza leva os itens ao chão da superfície.
+
+### 10.6. Tronco oco do Catcoon
+
+O tronco usa o mesmo alocador das tocas e pinta uma planta de sete ladrilhos. Execute `python tools/draw_catcoon_den.py` para recompilar a madeira, o musgo e as folhas nas quatro orientações. O teste de recursos compara as rotações do desenho com as da planta.
+
+O `ChildSpawner` nativo guarda um contador quando o Catcoon está dentro. `yuna_catcoon_burrow.lua` consome essa vaga para mostrar o morador na sala e mantém o vínculo com o tronco. Uma volta durante a visita move a mesma entidade para dentro. Ao fechar um tronco intacto, o sistema nativo volta a guardar o morador. O depósito usa as mesmas entidades reais da toca da toupeira.
+
+A entrada do tronco tem ação própria com prioridade superior à de `ACTIVATE` no botão direito. O DST oferece `ACTIVATE` nos dois botões do tronco e esconde a ação secundária quando ela é igual à primária. A ação `YUNA_ENTER_STUMP` mantém **Entrar no tronco** no botão direito e deixa **Vasculhar** no esquerdo.
+
+### 10.7. Entrada de convidados
+
+`YUNA_OPEN_DEN` usa o estado nativo de cavar e coloca uma tag replicada na entrada por 10 segundos. O seletor local escolhe essa ação com Shift, e o servidor revalida a ação recebida pelo clique remoto. O prazo é checado no início do salto. O estado de travessia usa os mesmos clipes do buraco de minhoca e mantém a permissão da pessoa que já iniciou o salto. O registro por jogador mantém a câmera, o mapa, a saída e o salvamento com a mesma proteção das visitas da Yuna.
+
+### 10.8. Convites com atraso de rede
+
+O servidor mantém o prazo de entrada e valida o personagem no início do salto. A saída continua disponível para quem já está na sala. O interesse e a identidade da sala chegam pela referência replicada `_yuna_den_exit`. O fundo, a iluminação e o áudio seguem essa referência no cliente local.
+
+Em caso de desconexão, `GetSaveRecord` grava a posição na superfície para quem estava dentro. Os testes de convite simularam personagens em um servidor dedicado local. A entrega sob perda de pacotes induzida e a renderização em dois clientes gráficos ficaram pendentes de validação.
