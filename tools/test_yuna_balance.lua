@@ -330,7 +330,8 @@ player:SetYunaQuadruped(true,false)
 near(c.combat.damage*c.combat.externaldamagemultipliers.v,40.8)
 player:SetYunaQuadruped(false,false)
 assert(player:HasTag("MEAT_eater") and player:HasTag("strongstomach") and not player:HasTag("OMNI_eater"))
-assert(#c.eater.diet==1 and c.eater.diet[1]==FOODTYPE.MEAT and c.eater.strongstomach)
+assert(#c.eater.diet==2 and c.eater.diet[1]==FOODTYPE.MEAT and c.eater.diet[2]=="YUNA_HONEY" and c.eater.strongstomach)
+assert(player:HasTag("YUNA_HONEY_eater"))
 local dish=entity("fishsticks")
 dish:AddTag("preparedfood")
 dish:AddTag("edible_MEAT")
@@ -685,7 +686,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.63" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.66" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 if pt then cfg.YUNA_LANGUAGE="pt_BR" end
 GLOBAL=_G
 Map={CanDeployRecipeAtPoint=yes}
@@ -716,6 +717,7 @@ MOD_RPC={yuna={meditate="meditate"}}
 function GetModConfigData(name) return cfg[name] end
 function AddModRPCHandler(mod,name,fn) rpc[name]=fn end
 function AddPrefabPostInit(prefab,fn) hooks[prefab]=fn end
+function AddPrefabPostInitAny(fn) hooks.any=fn end
 function AddSimPostInit(fn) fn() end
 KEY_SHIFT=402
 KEY_V,KEY_X,KEY_H,KEY_Z=118,120,104,122
@@ -1227,7 +1229,56 @@ assert(lang.language==(pt and "pt_BR" or "en"))
 assert(STRINGS.CHARACTER_TITLES.yuna==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
 assert(STRINGS.CHARACTER_NAMES.yuna=="Yuna" and STRINGS.NAMES.YUNA=="Yuna")
 assert(STRINGS.CHARACTER_ABOUTME.yuna==lang.about)
+do
+    local honey, drink, carrot, decoration = entity("honey"), entity("sweettea"), entity("carrot"), entity("decoration")
+    honey:AddTag("honeyed")
+    drink:AddTag("honeyed")
+    decoration:AddTag("honeyed")
+    honey.components.edible={foodtype="VEGGIE"}
+    drink.components.edible={foodtype="VEGGIE"}
+    carrot.components.edible={foodtype="VEGGIE"}
+    for _,food in ipairs({honey,drink,carrot,decoration}) do hooks.any(food) end
+    assert(honey:HasTag("edible_YUNA_HONEY") and drink:HasTag("edible_YUNA_HONEY"))
+    assert(not carrot:HasTag("edible_YUNA_HONEY") and not decoration:HasTag("edible_YUNA_HONEY"))
+    assert(honey.components.edible.foodtype=="VEGGIE")
+end
+print("OK: honey-tagged foods are the only non-meat diet exception")
+do
+    local preview = TUNING.STARTING_ITEM_IMAGE_OVERRIDE.yuna_spirit_bell
+    assert(preview.atlas == "images/inventoryimages/yuna_spirit_bell.xml" and preview.image == "yuna_spirit_bell_charged.tex")
+    assert(table.concat(TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.YUNA,",") ==
+        "pondfish,pondfish,twigs,flint,yuna_spirit_bell")
+    local player=create(nil,nil,0)
+    local inv=player.components.inventory
+    local equipped=inv:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL)
+    assert(equipped and equipped.components.finiteuses:GetUses()==1 and next(inv.itemslots)==nil)
+
+    local text_widget, atlas_colors = package.loaded["widgets/text"], UICOLOURS
+    local label={ SetPosition=noop,
+        SetString=function(self,s) self.text=s end,
+        Show=function(self) self.shown=true end,
+        Hide=function(self) self.shown=false end }
+    UICOLOURS={GOLD_UNIMPORTANT={}}
+    package.loaded["widgets/text"]=function() return label end
+    local portrait={
+        currentcharacter="wilson",
+        survivability_title={AddChild=function(_,child) return child end},
+        SetPortrait=function(self,name) self.currentcharacter=name end,
+    }
+    widget_hooks["widgets/redux/characterselect"]({selectedportrait=portrait})
+    assert(not label.shown)
+    portrait:SetPortrait("yuna")
+    assert(label.shown and label.text==(pt and "Mana 100  •  Estamina 100" or "Mana 100  •  Stamina 100"))
+    portrait:SetPortrait("wilson")
+    assert(not label.shown)
+    package.loaded["widgets/text"], UICOLOURS=text_widget, atlas_colors
+end
+print("OK: Yuna lobby resources and one charged starting Bell")
 assert(STRINGS.CHARACTER_DESCRIPTIONS.yuna:find(lang.trait_catcoon,1,true))
+assert(STRINGS.CHARACTER_DESCRIPTIONS.yuna:match("^[^\n]+") ==
+    (pt and "*Começa com Guizo Espiritual" or "*Starts with her Spirit Bell"))
+assert(STRINGS.CHARACTER_ABOUTME.yuna:find(
+    pt and "Guizo Espiritual carregado" or "charged Spirit Bell", 1, true))
 assert(select(2,STRINGS.CHARACTER_DESCRIPTIONS.yuna:gsub("\n",""))==5)
 assert(env.description:find(pt and "Domestique um companheiro" or "tame one companion",1,true))
 assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.FISH==lang.inspect_fish)
@@ -1326,6 +1377,52 @@ function Class(base,ctor)
     return t
 end
 TheNet.IsServerPaused=no
+do
+    local original_vector=Vector3
+    local methods={}
+    local meta={__index=methods,__add=function(a,b) return Vector3(a.x+b.x,a.y+b.y,a.z+b.z) end}
+    function methods:Get() return self.x,self.y,self.z end
+    Vector3=function(x,y,z) return setmetatable({x=x,y=y,z=z},meta) end
+
+    local names={"widgets/yuna_mana_badge","widgets/yuna_stamina_badge","widgets/yuna_animal_health_badge"}
+    local originals={}
+    local function badge(x,y)
+        local visual=widget()
+        visual.pos=Vector3(x or 0,y or 0,0)
+        visual.AttachFrozenMeters=noop
+        function visual:GetPosition() return self.pos end
+        function visual:SetPosition(px,py,pz)
+            self.pos=type(px)=="table" and px or Vector3(px,py,pz)
+        end
+        return visual
+    end
+    for _,name in ipairs(names) do
+        originals[name]=package.loaded[name]
+        package.loaded[name]=function() return badge() end
+    end
+
+    local function check(stomach_x,stomach_y,brain_y,heart_x,expected_x)
+        local p=entity("yuna")
+        p:AddTag("yuna")
+        local delayed
+        p.DoTaskInTime=function(_,seconds,fn) assert(seconds==.5) delayed=fn end
+        local displays=widget()
+        displays.inst,displays.owner=p,p
+        displays.stomach=badge(stomach_x,stomach_y)
+        displays.brain=badge(0,brain_y)
+        displays.heart=badge(heart_x,stomach_y)
+        widget_hooks["widgets/statusdisplays"](displays)
+        delayed()
+        assert(displays.yuna_mana.pos.x==expected_x and displays.yuna_mana.pos.y==stomach_y)
+        assert(displays.yuna_stamina.pos.x==expected_x and displays.yuna_stamina.pos.y==stomach_y-96)
+    end
+    check(-62,35,35,62,-124)
+    check(-62,35,10,62,-186)
+    check(-40,20,-40,40,-120)
+    for _,name in ipairs(names) do package.loaded[name]=originals[name] end
+    Vector3=original_vector
+end
+print("OK: Yuna status badges clear the native and Combined Status rows")
 local Badge=require "widgets/yuna_mana_badge"
 local hud=setmetatable(widget(),{__index=Badge})
 hud.StartUpdating=noop

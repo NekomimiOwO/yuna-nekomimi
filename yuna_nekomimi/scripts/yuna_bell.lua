@@ -226,16 +226,23 @@ function Bell.Save(inst, data)
 end
 
 function Bell.Load(inst, data)
-    -- Migrate the original charge once. Afterwards the inventory saves the item.
-    if (data == nil or not data.yuna_bell_item) and FindBell(inst) == nil then
-        local bell = SpawnPrefab("yuna_spirit_bell")
+    -- The game grants starting inventory before our new-spawn callback.
+    -- Reuse its bell and retain the fallback for modes and saves without one.
+    local bell = FindBell(inst)
+    if data == nil or (not data.yuna_bell_item and bell == nil) then
+        local needs_item = bell == nil
+        if needs_item then
+            bell = SpawnPrefab("yuna_spirit_bell")
+            if bell ~= nil then bell.Transform:SetPosition(inst.Transform:GetWorldPosition()) end
+        end
         if bell ~= nil then
-            bell.Transform:SetPosition(inst.Transform:GetWorldPosition())
             bell.components.finiteuses:SetUses(data ~= nil and data.yuna_bell == false and 0 or 1)
             local inventory = inst.components.inventory
-            inventory:Equip(bell, nil, true)
             if inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL) ~= bell then
-                inventory:GiveItem(bell, nil, inst:GetPosition())
+                inventory:Equip(bell, nil, true)
+                if needs_item and inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL) ~= bell then
+                    inventory:GiveItem(bell, nil, inst:GetPosition())
+                end
             end
         end
     end

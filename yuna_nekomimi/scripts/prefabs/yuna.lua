@@ -20,6 +20,7 @@ TUNING.GAMEMODE_STARTING_ITEMS.DEFAULT.YUNA = {
     "pondfish",
     "twigs",
     "flint",
+    "yuna_spirit_bell",
 }
 
 local start_inv = {}
@@ -30,7 +31,6 @@ local prefabs = FlattenTree(start_inv, true)
 prefabs[#prefabs + 1] = "wolfgang_mighty_fx"
 prefabs[#prefabs + 1] = "yuna_spirit"
 prefabs[#prefabs + 1] = "yuna_possession_marker"
-prefabs[#prefabs + 1] = "yuna_spirit_bell"
 prefabs[#prefabs + 1] = "yuna_meditate_fx"
 prefabs[#prefabs + 1] = "yuna_blink_fx"
 prefabs[#prefabs + 1] = "lavaarena_player_revive_from_corpse_fx"
@@ -598,6 +598,7 @@ local common_postinit = function(inst)
     inst:AddTag("yuna")
     inst:AddTag("nekomimi")
     inst:AddTag(FOODTYPE.MEAT .. "_eater")
+    inst:AddTag("YUNA_HONEY_eater")
     inst:AddTag("strongstomach")
 
     inst.MiniMapEntity:SetIcon("yuna.tex")
@@ -717,7 +718,7 @@ local master_postinit = function(inst)
     inst.components.hunger.hungerrate = 1.0 * TUNING.WILSON_HUNGER_RATE
 
     if inst.components.eater ~= nil then
-        inst.components.eater:SetDiet({ FOODTYPE.MEAT })
+        inst.components.eater:SetDiet({ FOODTYPE.MEAT, "YUNA_HONEY" })
         inst.components.eater:SetStrongStomach(true)
 
         local old_custom_stats = inst.components.eater.custom_stats_mod_fn

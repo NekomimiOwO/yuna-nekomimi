@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.63** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.66** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,9 +8,13 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.63.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.66.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
-English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, save and reload the world. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
+English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. The changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
+
+### Mod settings
+
+The host can remap spirit projection, feral stance, hood, Blink and meditation. **Starting hood** sets the initial hood position. You can also choose whether night vision is enabled, change the feral speed and hunger bonuses, and adjust base claw damage and maximum health, hunger and sanity. The options marked as default in the tooltip match the values in this guide. Use **Reset** to restore them, then **Apply** and reopen the world.
 
 ## Controls
 
@@ -238,7 +242,7 @@ In 1.8.8, the cream edge meets the collar. The hood tucks away the ribbon and lo
 
 With a hat equipped, H is disabled. Equipping a hat during the gesture cancels it. Your hat retains its own effects. If your hood is still up when you remove the hat, the hood's protection returns automatically.
 
-**Carnivore.** Yuna eats meat, fish and recipes the game classifies as meat, including meatballs and bacon and eggs. She cannot eat fruit, vegetables or vegetarian dishes. Meat gives **15% more health, hunger and sanity whenever the food restores them**. Prepared fish and seafood dishes give **25% more healing in total**. A dish that normally restores 40 health restores 50. Fish and fish dishes grant an extra 3 sanity. Raw meat does not drain sanity.
+**Carnivore.** Yuna eats meat, fish and recipes the game classifies as meat, including meatballs and bacon and eggs. Honey and foods the game classifies as honey-based, such as Taffy and Jellybeans, are the only non-meat exception. Plain fruit, vegetables and other vegetarian dishes are outside her diet. Meat gives **15% more health, hunger and sanity whenever the food restores them**. Prepared fish and seafood dishes give **25% more healing in total**. A dish that normally restores 40 health restores 50. Fish and fish dishes grant an extra 3 sanity. Raw meat does not drain sanity.
 
 **Monster meat.** Yuna can eat raw, cooked and dried monster meat and dishes with the same food property, such as monster lasagna, without their usual damage or sanity loss. Regular food follows the usual freshness and negative food-effect rules. Her diet works with the hood up or down.
 

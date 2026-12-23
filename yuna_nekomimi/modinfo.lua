@@ -16,7 +16,7 @@ Yuna - The Nekomimi
 - Middle mouse blinks up to 5.5 units for 10 mana.
 - Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
 - H raises the hood. With no hat, gain 70% rain protection.
-- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat is safe to eat.
+- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat is safe. Honey and honey-based foods are the exception to her meat diet.
 - Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
 - Play fetch to befriend a Catcoon. Earn its trust to tame one companion, give it a collar and build it a home. Its spirit can return through a hollow stump.
 
@@ -32,7 +32,7 @@ Yuna - Gata Espiritual
 - O botão do meio usa Blink de até 5,5 unidades por 10 de mana.
 - Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 - H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
-- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Come carne de monstro sem penalidades.
+- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Come carne de monstro sem penalidades. Mel e derivados são a exceção à dieta de carne.
 - Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
 - Brinque de buscar para ganhar a confiança de um Catcoon. Domestique um companheiro, dê uma coleira a ele e construa seu lar. O espírito dele pode voltar pelo tronco.
 
@@ -40,7 +40,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.63"
+version = "1.9.66"
 
 forumthread = ""
 
@@ -62,115 +62,124 @@ server_filter_tags = {
     "nekomimi",
 }
 
+-- Apply saves the choices for the next time the world opens.
+local function Choice(description, data, is_default)
+    return {
+        description = description,
+        data = data,
+        hover = is_default and T("Default. Apply, then reopen the world.", "Padrão. Aplique e reabra o mundo.")
+            or T("Apply, then reopen the world.", "Aplique e reabra o mundo."),
+    }
+end
+
 local key_options = {
-    {description = T("Z (Default)", "Z (Padrão)"), data = "KEY_Z"},
-    {description = "X", data = "KEY_X"},
-    {description = "C", data = "KEY_C"},
-    {description = "V", data = "KEY_V"},
-    {description = "B", data = "KEY_B"},
-    {description = "N", data = "KEY_N"},
-    {description = "G", data = "KEY_G"},
-    {description = "H", data = "KEY_H"},
-    {description = "J", data = "KEY_J"},
-    {description = "K", data = "KEY_K"},
-    {description = "L", data = "KEY_L"},
-    {description = "R", data = "KEY_R"},
-    {description = "T", data = "KEY_T"},
-    {description = "F", data = "KEY_F"},
-    {description = "Q", data = "KEY_Q"},
-    {description = "E", data = "KEY_E"},
-    {description = T("Left Shift", "Shift esquerdo"), data = "KEY_LSHIFT"},
-    {description = T("Left Alt", "Alt esquerdo"), data = "KEY_LALT"},
-    {description = T("Left Ctrl", "Ctrl esquerdo"), data = "KEY_LCTRL"},
+    Choice("Z", "KEY_Z", true),
+    Choice("X", "KEY_X"),
+    Choice("C", "KEY_C"),
+    Choice("V", "KEY_V"),
+    Choice("B", "KEY_B"),
+    Choice("N", "KEY_N"),
+    Choice("G", "KEY_G"),
+    Choice("H", "KEY_H"),
+    Choice("J", "KEY_J"),
+    Choice("K", "KEY_K"),
+    Choice("L", "KEY_L"),
+    Choice("R", "KEY_R"),
+    Choice("T", "KEY_T"),
+    Choice("F", "KEY_F"),
+    Choice("Q", "KEY_Q"),
+    Choice("E", "KEY_E"),
+    Choice(T("Left Shift", "Shift esquerdo"), "KEY_LSHIFT"),
+    Choice(T("Left Alt", "Alt esquerdo"), "KEY_LALT"),
+    Choice(T("Left Ctrl", "Ctrl esquerdo"), "KEY_LCTRL"),
 }
 
 local hood_key_options = {
-    {description = T("H (Default)", "H (Padrão)"), data = "KEY_H"},
-    {description = "C", data = "KEY_C"},
-    {description = "V", data = "KEY_V"},
-    {description = "X", data = "KEY_X"},
-    {description = "Z", data = "KEY_Z"},
-    {description = "B", data = "KEY_B"},
-    {description = "G", data = "KEY_G"},
-    {description = "J", data = "KEY_J"},
-    {description = "K", data = "KEY_K"},
-    {description = "R", data = "KEY_R"},
-    {description = T("Disabled", "Desativado"), data = "NONE"},
+    Choice("H", "KEY_H", true),
+    Choice("C", "KEY_C"),
+    Choice("V", "KEY_V"),
+    Choice("X", "KEY_X"),
+    Choice("Z", "KEY_Z"),
+    Choice("B", "KEY_B"),
+    Choice("G", "KEY_G"),
+    Choice("J", "KEY_J"),
+    Choice("K", "KEY_K"),
+    Choice("R", "KEY_R"),
+    Choice(T("Disabled", "Desativado"), "NONE"),
 }
 
 configuration_options = {
     {
         name = "YUNA_LANGUAGE",
         label = T("Language", "Idioma"),
-        hover = T("Sets Yuna's in-game text for everyone in this world. The setup menu follows the game's language.",
-                  "Define o idioma da Yuna para todos neste mundo. O menu de configuração segue o idioma do jogo."),
+        hover = T("Sets Yuna's language in this world.", "Define o idioma da Yuna neste mundo."),
         options = {
-            {description = "English", data = "en"},
-            {description = "Português (Brasil)", data = "pt_BR"},
+            Choice("English", "en", true),
+            Choice("Português (Brasil)", "pt_BR"),
         },
         default = "en",
     },
     {
         name = "KEY_SPIRIT",
         label = T("Spirit projection key", "Tecla de projeção"),
-        hover = T("Leave your body or return to it. Key conflicts use the first available key among X, V and B.", "Saia do corpo ou volte a ele. Em caso de conflito, usa a primeira tecla livre entre X, V e B."),
+        hover = T("Project or return to your body. Conflicts try X, V or B.", "Projete o espírito ou volte ao corpo. Conflitos tentam X, V ou B."),
         options = {
-            {description = T("X (Default)", "X (Padrão)"), data = "KEY_X"},
-            {description = "Z", data = "KEY_Z"},
-            {description = "C", data = "KEY_C"},
-            {description = "V", data = "KEY_V"},
-            {description = "B", data = "KEY_B"},
-            {description = "G", data = "KEY_G"},
-            {description = "J", data = "KEY_J"},
-            {description = "K", data = "KEY_K"},
+            Choice("X", "KEY_X", true),
+            Choice("Z", "KEY_Z"),
+            Choice("C", "KEY_C"),
+            Choice("V", "KEY_V"),
+            Choice("B", "KEY_B"),
+            Choice("G", "KEY_G"),
+            Choice("J", "KEY_J"),
+            Choice("K", "KEY_K"),
         },
         default = "KEY_X",
     },
     {
         name = "KEY_QUADRUPED",
         label = T("Feral stance key", "Tecla do modo selvagem"),
-        hover = T("Move faster and deal 50% more damage. Take 15% more combat damage and drain stamina even when still.", "Ganhe velocidade e 50% de dano. Gaste estamina mesmo parada e receba 15% a mais de dano de combate."),
+        hover = T("Move on all fours. Faster, stronger and more vulnerable.", "Ande de quatro. Mais rápida, mais forte e mais vulnerável."),
         options = key_options,
         default = "KEY_Z",
     },
     {
         name = "KEY_HOOD",
         label = T("Hood key", "Tecla do capuz"),
-        hover = T("Raise or lower your hood. Without a hat, the raised hood provides 70% rain protection.", "Levante ou abaixe o capuz. Sem chapéu, o capuz levantado dá 70% de proteção contra chuva."),
+        hover = T("Toggle the hood. Grants 70% rain protection without a hat.", "Alterne o capuz. Sem chapéu, ele protege 70% da chuva."),
         options = hood_key_options,
         default = "KEY_H",
     },
     {
         name = "KEY_DODGE",
         label = T("Blink key", "Tecla de Blink"),
-        hover = T("Blink as Yuna or as a possessed creature. Costs 10 mana and grants 0.4 s of invulnerability. Cooldown of 1.5 s.", "Use Blink no corpo da Yuna ou durante a posse. Custa 10 de mana e dá 0,4 s de invulnerabilidade. Recarga de 1,5 s."),
+        hover = T("Blink costs 10 mana and has a 1.5 s cooldown.", "Blink custa 10 de mana e recarrega em 1,5 s."),
         options = {
-            {description = T("Middle mouse (Default)", "Botão do meio (Padrão)"), data = "MOUSEBUTTON_MIDDLE"},
-            {description = "C", data = "KEY_C"},
-            {description = "V", data = "KEY_V"},
-            {description = "B", data = "KEY_B"},
-            {description = "G", data = "KEY_G"},
-            {description = "J", data = "KEY_J"},
-            {description = "K", data = "KEY_K"},
-            {description = "R", data = "KEY_R"},
-            {description = "Q", data = "KEY_Q"},
-            {description = T("Left Alt", "Alt esquerdo"), data = "KEY_LALT"},
+            Choice(T("Middle mouse", "Botão do meio"), "MOUSEBUTTON_MIDDLE", true),
+            Choice("C", "KEY_C"),
+            Choice("V", "KEY_V"),
+            Choice("B", "KEY_B"),
+            Choice("G", "KEY_G"),
+            Choice("J", "KEY_J"),
+            Choice("K", "KEY_K"),
+            Choice("R", "KEY_R"),
+            Choice("Q", "KEY_Q"),
+            Choice(T("Left Alt", "Alt esquerdo"), "KEY_LALT"),
         },
         default = "MOUSEBUTTON_MIDDLE",
     },
     {
         name = "KEY_MEDITATE",
         label = T("Meditation key", "Tecla de meditação"),
-        hover = T("Recover mana, health, sanity and stamina. Hold Shift and press this key to charge the bell in 3 s for 50 mana and 1 Nightmare Fuel.", "Recupere mana, vida, sanidade e estamina. Use Shift com esta tecla para carregar o guizo em 3 s por 50 de mana e 1 Combustível do Pesadelo."),
+        hover = T("Meditate to recover. Hold Shift with this key to charge the bell.", "Medite para se recuperar. Use Shift com esta tecla para carregar o guizo."),
         options = {
-            {description = T("V (Default)", "V (Padrão)"), data = "KEY_V"},
-            {description = "C", data = "KEY_C"},
-            {description = "B", data = "KEY_B"},
-            {description = "G", data = "KEY_G"},
-            {description = "J", data = "KEY_J"},
-            {description = "K", data = "KEY_K"},
-            {description = "R", data = "KEY_R"},
-            {description = "N", data = "KEY_N"},
+            Choice("V", "KEY_V", true),
+            Choice("C", "KEY_C"),
+            Choice("B", "KEY_B"),
+            Choice("G", "KEY_G"),
+            Choice("J", "KEY_J"),
+            Choice("K", "KEY_K"),
+            Choice("R", "KEY_R"),
+            Choice("N", "KEY_N"),
         },
         default = "KEY_V",
     },
@@ -179,20 +188,20 @@ configuration_options = {
         label = T("Starting hood", "Capuz inicial"),
         hover = T("Choose whether Yuna starts with her hood up or down.", "Escolha se Yuna começa com o capuz levantado ou abaixado."),
         options = {
-            {description = T("Down", "Abaixado"), data = false},
-            {description = T("Up", "Levantado"), data = true},
+            Choice(T("Down", "Abaixado"), false, true),
+            Choice(T("Up", "Levantado"), true),
         },
         default = false,
     },
     {
         name = "QUAD_SPEED_MULT",
-        label = T("Feral movement speed", "Velocidade no modo selvagem"),
+        label = T("Feral speed", "Velocidade selvagem"),
         hover = T("Movement speed bonus while on all fours.", "Bônus de velocidade ao andar de quatro."),
         options = {
-            {description = "+25%", data = 1.25},
-            {description = T("+40% (Default)", "+40% (Padrão)"), data = 1.40},
-            {description = "+50%", data = 1.50},
-            {description = "+65%", data = 1.65},
+            Choice("+25%", 1.25),
+            Choice("+40%", 1.40, true),
+            Choice("+50%", 1.50),
+            Choice("+65%", 1.65),
         },
         default = 1.40,
     },
@@ -201,19 +210,19 @@ configuration_options = {
         label = T("Feral hunger drain", "Fome no modo selvagem"),
         hover = T("How fast hunger drains in feral stance.", "Velocidade do gasto de fome no modo selvagem."),
         options = {
-            {description = "Normal", data = 1.0},
-            {description = T("+15% (Default)", "+15% (Padrão)"), data = 1.15},
-            {description = "+25%", data = 1.25},
+            Choice("Normal", 1.0),
+            Choice("+15%", 1.15, true),
+            Choice("+25%", 1.25),
         },
         default = 1.15,
     },
     {
         name = "NIGHT_VISION_MODE",
-        label = T("Feline night vision", "Visão noturna felina"),
+        label = T("Night vision", "Visão noturna"),
         hover = T("See in the dark at night while in feral stance, even when standing still.", "Enxergue no escuro à noite enquanto estiver de quatro, mesmo parada."),
         options = {
-            {description = T("Feral at night (Default)", "De quatro à noite (Padrão)"), data = "quad"},
-            {description = T("Off", "Desativada"), data = "off"},
+            Choice(T("Feral at night", "De quatro à noite"), "quad", true),
+            Choice(T("Off", "Desativada"), "off"),
         },
         default = "quad",
     },
@@ -222,9 +231,9 @@ configuration_options = {
         label = T("Claw damage", "Dano das garras"),
         hover = T("Base damage with empty hands. Feral stance multiplies it by 1.5.", "Dano base de mãos vazias. O modo selvagem multiplica esse valor por 1,5."),
         options = {
-            {description = T("27.2 (Default)", "27,2 (Padrão)"), data = 27.2},
-            {description = T("34 (Spear)", "34 (Lança)"), data = 34.0},
-            {description = T("42.5 (Strong)", "42,5 (Forte)"), data = 42.5},
+            Choice(T("27.2", "27,2"), 27.2, true),
+            Choice(T("34 (Spear)", "34 (Lança)"), 34.0),
+            Choice(T("42.5 (Strong)", "42,5 (Forte)"), 42.5),
         },
         default = 27.2,
     },
@@ -233,10 +242,10 @@ configuration_options = {
         label = T("Maximum health", "Vida máxima"),
         hover = T("Yuna's maximum health.", "Vida máxima da Yuna."),
         options = {
-            {description = "125", data = 125},
-            {description = T("150 (Default)", "150 (Padrão)"), data = 150},
-            {description = "175", data = 175},
-            {description = "200", data = 200},
+            Choice("125", 125),
+            Choice("150", 150, true),
+            Choice("175", 175),
+            Choice("200", 200),
         },
         default = 150,
     },
@@ -245,10 +254,10 @@ configuration_options = {
         label = T("Maximum hunger", "Fome máxima"),
         hover = T("Yuna's maximum hunger.", "Fome máxima da Yuna."),
         options = {
-            {description = "125", data = 125},
-            {description = T("150 (Default)", "150 (Padrão)"), data = 150},
-            {description = "175", data = 175},
-            {description = "200", data = 200},
+            Choice("125", 125),
+            Choice("150", 150, true),
+            Choice("175", 175),
+            Choice("200", 200),
         },
         default = 150,
     },
@@ -257,10 +266,10 @@ configuration_options = {
         label = T("Maximum sanity", "Sanidade máxima"),
         hover = T("Yuna's maximum sanity.", "Sanidade máxima da Yuna."),
         options = {
-            {description = "125", data = 125},
-            {description = T("150 (Default)", "150 (Padrão)"), data = 150},
-            {description = "175", data = 175},
-            {description = "200", data = 200},
+            Choice("125", 125),
+            Choice("150", 150, true),
+            Choice("175", 175),
+            Choice("200", 200),
         },
         default = 150,
     },

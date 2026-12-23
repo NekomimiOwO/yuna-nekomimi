@@ -65,6 +65,14 @@ local TUNING = GLOBAL.TUNING
 local BELL_SLOT = "yuna_spirit_bell"
 GLOBAL.EQUIPSLOTS.YUNA_SPIRIT_BELL = BELL_SLOT
 
+-- Keep the food's original classification for every other character.
+GLOBAL.FOODTYPE.YUNA_HONEY = "YUNA_HONEY"
+AddPrefabPostInitAny(function(inst)
+    if inst:HasTag("honeyed") and inst.components.edible ~= nil then
+        inst:AddTag("edible_YUNA_HONEY")
+    end
+end)
+
 -- Load Mod Configuration into TUNING
 TUNING.YUNA_HEALTH = GetModConfigData("YUNA_HEALTH") or 150
 TUNING.YUNA_HUNGER = GetModConfigData("YUNA_HUNGER") or 150
@@ -113,15 +121,39 @@ STRINGS.CHARACTER_TITLES.yuna = L.title
 STRINGS.CHARACTER_NAMES.yuna = "Yuna"
 STRINGS.CHARACTER_ABOUTME.yuna = L.about
 STRINGS.CHARACTER_DESCRIPTIONS.yuna = GLOBAL.table.concat({
+    L.trait_bell,
     L.trait_spirit,
     L.trait_catcoon,
     L.trait_feral,
-    L.trait_bell,
     L.trait_diet,
     L.trait_accuracy,
 }, "\n")
 STRINGS.CHARACTER_QUOTES.yuna = L.quote
 STRINGS.CHARACTER_SURVIVABILITY.yuna = L.survival
+
+-- Only the lobby details panel has a survival heading beside its portrait.
+AddClassPostConstruct("widgets/redux/characterselect", function(self)
+    local details = self.selectedportrait
+    if not details or not details.survivability_title or not details.SetPortrait then return end
+
+    local Text = require("widgets/text")
+    local resources = details.survivability_title:AddChild(Text(GLOBAL.HEADERFONT, 18, "", GLOBAL.UICOLOURS.GOLD_UNIMPORTANT))
+    resources:SetPosition(0, -48)
+    local function Refresh(character)
+        if character == "yuna" then
+            resources:SetString(L.selection_resources:format(TUNING.YUNA_MAX_MANA or 100, TUNING.YUNA_MAX_STAMINA or 100))
+            resources:Show()
+        else
+            resources:Hide()
+        end
+    end
+    local set_portrait = details.SetPortrait
+    function details:SetPortrait(character, ...)
+        set_portrait(self, character, ...)
+        Refresh(character)
+    end
+    Refresh(details.currentcharacter)
+end)
 
 -- Custom speech strings
 STRINGS.CHARACTERS.YUNA = require "speech_yuna"
@@ -352,6 +384,11 @@ end)
 
 local Bell = require("yuna_bell")
 STRINGS.NAMES.YUNA_SPIRIT_BELL = L.bell
+TUNING.STARTING_ITEM_IMAGE_OVERRIDE = TUNING.STARTING_ITEM_IMAGE_OVERRIDE or {}
+TUNING.STARTING_ITEM_IMAGE_OVERRIDE.yuna_spirit_bell = {
+    atlas = "images/inventoryimages/yuna_spirit_bell.xml",
+    image = "yuna_spirit_bell_charged.tex",
+}
 STRINGS.RECIPE_DESC.YUNA_SPIRIT_BELL = L.recipe
 STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_SPIRIT_BELL = L.bell_inspect
 STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL = L.bell_yuna
@@ -444,7 +481,7 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
         self.yuna_mana:SetPosition(self.column1 or -120, 20, 0)
 
         self.yuna_stamina = self:AddChild(YunaStaminaBadge(self.owner))
-        self.yuna_stamina:SetPosition(self.column1 or -120, -48, 0)
+        self.yuna_stamina:SetPosition(self.column1 or -120, -76, 0)
 
         self.yuna_animal_health = self:AddChild(YunaAnimalHealthBadge(self.owner))
         self.yuna_animal_health:Hide()
@@ -511,13 +548,11 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
                     self.yuna_mana:SetPosition(self.stomach:GetPosition() + GLOBAL.Vector3(x1 - x3, 0, 0))
                 end
                 if self.yuna_stamina ~= nil then
-                    local dy = -68
-                    if y2 ~= y1 then
-                        dy = -math.abs(y1 - y2)
-                    elseif y3 ~= y1 then
-                        dy = -math.abs(y1 - y3)
-                    end
-                    self.yuna_stamina:SetPosition(self.yuna_mana:GetPosition() + GLOBAL.Vector3(0, dy, 0))
+                    -- Combined Status puts badge numbers below their circles,
+                    -- and its staggered layout can have just 25 units between rows.
+                    local row_spacing = math.max(math.abs(y1 - y2), math.abs(y1 - y3))
+                    local badge_spacing = math.max(96, row_spacing)
+                    self.yuna_stamina:SetPosition(self.yuna_mana:GetPosition() + GLOBAL.Vector3(0, -badge_spacing, 0))
                 end
             end
             if self.inst:IsValid() then

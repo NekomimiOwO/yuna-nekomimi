@@ -4,11 +4,27 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.63](versoes/yuna_nekomimi-1.9.63.zip)
+> **Pacote atual** — [Yuna 1.9.66](versoes/yuna_nekomimi-1.9.66.zip)
 >
-> **Validação** — 90 arquivos de execução, 41 scripts Lua e 203 textos em cada idioma.
+> **Validação** — 90 arquivos de execução, 41 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.66 — Configuração, HUD e dieta
+
+- Mel e alimentos que o jogo identifica como derivados de mel são a única exceção fora da carne na dieta da Yuna. O bônus de carne continua reservado à categoria carne.
+- Encurta opções e dicas do menu em inglês e português do Brasil. A opção padrão é identificada na dica para liberar espaço na linha.
+- Mana e estamina têm espaço para os números abaixo dos medidores no Combined Status, inclusive quando o mod desloca a sanidade.
+- A dica informa que Aplicar salva as escolhas e que elas passam a valer ao reabrir o mundo. Os valores e as escolhas gravadas mantêm as mesmas chaves.
+
+## 1.9.65 — Itens e atributos na seleção
+
+- O Guizo Espiritual carregado aparece na fileira de itens iniciais. A Yuna equipa o único guizo entregue na criação da personagem.
+- A seleção da Yuna mostra os valores de mana e estamina abaixo da dificuldade de sobrevivência, em inglês e português do Brasil.
+
+## 1.9.64 — Guizo Espiritual na seleção da Yuna
+
+- A primeira característica na seleção informa que Yuna começa com o Guizo Espiritual. A biografia indica que ele começa carregado e serve para reviver pelos próprios ossos. Os dois textos estão disponíveis em inglês e português do Brasil.
 
 ## 1.9.63 — Progressão do Catcoon até o nível 20
 

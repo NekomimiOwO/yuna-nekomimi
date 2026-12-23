@@ -2,13 +2,14 @@
 local messages = {
     title = { "Yuna - The Nekomimi", "Yuna - Gata Espiritual" },
     about = {
-        "I can slip out of my body to possess animals or run on all fours to see in the dark. Going feral makes me faster and stronger, but hits hurt more and I tire quickly. I recover by meditating and dodge with Blink. My hood keeps the rain off. I earn a Catcoon's trust by playing fetch and looking after it. Once we bond, I can give it a collar and help its spirit find its way home.",
-        "Posso sair do meu corpo para possuir animais ou correr de quatro e enxergar no escuro. No modo selvagem, fico mais rápida e forte, mas os golpes doem mais e me canso depressa. Recupero as forças meditando e esquivo com o Blink. Meu capuz me protege da chuva. Ganho a confiança do Catcoon brincando de buscar e cuidando dele. Quando viramos companheiros, posso dar uma coleira a ele e ajudar seu espírito a encontrar o caminho de casa.",
+        "I can slip out of my body to possess animals or run on all fours to see in the dark. Going feral makes me faster and stronger, but hits hurt more and I tire quickly. I recover by meditating and dodge with Blink. My hood keeps the rain off. I start with a charged Spirit Bell and can use it to revive at my own remains. I earn a Catcoon's trust by playing fetch and looking after it. Once we bond, I can give it a collar and help its spirit find its way home.",
+        "Posso sair do meu corpo para possuir animais ou correr de quatro e enxergar no escuro. No modo selvagem, fico mais rápida e forte, mas os golpes doem mais e me canso depressa. Recupero as forças meditando e esquivo com o Blink. Meu capuz me protege da chuva. Começo com o Guizo Espiritual carregado e posso usá-lo para reviver nos meus próprios ossos. Ganho a confiança do Catcoon brincando de buscar e cuidando dele. Quando viramos companheiros, posso dar uma coleira a ele e ajudar seu espírito a encontrar o caminho de casa.",
     },
     trait_spirit = { "*Possesses animals as a spirit", "*Projeta e possui animais" },
     trait_catcoon = { "*Bonds with one Catcoon", "*Domestica um Catcoon" },
     trait_feral = { "*Sees in the dark on all fours", "*De quatro, vê no escuro" },
-    trait_bell = { "*Revives with her Spirit Bell", "*Revive com o Guizo Espiritual" },
+    selection_resources = { "Mana %d  •  Stamina %d", "Mana %d  •  Estamina %d" },
+    trait_bell = { "*Starts with her Spirit Bell", "*Começa com Guizo Espiritual" },
     trait_diet = { "*Fish restore her sanity", "*Peixe recupera sanidade" },
     trait_accuracy = { "*Misses 15% of melee hits", "*Erra 15% dos golpes de perto" },
     quote = { "\"Meow! Bet I can beat you there!\"", "\"Miau! Aposto que chego primeiro!\"" },

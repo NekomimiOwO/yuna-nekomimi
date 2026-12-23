@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.63** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.66** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -9,6 +9,9 @@ Ficha da versão **1.9.63** para *Don't Starve Together*. Os valores abaixo usam
 ![Yuna com e sem capuz](tools/yuna_corpo.png)
 
 Yuna alterna entre a forma humana e a postura selvagem de quatro patas. Ela pode projetar o espírito, possuir criaturas e voltar pelos próprios ossos com o Guizo Espiritual. Com brincadeiras e cuidados, pode domesticar um Catcoon e ajudar o espírito dele a voltar pelo tronco.
+
+
+As opções do mod permitem mudar as teclas, o capuz inicial, a visão noturna, a velocidade e o gasto de fome no modo selvagem, o dano das garras e os limites de vida, fome e sanidade. Use **Aplicar** e reabra o mundo. As mudanças entram em vigor na próxima inicialização do mundo.
 
 ## Atributos e início
 
@@ -240,7 +243,7 @@ Na versão 1.8.8, a borda creme vai até a gola. O capuz esconde o laço e as me
 
 Com chapéu equipado, `H` fica bloqueado. Se você equipar um chapéu durante o gesto, a animação é cancelada. O chapéu mantém os próprios efeitos. Se você tirar o chapéu com o capuz ainda levantado, a proteção do capuz volta automaticamente.
 
-**Dieta carnívora.** Yuna pode comer carnes, peixes e receitas que o jogo classifica como carne, como almôndegas e ovos com bacon. Frutas, legumes e pratos vegetarianos ficam fora da dieta. Carne aumenta em **15% os ganhos positivos de vida, fome e sanidade**. Pratos de peixe e frutos do mar dão **25% de cura no total**. Uma porção que curaria 40 passa a curar 50.
+**Dieta carnívora.** Yuna pode comer carnes, peixes e receitas que o jogo classifica como carne, como almôndegas e ovos com bacon. Mel e derivados de mel que o jogo reconhece como tais, como caramelo e jujubas, são a única exceção fora da carne. Frutas, legumes e os demais pratos vegetarianos ficam fora da dieta. Carne aumenta em **15% os ganhos positivos de vida, fome e sanidade**. Pratos de peixe e frutos do mar dão **25% de cura no total**. Uma porção que curaria 40 passa a curar 50.
 
 **Carne de monstro.** Carne de monstro crua, cozida ou seca e pratos com a mesma propriedade, como lasanha de monstro, alimentam a Yuna sem o dano e a perda de sanidade próprios desses alimentos. Peixe e pratos de peixe dão +3 de sanidade por porção. Carne crua não reduz sanidade. Frescor e as demais penalidades de alimentos comuns continuam valendo. A dieta funciona com ou sem capuz.
 
