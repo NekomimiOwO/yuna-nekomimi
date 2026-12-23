@@ -13,32 +13,12 @@ local RATE_ANIMS = {
     [5] = "arrow_loop_increase_more",
 }
 
-local function ResolveStaminaIcon()
-    if GetInventoryItemAtlas == nil then
-        return nil, nil
-    end
-    local tex = "coontail.tex"
-    local atlas = GetInventoryItemAtlas(tex, true)
-    if atlas == nil then
-        tex = "feather_canary.tex"
-        atlas = GetInventoryItemAtlas(tex, true)
-    end
-    if atlas ~= nil then
-        return atlas, tex
-    end
-    return nil, nil
-end
-
 local YunaStaminaBadge = Class(Badge, function(self, owner)
     Badge._ctor(self, nil, owner, STAMINA_TINT, nil, false, nil, true)
 
-    local atlas, tex = ResolveStaminaIcon()
-    if atlas ~= nil then
-        self.stamina_icon = self.underNumber:AddChild(Image(atlas, tex))
-        self.stamina_icon:SetScale(0.55, 0.55, 1)
-        self.stamina_icon:SetTint(1, 0.96, 0.85, 0.88)
-        self.stamina_icon:SetClickable(false)
-    end
+    self.stamina_icon = self.underNumber:AddChild(Image("images/yuna_stamina_icon.xml", "yuna_stamina_icon.tex"))
+    self.stamina_icon:SetScale(0.64, 0.64, 1)
+    self.stamina_icon:SetClickable(false)
 
     self.stamina_arrow = self.underNumber:AddChild(UIAnim())
     self.stamina_arrow:GetAnimState():SetBank("sanity_arrow")

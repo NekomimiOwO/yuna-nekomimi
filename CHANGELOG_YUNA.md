@@ -4,11 +4,16 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.69](versoes/yuna_nekomimi-1.9.69.zip)
+> **Pacote atual** — [Yuna 1.9.70](versoes/yuna_nekomimi-1.9.70.zip)
 >
-> **Validação** — 91 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
+> **Validação** — 93 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.70 — Ícone de estamina e falas do Catcoon
+
+- O medidor de estamina usa um [raio dourado desenhado por código](tools/yuna_stamina_icon.png). A moldura e a seta de ganho ou gasto do DST foram preservadas.
+- Atualiza três falas em português sobre a devolução da bolinha, o pedido de desculpas e o novo lar do espírito. As três falas estão no [catálogo de revisão](FALAS_YUNA.md).
 
 ## 1.9.69 — Fome na corrida, idioma e medidores
 

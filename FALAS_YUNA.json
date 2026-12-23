@@ -1,13 +1,12 @@
 {
   "personagem": "Yuna",
-  "versao_mod": "1.9.63",
-  "total_falas_personalizadas_ativas": 50,
+  "versao_mod": "1.9.70",
+  "total_falas_personalizadas_ativas": 67,
   "como_revisar": [
-    "O campo trigger descreve quando cada texto é usado. Os campos pt_BR e en guardam o texto da versão atual.",
-    "As falas de jogo ativas estão nos dois primeiros grupos. A citação de menu e as falas silenciosas do capuz têm grupos próprios.",
-    "As adaptações em português indicam o estado usado pelo DST. As chaves legadas ausentes ficam como referência histórica.",
-    "Textos de HUD, nomes de ações e traduções genéricas do jogo ficam fora da revisão.",
-    "Falas especiais de exame e cuidado do Catcoon podem ocorrer a cada 18 segundos, com chance de sair em cada oportunidade. O restante do jogo conserva as condições do trigger."
+    "Use FALAS_YUNA.md para ler os textos lado a lado. O campo id identifica cada fala nas traduções da Yuna.",
+    "O total soma falas automáticas e de exame. Mensagens de estado, exames genéricos de itens, perfil, falas silenciosas e adaptações do jogo aparecem à parte.",
+    "As falas ocasionais do Catcoon compartilham uma tentativa a cada 18 segundos por Yuna. A chance é de 45% e o intervalo começa mesmo quando o sorteio falha.",
+    "O campo arquivo aponta para o código que usa a fala. Os textos personalizados vêm de scripts/yuna_strings.lua e as adaptações vêm de scripts/speech_yuna.lua."
   ],
   "falas_automaticas": [
     {
@@ -19,7 +18,7 @@
     },
     {
       "id": "need_stamina",
-      "trigger": "Ao tentar entrar na postura selvagem com menos de 15 de estamina.",
+      "trigger": "Ao tentar ficar de quatro com menos de 15 de estamina.",
       "pt_BR": "Sem estamina suficiente para o modo selvagem!",
       "en": "I need more stamina to go feral!",
       "arquivo": "scripts/prefabs/yuna.lua"
@@ -30,13 +29,6 @@
       "pt_BR": "Sem fôlego... preciso recuperar estamina!",
       "en": "I'm out of breath... I need a rest!",
       "arquivo": "scripts/prefabs/yuna.lua"
-    },
-    {
-      "id": "ambush",
-      "trigger": "Ao acertar a Caça Furtiva. Requer capuz levantado, cabeça livre, pelo menos 8 segundos fora de combate e recarga disponível. Vale ao entardecer, à noite ou nas cavernas.",
-      "pt_BR": "Ataque furtivo! Nya~!",
-      "en": "Sneak attack! Nya~!",
-      "arquivo": "scripts/yuna_skills.lua"
     },
     {
       "id": "need_blink",
@@ -68,7 +60,7 @@
     },
     {
       "id": "no_target",
-      "trigger": "Ao usar um especial de possessão que precisa de um alvo quando ele está disponível, mas não há alvo válido ao alcance.",
+      "trigger": "Ao tentar usar um especial de possessão pronto que exige alvo, sem um alvo válido ao alcance.",
       "pt_BR": "Nenhum alvo ao alcance!",
       "en": "No target in range!",
       "arquivo": "scripts/yuna_projection.lua"
@@ -117,7 +109,7 @@
     },
     {
       "id": "emergency_in",
-      "trigger": "Ao tentar reviver nos próprios ossos sem uma carga de guizo enquanto o retorno de emergência ainda está em recarga.",
+      "trigger": "Ao tentar reviver sem carga enquanto o retorno de emergência ainda está em recarga.",
       "pt_BR": "Emergência em ",
       "en": "Emergency revival in ",
       "arquivo": "scripts/yuna_bell.lua",
@@ -147,101 +139,220 @@
     },
     {
       "id": "fetch_trust",
-      "trigger": "Ao devolver a bolinha antes da amizade temporária.",
-      "pt_BR": "Trouxe de volta! Quer mais uma?",
+      "trigger": "Na primeira e na segunda devolução válidas de um Catcoon selvagem sem líder.",
+      "pt_BR": "Você trouxe de volta! Quer mais uma?",
       "en": "You brought it back! Another throw?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_fetch.lua"
     },
     {
       "id": "fetch_friend",
-      "trigger": "Ao iniciar a amizade temporária após a terceira devolução.",
+      "trigger": "Após a terceira devolução válida, quando o Catcoon passa a seguir Yuna temporariamente.",
       "pt_BR": "Agora somos amigos!",
       "en": "We're friends now!",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_fetch.lua"
     },
     {
       "id": "bond_tamed",
-      "trigger": "Ao concluir a domesticação.",
+      "trigger": "Ao chegar a 100 de confiança e concluir a domesticação.",
       "pt_BR": "Você me escolheu? Eu tava torcendo por isso.",
       "en": "You picked me? I was hoping you would.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_fish",
-      "trigger": "Ao dar peixe pela primeira vez no dia.",
+      "trigger": "Na primeira vez do dia em que Yuna dá peixe ao Catcoon.",
       "pt_BR": "Guardei o melhor pedaço pra você. Não conta pra minha barriga.",
       "en": "I saved you the best bit. Don't tell my tummy.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_meat",
-      "trigger": "Ao dar carne pela primeira vez no dia.",
+      "trigger": "Na primeira vez do dia em que Yuna dá outra carne ao Catcoon.",
       "pt_BR": "Calma, dentinho! Meus dedos ainda estão aí.",
       "en": "Easy, little teeth! My fingers are still there.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_fetch",
       "trigger": "Na primeira devolução do dia de um amigo ou companheiro.",
       "pt_BR": "Já voltou? Tá treinando até dormindo?",
       "en": "That fast? Have you been practising in your sleep?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_fetch_again",
       "trigger": "Na segunda e terceira devoluções do dia de um amigo ou companheiro.",
       "pt_BR": "Tá bom, mais uma. A última, eu juro.",
       "en": "All right, one more throw. Last one, I promise.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_pet_soft",
       "trigger": "Ao acariciar com 40 a 79 de confiança.",
       "pt_BR": "Bem atrás da orelhinha, né?",
       "en": "Right behind the ears, huh?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_pet_purr",
       "trigger": "Ao acariciar a partir de 80 de confiança.",
       "pt_BR": "Prrrr... Pera, qual de nós dois fez isso?",
       "en": "Prrrr... Wait, which one of us was that?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_pet_shy",
-      "trigger": "Ao acariciar um companheiro com menos de 40 de confiança.",
+      "trigger": "Ao acariciar um companheiro já domesticado com confiança abaixo de 40.",
       "pt_BR": "Só um cafuné de leve. Prontinho.",
       "en": "Just a little scratch. There you go.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_company",
-      "trigger": "Ao obter confiança pelo tempo juntos.",
+      "trigger": "Ao ganhar confiança por acumular 60 s no dia com o Catcoon seguindo Yuna a até 10 unidades.",
       "pt_BR": "Gosto de ouvir seus passinhos junto dos meus.",
       "en": "I like having your little footsteps next to mine.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_sorry",
       "trigger": "Quando Yuna acerta um Catcoon com registro de vínculo.",
-      "pt_BR": "Ai, meus bigodes! Desculpa, pequenino.",
+      "pt_BR": "Ai, miau Deus! Desculpa, pequenino.",
       "en": "Oh, whiskers! I'm sorry, little one.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "collar_name_done",
-      "trigger": "Ao salvar um nome.",
+      "trigger": "Ao salvar um nome válido para o companheiro.",
       "pt_BR": "Esse nome combina com seus bigodes!",
       "en": "That name suits those whiskers!",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
     },
     {
       "id": "collar_name_clear",
-      "trigger": "Ao apagar o nome.",
+      "trigger": "Ao salvar o campo vazio ou só com espaços.",
       "pt_BR": "Por enquanto vou te chamar de pequenino.",
       "en": "Little one it is, for now.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "melee_miss",
+      "trigger": "Ao errar pelo sorteio de 15% um golpe corpo a corpo que alcançaria o alvo. Só vale para o corpo da Yuna.",
+      "pt_BR": "Errou!",
+      "en": "Miss!",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    },
+    {
+      "id": "bond_shy",
+      "trigger": "Ao tentar acariciar sem vínculo, com outro dono ou com menos de 40 de confiança antes da domesticação.",
+      "pt_BR": "Ainda tem receio de mim.",
+      "en": "Still a little shy around me.",
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
+    },
+    {
+      "id": "bond_unavailable",
+      "trigger": "Ao atingir 100 de confiança nas cavernas ou já tendo outro companheiro registrado. A confiança volta a 99.",
+      "pt_BR": "Só posso criar um vínculo com um Catcoon na superfície.",
+      "en": "I can only bond with one Catcoon on the surface.",
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
+    },
+    {
+      "id": "collar_name_retry",
+      "trigger": "Ao salvar quando o companheiro mudou de estado, morreu, saiu de alcance ou já não é o mesmo do painel.",
+      "pt_BR": "O nome não mudou. Abra o menu do companheiro de novo.",
+      "en": "Name unchanged. Open my companion's menu again.",
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "collar_name_invalid",
+      "trigger": "Quando o nome é inválido ou passa de 32 caracteres ou 128 bytes.",
+      "pt_BR": "Escolha até 32 caracteres.",
+      "en": "Choose up to 32 characters.",
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "collar_nohome",
+      "trigger": "Ao mandar o Catcoon para casa sem um tronco válido e seguro.",
+      "pt_BR": "Primeiro precisamos de um tronco seguro.",
+      "en": "We need a safe stump first.",
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "move_near",
+      "trigger": "Quando o companheiro vivo não está disponível a até 10 unidades do kit e a mudança não pode usar uma alma sem lar.",
+      "pt_BR": "Preciso do meu Catcoon domesticado por perto.",
+      "en": "I need my tame Catcoon nearby.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "move_invalid",
+      "trigger": "Quando o kit, o terreno, a distância da dona ou as condições do tronco antigo impedem a mudança.",
+      "pt_BR": "Preciso do meu próprio kit em terra firme.",
+      "en": "I need my own kit on solid ground.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "move_spirit_housed",
+      "trigger": "Ao tentar transferir com o kit uma alma que já tem um lar.",
+      "pt_BR": "A alma do meu Catcoon já tem um lar. Vou examinar o tronco dele.",
+      "en": "My Catcoon's spirit already has a home. I'll check its hollow stump.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "move_wait",
+      "trigger": "Se o Catcoon está ocupado, dormindo ou em perigo, ou se a mudança precisa esperar.",
+      "pt_BR": "Vamos tentar quando tudo se acalmar.",
+      "en": "Let's try when things calm down.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "move_occupied",
+      "trigger": "Quando o tronco de origem está sendo visitado ou ainda está aberto a convidados.",
+      "pt_BR": "Vamos esperar as visitas saírem.",
+      "en": "Let's wait for the visitors to leave.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "move_full",
+      "trigger": "Quando o tronco antigo não comporta os itens dele e do Catcoon juntos.",
+      "pt_BR": "Precisamos liberar espaço no tronco antigo.",
+      "en": "We need more room in the old stump.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "move_done",
+      "trigger": "Quando o companheiro vivo termina a mudança para o novo tronco.",
+      "pt_BR": "Bem-vindo ao novo lar, pequenino!",
+      "en": "Welcome home, little one!",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "spirit_rehoused",
+      "trigger": "Quando o kit acolhe uma alma sem lar e começa a espera de 30 segundos.",
+      "pt_BR": "Seu espírito agora tem um lar. Vou esperar por você.",
+      "en": "Your spirit has a home again. I'll wait for you.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "fragment_return",
+      "trigger": "Ao oferecer um fragmento a uma alma sem vidas. Recupera uma vida e inicia um dia de descanso.",
+      "pt_BR": "Uma vida recuperada. Descanse aqui por um dia, pequenino.",
+      "en": "One life restored. Rest here for a day, little one.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "spirit_need",
+      "trigger": "Ao tentar o ritual sem os 40 de mana, dois Combustíveis do Pesadelo ou uma Gema Roxa necessários.",
+      "pt_BR": "Preciso de 40 de mana, 2 Combustíveis do Pesadelo e 1 Gema Roxa.",
+      "en": "I need 40 mana, 2 Nightmare Fuel and a Purple Gem.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "spirit_started",
+      "trigger": "Ao concluir a oferenda do ritual de nove vidas e iniciar um dia de descanso.",
+      "pt_BR": "Nove vidas recuperadas. Descanse aqui por um dia, pequenino.",
+      "en": "Nine lives restored. Rest here for a day, little one.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
     }
   ],
   "falas_ao_examinar": [
@@ -315,63 +426,71 @@
       "trigger": "Ao examinar o companheiro acordado com coleira e satisfação abaixo de 40%.",
       "pt_BR": "Foi a sua barriga que roncou ou a minha?",
       "en": "Was that your tummy or mine?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_sleep",
       "trigger": "Ao examinar o companheiro com coleira dormindo. Tem prioridade sobre a fome.",
       "pt_BR": "Ai, que fofo dormindo. Tá correndo atrás da bolinha no sonho?",
       "en": "Aww, you're so cute when you're asleep. Chasing a ball in your dreams?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_resentful",
       "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 0–19 de confiança.",
       "pt_BR": "Vou sentar aqui do lado. Vem quando quiser.",
       "en": "I'll sit over here. Take your time.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_wary",
       "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 20–39 de confiança.",
       "pt_BR": "Pode cheirar minha patinha primeiro.",
       "en": "Here, sniff my paw first.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_comfortable",
       "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 40–59 de confiança.",
       "pt_BR": "Ah, então é aí que você afia as unhas!",
       "en": "Oh, so that's your scratching stump!",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_attached",
       "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 60–79 de confiança.",
       "pt_BR": "Duas caudas, uma trilha. Vamos?",
       "en": "Two tails, one trail. Shall we?",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_loyal",
       "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 80–99 de confiança.",
       "pt_BR": "Eu reconheço esse passinho de longe.",
       "en": "I know that little step anywhere.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_spiritual",
       "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 100 de confiança.",
       "pt_BR": "Até do outro lado eu reconheço seu ronronar.",
       "en": "I'd know your purr on the other side, too.",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_hello",
-      "trigger": "Pode ocorrer ao examinar o companheiro acordado com coleira e sem fome.",
+      "trigger": "Ao examinar o companheiro acordado e sem fome, se sair a saudação no sorteio.",
       "pt_BR": "Como está você, gatinho~",
       "en": "How are you, little kitty~",
-      "arquivo": "scripts/yuna_strings.lua"
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
+    },
+    {
+      "id": "strawball_yuna",
+      "trigger": "Ao examinar a Bolinha de Palha como Yuna.",
+      "pt_BR": "Vamos brincar mais uma vez?",
+      "en": "Ready for another throw?",
+      "arquivo": "modmain.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_STRAWBALL"
     }
   ],
   "citacao_da_selecao": [
@@ -388,14 +507,14 @@
   "falas_desativadas": [
     {
       "id": "hood_on",
-      "trigger": "Só é usada se o capuz for levantado com o parâmetro de silêncio desligado. As chamadas normais do mod usam o modo silencioso.",
+      "trigger": "Ao levantar o capuz, se a animação for chamada sem silenciar a fala.",
       "pt_BR": "Capuz de gatinho colocado! :3",
       "en": "Kitty hood up! :3",
       "arquivo": "scripts/prefabs/yuna.lua"
     },
     {
       "id": "hood_off",
-      "trigger": "Só é usada se o capuz for abaixado com o parâmetro de silêncio desligado. As chamadas normais do mod usam o modo silencioso.",
+      "trigger": "Ao abaixar o capuz, se a animação for chamada sem silenciar a fala.",
       "pt_BR": "Orelhinhas livres ao vento~",
       "en": "I can feel the breeze on my ears~",
       "arquivo": "scripts/prefabs/yuna.lua"
@@ -409,7 +528,7 @@
       "en": "It doesn't need repairing.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.ACTIONFAIL.SAIL.REPAIR",
-      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+      "estado": "Chave ausente no DST instalado. Referência histórica."
     },
     {
       "id": "ANNOUNCE_NODANGERAFK",
@@ -418,7 +537,7 @@
       "en": "Now's not the time to flee this fight!",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.ANNOUNCE_NODANGERAFK",
-      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+      "estado": "Chave ausente no DST instalado. Referência histórica."
     },
     {
       "id": "DESCRIBE.ABIGAIL",
@@ -427,7 +546,7 @@
       "en": "Awww, she has a cute little bow.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.ABIGAIL.LEVEL1",
-      "estado": "Adaptação para o estado LEVEL1. Os demais estados usam o texto do jogo.",
+      "estado": "Ativa em LEVEL1.",
       "variantes_en": [
         "Awww, she has a cute little bow.",
         "Awww, she has a cute little bow."
@@ -440,7 +559,7 @@
       "en": "Ack! That's terrifying!",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.BAT.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
     },
     {
       "id": "DESCRIBE.DRAGONFLYCHEST",
@@ -449,7 +568,7 @@
       "en": "Next best thing to a lockbox!",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.DRAGONFLYCHEST.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
     },
     {
       "id": "DESCRIBE.MIGRATION_PORTAL.FULL",
@@ -458,7 +577,7 @@
       "en": "It seems to be popular over there.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MIGRATION_PORTAL.FULL",
-      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+      "estado": "Chave ausente no DST instalado. Referência histórica."
     },
     {
       "id": "DESCRIBE.MIGRATION_PORTAL.GENERIC",
@@ -467,7 +586,7 @@
       "en": "If I had any friends, this could take me to them.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MIGRATION_PORTAL.GENERIC",
-      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+      "estado": "Chave ausente no DST instalado. Referência histórica."
     },
     {
       "id": "DESCRIBE.MIGRATION_PORTAL.OPEN",
@@ -476,7 +595,7 @@
       "en": "If I step through, will I still be me?",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MIGRATION_PORTAL.OPEN",
-      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+      "estado": "Chave ausente no DST instalado. Referência histórica."
     },
     {
       "id": "DESCRIBE.MUSHTREE_TALL_WEBBED",
@@ -485,7 +604,7 @@
       "en": "The spiders thought this one was important.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MUSHTREE_TALL_WEBBED.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
     },
     {
       "id": "DESCRIBE.ROCKY",
@@ -494,7 +613,7 @@
       "en": "It has terrifying claws.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.ROCKY.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
     },
     {
       "id": "DESCRIBE.ROTTENEGG",
@@ -503,7 +622,7 @@
       "en": "Ew! It stinks!",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.ROTTENEGG.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
     },
     {
       "id": "DESCRIBE.SPOILED_FOOD",
@@ -512,7 +631,7 @@
       "en": "It's a furry ball of rotten food.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.SPOILED_FOOD.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
     },
     {
       "id": "DESCRIBE.WAXWELLJOURNAL",
@@ -521,7 +640,90 @@
       "en": "Spooky.",
       "arquivo": "scripts/speech_yuna.lua",
       "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.WAXWELLJOURNAL.GENERIC",
-      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+      "estado": "Ativa em GENERIC."
+    }
+  ],
+  "mensagens_de_exame": [
+    {
+      "id": "bond_status",
+      "trigger": "Ao examinar um Catcoon com registro de confiança, sem acesso ao painel da coleira. Os números indicam confiança e ganho de hoje.",
+      "pt_BR": "Confiança %d/100. Hoje +%d/10.",
+      "en": "Trust %d/100. Today +%d/10.",
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
+    },
+    {
+      "id": "spirit_lives",
+      "trigger": "Ao examinar o próprio tronco. O jogo insere o número de vidas e pode acrescentar uma das três frases abaixo.",
+      "pt_BR": "Vidas espirituais restantes: %d.",
+      "en": "Spiritual lives remaining: %d.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "spirit_on_its_way",
+      "trigger": "Enquanto a alma ainda está a caminho do novo lar.",
+      "pt_BR": "O espírito dele ainda está a caminho.",
+      "en": "Its spirit is still finding its way here.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "spirit_resting",
+      "trigger": "Enquanto o Catcoon aguarda o retorno no tronco.",
+      "pt_BR": "O espírito dele descansa aqui por um dia.",
+      "en": "Its spirit is resting here for a day.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    },
+    {
+      "id": "spirit_exhausted",
+      "trigger": "Quando a alma no tronco ainda precisa de uma oferenda.",
+      "pt_BR": "O espírito dele precisa de um ritual para voltar.",
+      "en": "Its spirit needs a ritual to return.",
+      "arquivo": "scripts/yuna_catcoon_home.lua"
+    }
+  ],
+  "exames_genericos_do_mod": [
+    {
+      "id": "fragment_inspect",
+      "trigger": "Ao examinar o item Fragmento de Alma.",
+      "pt_BR": "Uma vida deixada por um Catcoon selvagem.",
+      "en": "A life left behind by a wild Catcoon.",
+      "arquivo": "modmain.lua"
+    },
+    {
+      "id": "move_inspect",
+      "trigger": "Ao examinar o item Kit de Mudança.",
+      "pt_BR": "Um tronco vazio, pronto para receber seu morador.",
+      "en": "An empty stump, ready for its resident.",
+      "arquivo": "modmain.lua"
+    },
+    {
+      "id": "move_abandoned",
+      "trigger": "Ao examinar o item Tronco Abandonado.",
+      "pt_BR": "Com um martelo, dá pra recuperar madeira.",
+      "en": "I could salvage some wood with a hammer.",
+      "arquivo": "modmain.lua"
+    },
+    {
+      "id": "bell_inspect",
+      "trigger": "Ao examinar o item Guizo Espiritual.",
+      "pt_BR": "Um pequeno guizo de bronze.",
+      "en": "A little bronze bell.",
+      "arquivo": "modmain.lua"
+    },
+    {
+      "id": "strawball_inspect",
+      "trigger": "Ao examinar o item Bolinha de Palha.",
+      "pt_BR": "Uma bolinha de capim trançado.",
+      "en": "A little ball of woven grass.",
+      "arquivo": "modmain.lua"
+    }
+  ],
+  "perfil": [
+    {
+      "id": "about",
+      "trigger": "Apresentação em primeira pessoa no perfil da personagem.",
+      "pt_BR": "Posso sair do meu corpo para possuir animais ou correr de quatro e enxergar no escuro. No modo selvagem, fico mais rápida e forte, mas os golpes doem mais e me canso depressa. Recupero as forças meditando e esquivo com o Blink. Meu capuz me protege da chuva. Começo com o Guizo Espiritual carregado e posso usá-lo para reviver nos meus próprios ossos. Ganho a confiança do Catcoon brincando de buscar e cuidando dele. Quando viramos companheiros, posso dar uma coleira a ele e ajudar seu espírito a encontrar o caminho de casa.",
+      "en": "I can slip out of my body to possess animals or run on all fours to see in the dark. Going feral makes me faster and stronger, but hits hurt more and I tire quickly. I recover by meditating and dodge with Blink. My hood keeps the rain off. I start with a charged Spirit Bell and can use it to revive at my own remains. I earn a Catcoon's trust by playing fetch and looking after it. Once we bond, I can give it a collar and help its spirit find its way home.",
+      "arquivo": "modmain.lua"
     }
   ]
 }

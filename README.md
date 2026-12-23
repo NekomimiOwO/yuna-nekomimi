@@ -8,9 +8,9 @@ Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com a
 
 O idioma padrão dentro do mundo é inglês. Na lista em português, procure **Yuna - Gata Espiritual**. Em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
 
-## Instalação da versão 1.9.69
+## Instalação da versão 1.9.70
 
-1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.69.zip).
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.70.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
 4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. Aplique e reabra o mundo para usar as novas configurações. Reabra a engrenagem para ver os textos da Yuna no idioma salvo. Os botões do DST seguem o idioma do jogo. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
@@ -66,6 +66,7 @@ A barra de possessão mostra os comandos da criatura, os atalhos e a recarga do 
 
 ## Arquivos do projeto
 
+- [Revisar falas da Yuna em português e inglês](FALAS_YUNA.md) · [Catálogo em JSON](FALAS_YUNA.json)
 - [Código e recursos do mod](yuna_nekomimi/) · [Histórico e controles](CHANGELOG_YUNA.md)
 - [Yuna no Spriter](yuna_nekomimi/exported/yuna/yuna.scml) · [Fantasma no Spriter](yuna_nekomimi/exported/ghost_yuna_build/ghost_yuna_build.scml)
 - [Folha de peças](tools/yuna_pecas.png) · [PNG transparente](tools/yuna_pecas_transparente.png) · [Mapa de recortes](tools/yuna_pecas.json)

@@ -17,6 +17,8 @@ Assets = {
     Asset("ATLAS", "images/yuna_bell_slot.xml"),
     Asset("IMAGE", "images/yuna_actions.tex"),
     Asset("ATLAS", "images/yuna_actions.xml"),
+    Asset("IMAGE", "images/yuna_stamina_icon.tex"),
+    Asset("ATLAS", "images/yuna_stamina_icon.xml"),
     Asset("IMAGE", "images/saveslot_portraits/yuna.tex"),
     Asset("ATLAS", "images/saveslot_portraits/yuna.xml"),
 

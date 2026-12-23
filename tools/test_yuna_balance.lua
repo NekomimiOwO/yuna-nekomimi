@@ -686,7 +686,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.69" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.70" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -1510,6 +1510,40 @@ hud:OnUpdate(.03)
 assert(hud.exhaustion.str=="")
 assert(not hud.frozen_health.visible and not hud.frozen_sanity.visible and not hud.frozen_hunger.visible)
 print("OK: local HUD refresh and three exhaustion overlays without a net dirty event")
+
+do
+    local strings = require("yuna_strings")
+    assert(strings.fetch_trust == (pt and "Você trouxe de volta! Quer mais uma?" or "You brought it back! Another throw?"))
+    assert(strings.bond_sorry == (pt and "Ai, miau Deus! Desculpa, pequenino." or "Oh, whiskers! I'm sorry, little one."))
+    assert(strings.spirit_rehoused == (pt and "Seu espírito agora tem um lar. Vou esperar por você."
+        or "Your spirit has a home again. I'll wait for you."))
+
+    local old_image = package.loaded["widgets/image"]
+    package.loaded["widgets/image"] = function(atlas, image)
+        local icon = widget()
+        icon.atlas, icon.image = atlas, image
+        return icon
+    end
+    local stamina_badge = require("widgets/yuna_stamina_badge")
+    local stamina = setmetatable(widget(), { __index = stamina_badge })
+    stamina.StartUpdating = noop
+    local owner = create()
+    owner._yuna_stamina:set(910)
+    owner._yuna_stamina_rate:set(4)
+    stamina:ctor(owner)
+
+    assert(stamina.stamina_icon.atlas == "images/yuna_stamina_icon.xml")
+    assert(stamina.stamina_icon.image == "yuna_stamina_icon.tex")
+    assert(stamina.num.str == "91" and stamina.arrowdir == "arrow_loop_decrease_most")
+    owner._yuna_stamina_rate:set(1)
+    stamina:RefreshStamina()
+    assert(stamina.arrowdir == "arrow_loop_increase")
+
+    package.loaded["widgets/image"] = old_image
+    package.loaded["widgets/yuna_stamina_badge"] = nil
+end
+print("OK: stamina lightning icon, rate arrows and reviewed Catcoon dialogue")
+
 
 -- Validate the recipe and the inventory requirements through the normal controls.
 local recipe=assert(bell_recipe)

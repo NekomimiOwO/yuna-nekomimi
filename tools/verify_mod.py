@@ -237,6 +237,8 @@ def verify_mod():
         "images/yuna_actions.xml",
         "scripts/widgets/yuna_mana_badge.lua",
         "scripts/widgets/yuna_stamina_badge.lua",
+        "images/yuna_stamina_icon.tex",
+        "images/yuna_stamina_icon.xml",
         "scripts/widgets/yuna_animal_health_badge.lua",
         "scripts/prefabs/yuna_spirit.lua",
         "scripts/prefabs/yuna_meditate_fx.lua",
