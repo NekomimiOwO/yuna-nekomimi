@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree.ElementTree import Element, SubElement, ElementTree
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from dst_compiler import compile_png_to_tex_xml, compile_scml_build_dir, make_element
 from yuna_ink import Ink, paper
 
@@ -107,20 +107,35 @@ def draw_spirit():
     return paper(ink.finish())
 
 
-def make_preview(sprites, out):
-    panel = Image.new("RGBA", (620, 320), "#24283e")
+def caption_font(size, bold=False):
+    for face in (("georgiab.ttf", "DejaVuSerif-Bold.ttf") if bold else
+                 ("georgia.ttf", "DejaVuSerif.ttf")):
+        try:
+            return ImageFont.truetype(face, size)
+        except OSError:
+            pass
+    return ImageFont.load_default(size=size)
+
+
+def make_preview(fragment, spirit, out):
+    panel = Image.new("RGBA", (720, 370), "#191824")
     draw = ImageDraw.Draw(panel)
-    for x in (18, 319):
-        for row in range(12):
-            for col in range(12):
-                colour = "#33384f" if (row + col) % 2 else "#373f56"
-                tx, ty = x + col * 23, 12 + row * 23
-                draw.rectangle((tx, ty, tx + 22, ty + 22), fill=colour)
-    for x, (sprite, caption) in zip((18, 319), sprites):
+    title, subtitle = caption_font(26, True), caption_font(19)
+    cards = (
+        (186, fragment, "Soul Fragment", "Fragmento de Alma", "#3e3048"),
+        (534, spirit, "Catcoon Spirit", "Espírito do Catcoon", "#28383f"),
+    )
+    for cx, sprite, en, pt, tone in cards:
+        draw.rounded_rectangle((cx-166, 12, cx+166, 357), radius=14, fill=tone,
+                               outline="#a78a62", width=2)
         zoom = 3 if sprite.width == 64 else 2
         preview = sprite.resize((sprite.width * zoom, sprite.height * zoom), Image.Resampling.LANCZOS)
-        panel.alpha_composite(preview, (x + (276 - preview.width) // 2, 12 + (276 - preview.height) // 2))
-        draw.text((x + 3, 299), caption, fill="#dbe7ee")
+        panel.alpha_composite(preview, (cx - preview.width // 2, 135 - preview.height // 2))
+        for sign in (-1, 1):
+            draw.line((cx + sign*14, 251, cx + sign*101, 251), fill="#ac9068")
+        draw.polygon([(cx, 244), (cx+5, 251), (cx, 258), (cx-5, 251)], fill="#eccb8d")
+        draw.text((cx, 286), en, anchor="mm", font=title, fill="#ffe8b5")
+        draw.text((cx, 324), pt, anchor="mm", font=subtitle, fill="#f2e9dc")
     panel.save(out)
 
 
@@ -132,7 +147,7 @@ def main():
     fragment, spirit = draw_fragment(), draw_spirit()
     fragment.save(art / "fragmento_da_alma.png")
     spirit.save(art / "espirito_do_catcoon.png")
-    make_preview(((fragment, "Fragmento de Alma"), (spirit, "Espírito do Catcoon")), art / "sprites.png")
+    make_preview(fragment, spirit, art / "sprites.png")
     with TemporaryDirectory(prefix="yuna-catcoon-soul-") as scratch:
         folder = Path(scratch)
         fragment.save(folder / f"{FRAGMENT}.png")
