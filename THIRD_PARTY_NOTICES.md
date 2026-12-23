@@ -1,6 +1,6 @@
 # Third-party notices
 
-The [MIT License](LICENSE) covers the original code, documentation, artwork, and other material that the Yuna Mod Team has the right to license. Third-party material keeps its own terms, including when it is used in a modified file or in a compiled asset inside a release ZIP.
+The [MIT License](LICENSE) covers the original code, documentation, artwork, and other material that MarceloOwO has the right to license. Third-party material keeps its own terms, including when it is used in a modified file or in a compiled asset inside a release ZIP.
 
 ## Extended Sample Character DST
 

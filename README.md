@@ -91,7 +91,7 @@ Veja o [guia de desenvolvimento](GUIA_MODDING_DST_YUNA.md).
 
 ## Licença
 
-A equipe da Yuna disponibiliza seu material original sob a [licença MIT](LICENSE). Partes derivadas do modelo base do Spriter e recursos da Klei seguem os termos de seus titulares, inclusive quando aparecem em arquivos compilados no ZIP. [Avisos e licenças de terceiros](THIRD_PARTY_NOTICES.md)
+MarceloOwO disponibiliza o material original da Yuna sob a [licença MIT](LICENSE). Partes derivadas do modelo base do Spriter e recursos da Klei seguem os termos de seus titulares, inclusive quando aparecem em arquivos compilados no ZIP. [Avisos e licenças de terceiros](THIRD_PARTY_NOTICES.md)
 
 ## Créditos
 
