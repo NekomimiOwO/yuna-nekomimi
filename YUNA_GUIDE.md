@@ -310,3 +310,5 @@ Yuna is a free, unofficial fan-made character based on the creator's original sk
 - Don't Starve Together and Don't Starve Mod Tools are by Klei Entertainment.
 
 [Full character guide, controls, and mechanics](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)
+
+[MIT License for original material](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

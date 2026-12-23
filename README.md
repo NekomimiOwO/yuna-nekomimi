@@ -91,7 +91,7 @@ Veja o [guia de desenvolvimento](GUIA_MODDING_DST_YUNA.md).
 
 ## Licença
 
-O código, a documentação e os recursos originais da Yuna estão sob a [licença MIT](LICENSE). Os materiais de terceiros continuam sujeitos aos termos de seus titulares. Para recursos da Klei incluídos no modelo base, consulte os [termos do Extended Sample Character DST](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether/blob/master/LICENSE).
+A equipe da Yuna disponibiliza seu material original sob a [licença MIT](LICENSE). Partes derivadas do modelo base do Spriter e recursos da Klei seguem os termos de seus titulares, inclusive quando aparecem em arquivos compilados no ZIP. [Avisos e licenças de terceiros](THIRD_PARTY_NOTICES.md)
 
 ## Créditos
 
