@@ -71,6 +71,13 @@ A barra de possessão mostra os comandos da criatura, os atalhos e a recarga do 
 - [Folha de peças](tools/yuna_pecas.png) · [PNG transparente](tools/yuna_pecas_transparente.png) · [Mapa de recortes](tools/yuna_pecas.json)
 - [Corrida, repouso e saída da postura selvagem](tools/yuna_feral.gif) · [Golpe de garra](tools/yuna_claws.gif) · [Animação do capuz](tools/yuna_hood.gif)
 
+## Esboços iniciais
+
+Dois desenhos feitos no papel durante a criação da Yuna.
+
+- [Yuna de corpo inteiro](docs/esbocos/yuna-corpo-inteiro.png) mostra a primeira ideia para o moletom, as orelhas e a cauda.
+- [Estudos do rosto e do capuz](docs/esbocos/yuna-rosto-e-capuz.png) reúne variações da franja e do capuz, além de um esboço da Yuna sentada.
+
 ## Créditos
 
 Yuna é uma personagem de fã baseada nos esboços originais do projeto, com apoio de IA no desenvolvimento. O projeto usa o [Extended Sample Character DST de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether) como base de trabalho no Spriter. O mod [MangEM (芒伊木)](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043) inspirou a postura selvagem e a projeção. O DST e suas ferramentas são da Klei Entertainment. [Créditos para a Workshop](CREDITOS_WORKSHOP.txt)
