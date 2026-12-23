@@ -6,14 +6,14 @@ Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com a
 
 **[English character guide](YUNA_GUIDE.md)** · [Ficha em português](FICHA_YUNA.md)
 
-O idioma padrão dentro do mundo é inglês. No menu do DST em português, procure **Yuna - Gata Espiritual**. No menu em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
+O idioma padrão dentro do mundo é inglês. Na lista em português, procure **Yuna - Gata Espiritual**. Em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
 
-## Instalação da versão 1.9.67
+## Instalação da versão 1.9.69
 
-1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.67.zip).
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.69.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
-4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. Aplique e reabra o mundo para usar as novas configurações. O menu de configuração segue o idioma do DST. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
+4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. Aplique e reabra o mundo para usar as novas configurações. Reabra a engrenagem para ver os textos da Yuna no idioma salvo. Os botões do DST seguem o idioma do jogo. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
 
 O ZIP da versão contém os 90 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
 
@@ -23,7 +23,7 @@ Yuna come carne e peixe. Mel e derivados de mel são a única exceção fora da 
 
 O Catcoon pode chegar ao nível 20, com 455 de vida e 44 de dano base. A [tabela de níveis e XP](FICHA_YUNA.md#nível-do-catcoon) mostra os requisitos de cada nível.
 
-De quatro, Yuna ganha velocidade, dano e visão noturna. A postura consome estamina mesmo parada e faz Yuna receber 15% a mais de dano de golpes. Nas cavernas, a visão usa o horário do relógio da caverna.
+De quatro, Yuna ganha velocidade, dano e visão noturna. A fome cai ao dobro da velocidade normal quando corre e 15% mais rápido quando está parada, por padrão. A postura consome estamina mesmo parada e faz Yuna receber 15% a mais de dano de golpes. Nas cavernas, a visão usa o horário do relógio da caverna.
 
 Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva. [Ver o capuz](FICHA_YUNA.md#capuz-e-alimentação) · [Hood guide in English](YUNA_GUIDE.md#hood-and-food)
 

@@ -1,6 +1,8 @@
--- DST reads this file before loading world settings. Its menu uses the
--- game's locale. YUNA_LANGUAGE below controls the text inside the world.
+-- Before a world is selected, use the DST locale. Keep the translations
+-- as plain data for the host menu, which loads after the saved settings.
+yuna_menu_text = {}
 local function T(en, pt)
+    yuna_menu_text[en] = pt
     if locale == "pt" or locale == "pt_BR" or locale == "pt-br" then return pt end
     return en
 end
@@ -10,7 +12,7 @@ description = T([[
 Yuna - The Nekomimi
 
 - 150 Health, Hunger and Sanity. 100 Mana and Stamina.
-- Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage and drain stamina even when still.
+- Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage. Hunger drains twice as fast while running and 15% faster at rest by default. Even standing still costs stamina.
 - X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
 - V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
 - Middle mouse blinks up to 5.5 units for 10 mana.
@@ -26,7 +28,7 @@ https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 Yuna - Gata Espiritual
 
 - 150 de vida, fome e sanidade. 100 de mana e estamina.
-- Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate e gaste estamina mesmo parada.
+- Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate. Por padrão, a fome cai em dobro correndo e 15% mais rápido parada. Mesmo parada, Yuna gasta estamina.
 - X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
 - V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
 - O botão do meio usa Blink de até 5,5 unidades por 10 de mana.
@@ -40,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.67"
+version = "1.9.69"
 
 forumthread = ""
 
@@ -112,7 +114,7 @@ configuration_options = {
     {
         name = "YUNA_LANGUAGE",
         label = T("Language", "Idioma"),
-        hover = T("Sets Yuna's language in this world.", "Define o idioma da Yuna neste mundo."),
+        hover = T("Apply and reopen this panel for labels. Restart the world for gameplay.", "Aplique e reabra o painel para ver os textos. Reabra o mundo para jogar."),
         options = {
             Choice("English", "en", true),
             Choice("Português (Brasil)", "pt_BR"),
@@ -207,8 +209,8 @@ configuration_options = {
     },
     {
         name = "QUAD_HUNGER_MULT",
-        label = T("Feral hunger drain", "Fome no modo selvagem"),
-        hover = T("How fast hunger drains in feral stance.", "Velocidade do gasto de fome no modo selvagem."),
+        label = T("Feral hunger at rest", "Fome parada de quatro"),
+        hover = T("Hunger drain on all fours while still. Running always costs 2x.", "Fome de quatro sem se mover. Correndo, o gasto sempre dobra."),
         options = {
             Choice("Normal", 1.0),
             Choice("+15%", 1.15, true),

@@ -1,17 +1,17 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.67** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.69** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
-**Idioma do mod.** O padrão é inglês. Na lista de mods, procure **Yuna - Gata Espiritual** se o DST estiver em português ou **Yuna - The Nekomimi** se estiver em inglês. Antes de abrir o mundo, o anfitrião pode escolher **Configurar → Language (Idioma) → Português (Brasil)**. Salve e carregue o mundo para aplicar o idioma a todos. Na seleção de personagens em português, o nome é **Yuna** e o título começa por ele, **Yuna - Gata Espiritual**.
+**Idioma do mod.** O padrão é inglês. Na lista de mods, procure **Yuna - Gata Espiritual** em português ou **Yuna - The Nekomimi** em inglês. Antes de abrir o mundo, o anfitrião pode escolher **Configurar → Language (Idioma) → Português (Brasil)**. Clique em **Aplicar** e reabra a engrenagem para ver os rótulos e as dicas da Yuna. Os botões e o sufixo do título seguem o idioma do DST. Reabra o mundo para aplicar o idioma a todos. Na seleção de personagens em português, o nome é **Yuna** e o título começa por ele, **Yuna - Gata Espiritual**.
 
 ![Yuna com e sem capuz](tools/yuna_corpo.png)
 
 Yuna alterna entre a forma humana e a postura selvagem de quatro patas. Ela pode projetar o espírito, possuir criaturas e voltar pelos próprios ossos com o Guizo Espiritual. Com brincadeiras e cuidados, pode domesticar um Catcoon e ajudar o espírito dele a voltar pelo tronco.
 
 
-As opções do mod permitem mudar as teclas, o capuz inicial, a visão noturna, a velocidade e o gasto de fome no modo selvagem, o dano das garras e os limites de vida, fome e sanidade. Use **Aplicar** e reabra o mundo. As mudanças entram em vigor na próxima inicialização do mundo.
+As opções do mod permitem mudar as teclas, o capuz inicial, a visão noturna, a velocidade e o gasto de fome parada de quatro, o dano das garras e os limites de vida, fome e sanidade. Use **Aplicar** e reabra o mundo. As mudanças entram em vigor na próxima inicialização do mundo.
 
 ## Atributos e início
 
@@ -205,7 +205,7 @@ O ritual ou o fragmento faz a aparição sumir do ninho assim que inicia o retor
 
 A Yuna corre em quatro apoios. Quando você solta a direção, ela continua de quatro, respirando e mexendo a cauda. Aperte **Z** de novo para levantar em 0,4 segundo.
 
-- **Modo selvagem (`Z`).** Com pelo menos 15 de estamina, Yuna fica de quatro imediatamente, parada ou correndo. Dá **+40% de velocidade** e **+50% de dano causado** por padrão. A fome cai **15% mais rápido**. Com a mão ocupada, a Yuna guarda o item se houver espaço. A postura termina ao zerar a estamina, montar, morrer, equipar um item na mão ou carregar um objeto pesado.
+- **Modo selvagem (`Z`).** Com pelo menos 15 de estamina, Yuna fica de quatro imediatamente, parada ou correndo. Dá **+40% de velocidade** e **+50% de dano causado** por padrão. Correndo de quatro, a fome cai a **2× a taxa normal**. Sem se mover, inclusive ao atacar parada, o gasto padrão é **1,15×** e pode ser ajustado. Os dois custos não se acumulam. Em pé, o gasto é normal. Com a mão ocupada, a Yuna guarda o item se houver espaço. A postura termina ao zerar a estamina, montar, morrer, equipar um item na mão ou carregar um objeto pesado.
 - **Vulnerabilidade selvagem.** Golpes causam **15% a mais de dano normal de combate depois da armadura** durante toda a postura, inclusive parada. Se a armadura deixar passar 20 de dano, Yuna recebe 23. A fome e outros efeitos ambientais seguem seus próprios cálculos.
 - **Garras.** Alcance de 2 unidades em pé e 3 de quatro. Desarmada, Yuna dá 27,2 de dano fora da postura e 40,8 de quatro. O intervalo configurado de ataque desarmado é de 0,35 s em pé e 0,28 s de quatro. Golpes corpo a corpo têm 15% de chance de errar nas duas posturas, com o aviso **Errou!** e sem dano nem efeitos de acerto. O clique esquerdo oferece ataque com as garras em alvos válidos quando nenhuma interação normal tem prioridade.
 - **Ataque a estruturas.** Com as mãos vazias, clique com o botão esquerdo em colmeias, vespeiros e outros ninhos que recebem dano de armas. Estruturas recebem o golpe básico sem ativar o combo ou o sangramento. As garras não substituem o machado, a picareta nem o martelo.

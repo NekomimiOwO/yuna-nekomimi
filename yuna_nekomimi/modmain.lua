@@ -536,25 +536,37 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
             end
         end
 
-        self.owner:DoTaskInTime(0.5, function()
-            if self.inst:IsValid() and self.yuna_mana ~= nil
-                and self.stomach ~= nil and self.brain ~= nil and self.heart ~= nil then
-                local x1, y1 = self.stomach:GetPosition():Get()
-                local x2, y2 = self.brain:GetPosition():Get()
-                local x3, y3 = self.heart:GetPosition():Get()
-                if y2 == y1 or y2 == y3 then
-                    self.yuna_mana:SetPosition(self.stomach:GetPosition() + GLOBAL.Vector3(x1 - x2, 0, 0))
-                else
-                    self.yuna_mana:SetPosition(self.stomach:GetPosition() + GLOBAL.Vector3(x1 - x3, 0, 0))
-                end
-                if self.yuna_stamina ~= nil then
-                    -- Combined Status puts badge numbers below their circles,
-                    -- and its staggered layout can have just 25 units between rows.
-                    local row_spacing = math.max(math.abs(y1 - y2), math.abs(y1 - y3))
-                    local badge_spacing = math.max(96, row_spacing)
-                    self.yuna_stamina:SetPosition(self.yuna_mana:GetPosition() + GLOBAL.Vector3(0, -badge_spacing, 0))
+        local function LayoutMeters(on_boat)
+            if not self.inst:IsValid() or not (self.yuna_mana and self.yuna_stamina
+                and self.stomach and self.brain and self.heart) then return end
+            local x1, y1 = self.stomach:GetPosition():Get()
+            local x2, y2 = self.brain:GetPosition():Get()
+            local x3, y3 = self.heart:GetPosition():Get()
+            local dx = x1 - ((y2 == y1 or y2 == y3) and x2 or x3)
+            local x = x1 + dx
+            self.yuna_mana:SetPosition(x, y1, 0)
+
+            -- Read the final badge geometry. DST centres the number at 0,
+            -- Combined Status puts it at -40.5 when its number plates are on.
+            local num = self.yuna_mana.num
+            local num_y = num and num:GetPosition().y or 0
+            local spacing = num_y < -20 and 96 or 74
+            local y = y1 - math.max(spacing, math.abs(y1 - y2), math.abs(y1 - y3))
+            if on_boat and self.boatmeter then
+                local bx, by = self.boatmeter:GetPosition():Get()
+                if math.abs(x - bx) < 74 and math.abs(y - by) < 74 then
+                    x = bx + (dx < 0 and -74 or 74)
                 end
             end
+            self.yuna_stamina:SetPosition(x, y, 0)
+        end
+
+        self.inst:ListenForEvent("got_on_platform", function(_, platform)
+            LayoutMeters(platform and platform.components.healthsyncer ~= nil)
+        end, self.owner)
+        self.inst:ListenForEvent("got_off_platform", function() LayoutMeters(false) end, self.owner)
+        self.owner:DoTaskInTime(0.5, function()
+            LayoutMeters(self.boatmeter and self.boatmeter.boat ~= nil)
             if self.inst:IsValid() then
                 UpdatePossessionHUD(self)
             end

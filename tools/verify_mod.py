@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MOD_DIR = ROOT / "yuna_nekomimi"
 
 
-def verify_yuna_build(bdata: bytes):
-    """Check symbols drawn by the native player run and its recovery."""
+def build_symbols(bdata: bytes):
+    """Read the visible frame ranges from a compiled BILD, including held items."""
     magic, ver, num_syms, _, nlen = struct.unpack("<4sIIII", bdata[:20])
     assert magic == b"BILD" and ver == 6
     pos = 20 + nlen
@@ -33,6 +33,12 @@ def verify_yuna_build(bdata: bytes):
                 visible.update((shash, i) for i in range(frame, frame + duration))
             pos += 32
 
+    return symbol_counts, visible
+
+
+def verify_yuna_build(bdata: bytes):
+    """Check symbols drawn by the native player run and its recovery."""
+    symbol_counts, visible = build_symbols(bdata)
     required_syms = [
         "headbase", "hair", "torso", "torso_pelvis", "skirt", "tail",
         "arm_upper", "arm_lower", "hand", "leg", "foot",
@@ -180,6 +186,7 @@ def verify_mod():
     required_files = [
         "modinfo.lua",
         "modmain.lua",
+        "modservercreationmain.lua",
         "modworldgenmain.lua",
         "anim/yuna_burrow_floor.zip",
         "anim/yuna_catcoon_floor.zip",
@@ -338,6 +345,21 @@ def verify_mod():
                     assert len(shapes) == (9 if p.stem == NAME + "_c" else 6)
                     if p.stem == NAME:
                         assert 0 not in shapes
+                elif rel == "anim/yuna_strawball.zip":
+                    from build_quad_anims import read_run_poses
+                    _, visible = build_symbols(bdata)
+                    assert all((klei_hash("swap_object"), i) in visible for i in range(3))
+                    clips = read_run_poses(p, p.stem)
+                    for clip, count in (("idle", 1), ("spin", 12)):
+                        frames = clips[clip, 255]
+                        assert len(frames) == count
+                        for frame in frames:
+                            part, = frame["elements"]
+                            assert part["symbol"] == "ball" and (klei_hash("ball"), part["frame"]) in visible
+                            a, b, c, d, x, y = part["matrix"]
+                            assert x == 0 and y == -33
+                            assert all(math.isclose(s, 1.5, abs_tol=1e-6)
+                                       for s in (math.hypot(a, b), math.hypot(c, d)))
                 elif rel == "anim/yuna_catcoon_collar.zip":
                     from build_quad_anims import read_run_poses
                     clips = read_run_poses(p, p.stem)

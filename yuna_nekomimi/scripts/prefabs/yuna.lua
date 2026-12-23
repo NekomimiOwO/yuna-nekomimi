@@ -295,6 +295,19 @@ local function OnStanceChanged(inst)
     UpdateYunaNightVision(inst)
 end
 
+-- Reuse the stamina movement check and a single hunger modifier. Running
+-- replaces the stationary cost instead of multiplying it a second time.
+local function UpdateFeralHunger(inst)
+    local moving = inst.sg ~= nil and (inst.sg:HasStateTag("moving")
+        or (inst.sg.currentstate ~= nil and inst.sg.currentstate.name == "yuna_feral_run"))
+    local rate = moving and 2 or TUNING.YUNA_QUAD_HUNGER_MULT
+    if inst._yuna_feral_hunger ~= rate then
+        inst.components.hunger.burnratemodifiers:SetModifier(inst, rate, "yuna_quad_hunger")
+        inst._yuna_feral_hunger = rate
+    end
+    return moving
+end
+
 local function SetYunaQuadruped(inst, enable, animate)
     local inventory = inst.components.inventory
     local body = inventory:GetEquippedItem(EQUIPSLOTS.BODY)
@@ -325,11 +338,12 @@ local function SetYunaQuadruped(inst, enable, animate)
         end
         inst:AddTag("yuna_quadruped")
         inst.components.locomotor:SetExternalSpeedMultiplier(inst, "yuna_quad_speed", TUNING.YUNA_QUAD_SPEED_MULT)
-        inst.components.hunger.burnratemodifiers:SetModifier(inst, TUNING.YUNA_QUAD_HUNGER_MULT, "yuna_quad_hunger")
+        UpdateFeralHunger(inst)
     else
         inst:RemoveTag("yuna_quadruped")
         inst.components.locomotor:RemoveExternalSpeedMultiplier(inst, "yuna_quad_speed")
         inst.components.hunger.burnratemodifiers:RemoveModifier(inst, "yuna_quad_hunger")
+        inst._yuna_feral_hunger = nil
         ApplyHoodVisuals(inst)
     end
     inst._yuna_claw_combo = 0
@@ -495,8 +509,7 @@ local function UpdateYunaStamina(inst)
     end
 
     if inst:HasTag("yuna_quadruped") then
-        local moving = inst.sg ~= nil and (inst.sg:HasStateTag("moving")
-            or (inst.sg.currentstate ~= nil and inst.sg.currentstate.name == "yuna_feral_run"))
+        local moving = UpdateFeralHunger(inst)
         local attacking = inst.sg ~= nil and inst.sg:HasStateTag("attack")
         local drain = moving and 5.5 or attacking and 3.5 or 2.0
         inst:DoYunaStaminaDelta(-drain * 0.2)

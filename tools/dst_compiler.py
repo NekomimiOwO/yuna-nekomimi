@@ -543,7 +543,7 @@ def read_scml_frames(scml_path, exported_dir):
                 "y": by,
                 "pivot_x": pivot_x,
                 "pivot_y": pivot_y,
-                "duration": 1,
+                "duration": int(attr.get("klei_duration", 1)),
             }
             symbols_dict[sym_name].append(fdict)
             all_frames.append(fdict)

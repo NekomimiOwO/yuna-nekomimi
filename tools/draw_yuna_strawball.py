@@ -10,6 +10,8 @@ from yuna_ink import Ink, paper
 
 NAME = "yuna_strawball"
 OUTLINE = "#241a12"
+WORLD_SCALE = 1.5
+HAND_SIZE = round(42 * WORLD_SCALE)
 
 
 def draw_ball():
@@ -45,8 +47,8 @@ def main():
         sprite.save(icon)
         compile_png_to_tex_xml(str(icon), str(inventory / f"{NAME}.tex"))
         sprite.save(folder / "ball.png")
-        hand = Image.new("RGBA", (48, 48))
-        hand.paste(sprite.resize((42, 42), Image.Resampling.LANCZOS), (3, 3))
+        # The grip sits just behind and below the ball's centre.
+        hand = sprite.resize((HAND_SIZE, HAND_SIZE), Image.Resampling.LANCZOS)
         hand.save(folder / "swap_object.png")
         scml = folder / f"{NAME}.scml"
         scml.write_text(
@@ -54,7 +56,9 @@ def main():
             '<folder id="0" name="ball"><file id="0" name="ball.png" '
             'width="64" height="64" pivot_x="0.5" pivot_y="0.5"/></folder>'
             '<folder id="1" name="swap_object"><file id="0" name="swap_object.png" '
-            'width="48" height="48" pivot_x="0.5" pivot_y="0.5"/></folder>'
+            # Native throwables use one sprite for indices 0..2. Idle and run request 1.
+            f'width="{HAND_SIZE}" height="{HAND_SIZE}" klei_duration="3" '
+            f'pivot_x="{0.5 - 12/HAND_SIZE}" pivot_y="{0.5 - 14/HAND_SIZE}"/></folder>'
             '</spriter_data>',
             encoding="utf-8",
         )
@@ -62,8 +66,9 @@ def main():
             {
                 "name": name, "bank": NAME, "facing": 255, "fps": 30,
                 "frames": [
-                    {"bbox": (0, -22, 84, 84), "events": [],
-                     "elements": [make_element("ball", 0, 0, -22, angle_deg=angle)]}
+                    {"bbox": (0, -22 * WORLD_SCALE, 84 * WORLD_SCALE, 84 * WORLD_SCALE), "events": [],
+                     "elements": [make_element("ball", 0, 0, -22 * WORLD_SCALE, angle_deg=angle,
+                                              sx=WORLD_SCALE, sy=WORLD_SCALE)]}
                     for angle in angles
                 ],
             }

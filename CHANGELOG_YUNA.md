@@ -4,11 +4,25 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.67](versoes/yuna_nekomimi-1.9.67.zip)
+> **Pacote atual** — [Yuna 1.9.69](versoes/yuna_nekomimi-1.9.69.zip)
 >
-> **Validação** — 90 arquivos de execução, 41 scripts Lua e 204 textos em cada idioma.
+> **Validação** — 91 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.69 — Fome na corrida, idioma e medidores
+
+- Correr de quatro consome fome a 2× a taxa normal. Parada de quatro, Yuna usa o valor configurado, por padrão 1,15×. A taxa volta ao normal ao sair da postura. O custo de estamina permanece igual.
+- No menu do anfitrião, os textos da Yuna acompanham o idioma salvo ao reabrir a configuração. Os botões do jogo e o sufixo do título mantêm o idioma do DST.
+- Sem números embaixo dos medidores, mana e estamina ficam a 74 unidades de distância no HUD padrão. Com a placa numérica do Combined Status, o espaço mínimo continua em 96. A estamina abre espaço para o medidor de barco ao embarcar.
+- Testes locais cobrem os dois idiomas, as transições de gasto de fome e os layouts com e sem números. A conferência visual no cliente permanece pendente.
+
+## 1.9.68 — Bolinha de Palha e espírito do Catcoon
+
+- Corrige a Bolinha de Palha invisível na mão. A peça equipada agora cobre os quadros 0 a 2 de `swap_object`, incluindo o quadro 1 usado nas animações de repouso, corrida e arremesso. O encaixe foi deslocado para deixar a bola visível entre os dedos.
+- A bolinha ficou 50% maior na mão, no chão, em voo e quando o Catcoon a carrega. O ícone de inventário, o alcance e a física do lançamento continuam iguais.
+- Aumenta em 50% o espírito do Catcoon na morte e no ninho. O Fragmento de Alma, a transparência e o tempo de desaparecimento continuam iguais.
+- A verificação do pacote confere os quadros visíveis da mão e a escala da bola parada e girando. As animações nativas foram conferidas fora do jogo. Falta validar no cliente.
 
 ## 1.9.67 — Orelhas de perfil e prévias
 

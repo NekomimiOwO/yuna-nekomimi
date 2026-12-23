@@ -147,14 +147,14 @@ do
     assert(resting.AnimState.clip == "spirit_rest" and resting.alpha == .76)
     assert(dying.AnimState.clip == "spirit_float" and dying.alpha == .88)
     for axis = 1, 3 do
-        near(resting.scale[axis], 1.08)
-        near(dying.scale[axis], .72)
+        near(resting.scale[axis], 1.62)
+        near(dying.scale[axis], 1.08)
     end
     assert(resting:HasTag("NOCLICK") and resting.persists == false and not resting.FadeOut)
     dying:FadeOut(1.6)
     assert(dying.fade[1] == .88 and dying.fade[2] == 0 and dying.fade[3] == 1.6)
     Prefab, CreateEntity = saved_prefab, saved_create
-    print("OK: only the resting Catcoon spirit is enlarged, with the same opacity and death fade")
+    print("OK: both Catcoon spirits are 50% larger, with the same opacity and death fade")
 end
 function SpawnPrefab(name)
     if name=="yuna_spirit" then return entity(name) end
@@ -686,7 +686,54 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.67" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.69" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+-- Frontend configuration is loaded separately from the world. Use the
+-- same restricted environment as DST for modinfo, then emulate Apply.
+do
+    local function info(locale)
+        local t={locale=locale}
+        setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),t)()
+        return t
+    end
+    local data,screenclass,hook=info("en"),{},nil
+    local function load_menu()
+        local frontend={
+            modinfo=data, ipairs=ipairs, pairs=pairs,
+            GLOBAL={KnownModIndex={GetModInfo=function(_,mod)if mod=="yuna" then return data end end}},
+            require=function(path) assert(path=="screens/redux/modconfigurationscreen") return screenclass end,
+            AddClassPostConstruct=function(_,fn) assert(not hook) hook=fn end,
+        }
+        setfenv(assert(loadfile("yuna_nekomimi/modservercreationmain.lua")),frontend)()
+    end
+    local function compare(expected)
+        assert(data.name==expected.name and data.description==expected.description)
+        for i,opt in ipairs(data.configuration_options) do
+            local ref=expected.configuration_options[i]
+            assert(opt.name==ref.name and opt.default==ref.default and opt.label==ref.label and opt.hover==ref.hover)
+            for j,c in ipairs(opt.options) do
+                local r=ref.options[j]
+                assert(c.data==r.data and c.description==r.description and c.hover==r.hover)
+            end
+        end
+    end
+    data.configuration_options[1].saved="pt_BR"
+    data.configuration_options[2].saved="KEY_C"
+    load_menu()
+    compare(info("pt_BR"))
+    load_menu()
+    local function apply(_,value) data.configuration_options[1].saved=value end
+    local foreign={modname="other", Apply=apply}
+    hook(foreign)
+    assert(foreign.Apply==apply)
+    local panel={modname="yuna",Apply=apply}
+    hook(panel)
+    panel:Apply("en")
+    compare(info("en"))
+    panel:Apply("pt_BR")
+    compare(info("pt_BR"))
+    assert(data.configuration_options[2].saved=="KEY_C")
+    print("OK: host config follows saved language both ways, other mods unchanged")
+end
 if pt then cfg.YUNA_LANGUAGE="pt_BR" end
 GLOBAL=_G
 Map={CanDeployRecipeAtPoint=yes}
@@ -1401,7 +1448,7 @@ do
         package.loaded[name]=function() return badge() end
     end
 
-    local function check(stomach_x,stomach_y,brain_y,heart_x,expected_x)
+    local function check(stomach_x,stomach_y,brain_y,heart_x,expected_x,num_y,spacing)
         local p=entity("yuna")
         p:AddTag("yuna")
         local delayed
@@ -1411,21 +1458,31 @@ do
         displays.stomach=badge(stomach_x,stomach_y)
         displays.brain=badge(0,brain_y)
         displays.heart=badge(heart_x,stomach_y)
+        displays.boatmeter=badge(-80,-40)
         widget_hooks["widgets/statusdisplays"](displays)
+        displays.yuna_mana.num=badge(2,num_y)
         delayed()
         assert(displays.yuna_mana.pos.x==expected_x and displays.yuna_mana.pos.y==stomach_y)
-        assert(displays.yuna_stamina.pos.x==expected_x and displays.yuna_stamina.pos.y==stomach_y-96)
+        assert(displays.yuna_stamina.pos.x==expected_x and displays.yuna_stamina.pos.y==stomach_y-spacing)
         -- Combined Status 1.9.8 scales badges to .9 and puts numbers at -40.5.
         -- Keep the number plate clear of the next badge, including its rim.
-        if stomach_x == -62 then
+        if stomach_x == -40 then
+            p:PushEvent("got_on_platform",{components={healthsyncer={}}})
+            assert(displays.yuna_stamina.pos.x==-154)
+            p:PushEvent("got_off_platform")
+            assert(displays.yuna_stamina.pos.x==expected_x)
+        end
+        if num_y == -40.5 then
             local plate_bottom = displays.yuna_mana.pos.y - (40.5 + 14) * .9
             local stamina_top = displays.yuna_stamina.pos.y + 32 * .9
             assert(plate_bottom - stamina_top >= 8, "mana number overlaps stamina")
         end
     end
-    check(-62,35,35,62,-124)
-    check(-62,35,10,62,-186)
-    check(-40,20,-40,40,-120)
+    check(-62,35,35,62,-124,-40.5,96)
+    check(-62,35,10,62,-186,-40.5,96)
+    check(-62,35,35,62,-124,0,74)
+    check(-40,20,-40,40,-120,0,74)
+    check(40,20,-40,-40,120,0,74)
     for _,name in ipairs(names) do package.loaded[name]=originals[name] end
     Vector3=original_vector
 end
@@ -1656,19 +1713,30 @@ assert(eyes.on)
 tick(y,5)
 near(y:GetYunaStamina(),98)
 assert(y._yuna_stamina_rate:value()==2)
+near(y.components.hunger.burnratemodifiers.v,1.15)
 y.sg.HasStateTag=function(_,tag)return tag=="attack" end
 tick(y,5)
 near(y:GetYunaStamina(),94.5)
 assert(y._yuna_stamina_rate:value()==3)
+near(y.components.hunger.burnratemodifiers.v,1.15)
 y.sg.HasStateTag=function(_,tag)return tag=="moving" end
 tick(y,5)
 near(y:GetYunaStamina(),89)
 assert(y._yuna_stamina_rate:value()==4)
+near(y.components.hunger.burnratemodifiers.v,2)
 y.sg.HasStateTag=no
+y.sg.currentstate.name="idle"
+tick(y,1)
+near(y.components.hunger.burnratemodifiers.v,1.15)
+y.sg.currentstate.name="yuna_feral_run"
+tick(y,1)
+near(y.components.hunger.burnratemodifiers.v,2)
 y:SetYunaStamina(.1)
 tick(y,1)
 assert(y:GetYunaStamina()==0 and not eyes.on and not y:HasTag("yuna_quadruped"))
 assert(damage_taken.v==nil and y.components.combat.externaldamagemultipliers.v==nil)
+assert(y.components.hunger.burnratemodifiers.v==nil)
+y.sg.currentstate.name="idle"
 tick(y,1)
 near(y:GetYunaStamina(),1.5)
 TheWorld=original

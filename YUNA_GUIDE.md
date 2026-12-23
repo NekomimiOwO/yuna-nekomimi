@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.67** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.69** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,13 +8,13 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.67.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.69.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
-English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. The changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
+English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
 ### Mod settings
 
-The host can remap spirit projection, feral stance, hood, Blink and meditation. **Starting hood** sets the initial hood position. You can also choose whether night vision is enabled, change the feral speed and hunger bonuses, and adjust base claw damage and maximum health, hunger and sanity. The options marked as default in the tooltip match the values in this guide. Use **Reset** to restore them, then **Apply** and reopen the world.
+The host can remap spirit projection, feral stance, hood, Blink and meditation. **Starting hood** sets the initial hood position. You can also choose whether night vision is enabled, adjust feral speed and hunger drain while stationary, and adjust base claw damage and maximum health, hunger and sanity. The options marked as default in the tooltip match the values in this guide. Use **Reset** to restore them, then **Apply** and reopen the world.
 
 ## Controls
 
@@ -204,7 +204,7 @@ The spirit leaves the nest when a rite or Soul Fragment starts the return. A spi
 
 Yuna runs on all fours. When you stop moving, she stays crouched, breathing and swaying her tail. Press **Z** again to stand up in 0.4 seconds.
 
-With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Yuna puts away her held item if there is room. She moves 40% faster, deals 50% more damage and loses hunger 15% faster. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
+With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Yuna puts away her held item if there is room. She moves 40% faster and deals 50% more damage. Running on all fours drains hunger at **2× the normal rate**. While stationary, including during attacks, the default is **1.15×**. These rates do not stack. Standing upright restores the normal rate. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
 
 - **Claws** have a base reach of 2 units standing and 3 on all fours. They deal 27.2 damage standing and 40.8 on all fours. The configured attack periods are 0.35 s and 0.28 s respectively. Yuna has a 15% chance to miss a melee hit in either stance. A miss deals zero damage and applies no on-hit effects. With empty hands, left-click a valid enemy, wild hive or den. Normal interactions take priority. Trees, rocks and buildings still require the appropriate tools.
 - **Bleeding Claws** trigger on the third qualifying unarmed feral hit, with at most 3.5 s between hits. The third hit adds 15 damage and restores 2 stamina if the target survives the regular hit. A surviving target bleeds for 6 damage per second for 4 s. A new bleed refreshes the duration. Each tick produces a brief blood spatter on the target. Structures do not trigger the combo or bleed.

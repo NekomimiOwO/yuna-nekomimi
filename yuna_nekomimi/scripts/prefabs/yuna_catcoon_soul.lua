@@ -52,13 +52,13 @@ local function FadeSpirit(inst, duration)
 end
 
 local function DeathSpirit()
-    local inst = MakeSpiritFX("spirit_float", .88, .72)
+    local inst = MakeSpiritFX("spirit_float", .88, 1.08)
     if TheWorld.ismastersim then inst.FadeOut = FadeSpirit end
     return inst
 end
 
 local function RestingSpirit()
-    return MakeSpiritFX("spirit_rest", .76, 1.08)
+    return MakeSpiritFX("spirit_rest", .76, 1.62)
 end
 
 local function SoulFragment()
