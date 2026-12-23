@@ -876,3 +876,13 @@ Corrigida a falha `variable 'GetHoverTarget' is not declared` ao atualizar o cur
 - `tools/generate_yuna_sprites.py` — calibração `calibrate_dst_gamma`.
 - `tools/verify_mod.py` — lista de arquivos obrigatórios e validação binária atualizada.
 - `tools/test_yuna_balance.lua` — testes com componentes simulados em Lua 5.1.
+
+## Créditos
+
+Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços originais do criador. O desenvolvimento teve auxílio de IA no código, na arte procedural, na localização e nos testes.
+
+- Modelo base da personagem e configuração do Spriter. [Extended Sample Character DST, de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether)
+- Inspiração para a movimentação no modo selvagem e a projeção espiritual. [MangEM (芒伊木), de Mem-芒伊木 e colaboradores](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
+- Don't Starve Together e Don't Starve Mod Tools são da Klei Entertainment.
+
+[Guia completo da personagem, controles e mecânicas](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)

@@ -355,3 +355,13 @@ Na versão 1.9.58, a coleira usa o componente nativo `named` no servidor. Cada c
 O modelo `StandardSingleLineTextEntry` cria o campo e depois adiciona a dica. Ao abrir um campo com nome salvo, crie a entrada vazia, configure o limite e então chame `field.textbox:SetString(nome)`. Essa ordem faz o próprio `TextEdit` atualizar a visibilidade da dica. Para reproduzir, compare campo vazio, nome salvo, edição e reabertura.
 
 O gerador `python -B tools/draw_yuna_catcoon_collar.py` desenha a coleira e o ícone do kit, compila os dois atlas de inventário e a animação da coleira no chão. Confira a [prévia](tools/sprites_catcoon/coleira.png).
+
+## Créditos
+
+Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços originais do criador. O desenvolvimento teve auxílio de IA no código, na arte procedural, na localização e nos testes.
+
+- Modelo base da personagem e configuração do Spriter. [Extended Sample Character DST, de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether)
+- Inspiração para a movimentação no modo selvagem e a projeção espiritual. [MangEM (芒伊木), de Mem-芒伊木 e colaboradores](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
+- Don't Starve Together e Don't Starve Mod Tools são da Klei Entertainment.
+
+[Guia completo da personagem, controles e mecânicas](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)

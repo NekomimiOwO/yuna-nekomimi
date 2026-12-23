@@ -300,3 +300,13 @@ The dedicated bell slot has a bronze frame and a blue-green crescent background.
 | Emergency revival | With an empty or missing bell, use your own remains to return with 1 HP. The cooldown is 5 minutes of game time. |
 
 Emergency revival temporarily locks **90% of health and sanity and 70% of hunger**. At the default maximum of 150, your usable caps start at 15 health, 15 sanity and 45 hunger. The blue area shrinks over 5 minutes. Unlocking capacity does not refill it. Your base stats stay intact. Charge and exhaustion persist across saves. You can recharge and use a charged bell during exhaustion without resetting the timer.
+
+## Credits
+
+Yuna is a free, unofficial fan-made character based on the creator's original sketches. AI assisted with coding, procedural artwork, localization, and testing.
+
+- Character template and Spriter setup. [Extended Sample Character DST by Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether)
+- Gameplay inspiration for feral movement and spirit projection. [MangEM (芒伊木) by Mem-芒伊木 and collaborators](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
+- Don't Starve Together and Don't Starve Mod Tools are by Klei Entertainment.
+
+[Full character guide, controls, and mechanics](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)

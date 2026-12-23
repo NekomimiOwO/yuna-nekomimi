@@ -79,10 +79,6 @@ Dois desenhos feitos no papel durante a criação da Yuna.
 - [Yuna de corpo inteiro](docs/esbocos/yuna-corpo-inteiro.png) mostra a primeira ideia para o moletom, as orelhas e a cauda.
 - [Estudos do rosto e do capuz](docs/esbocos/yuna-rosto-e-capuz.png) reúne variações da franja e do capuz, além de um esboço da Yuna sentada.
 
-## Créditos
-
-Yuna é uma personagem de fã baseada nos esboços originais do projeto, com apoio de IA no desenvolvimento. O projeto usa o [Extended Sample Character DST de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether) como base de trabalho no Spriter. O mod [MangEM (芒伊木)](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043) inspirou a postura selvagem e a projeção. O DST e suas ferramentas são da Klei Entertainment. [Créditos para a Workshop](CREDITOS_WORKSHOP.txt)
-
 ## Desenvolvimento
 
 Os [scripts em Python](tools/) usam Pillow e NumPy. Para atualizar as folhas a partir dos projetos do Spriter, execute `python tools/yuna_sheet.py` na raiz deste repositório.
@@ -92,3 +88,15 @@ A geração completa usa também o modelo local `dummy_template` em uma pasta ir
 Para testar a lógica com componentes simulados, rode `lua5.1 tools/test_yuna_balance.lua` na raiz do projeto.
 
 Veja o [guia de desenvolvimento](GUIA_MODDING_DST_YUNA.md).
+
+## Créditos
+
+Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços originais do criador. O desenvolvimento teve auxílio de IA no código, na arte procedural, na localização e nos testes.
+
+- Modelo base da personagem e configuração do Spriter. [Extended Sample Character DST, de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether)
+- Inspiração para a movimentação no modo selvagem e a projeção espiritual. [MangEM (芒伊木), de Mem-芒伊木 e colaboradores](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
+- Don't Starve Together e Don't Starve Mod Tools são da Klei Entertainment.
+
+[Guia completo da personagem, controles e mecânicas](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)
+
+[Créditos para a Workshop](CREDITOS_WORKSHOP.txt)

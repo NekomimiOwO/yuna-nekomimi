@@ -194,3 +194,13 @@ Anote o número do cenário, versão, se era solo ou multiplayer, quem era a don
 - Cliente. Procure `client_log.txt` em `Documentos\Klei\DoNotStarveTogether`. Se a pasta Documentos estiver no OneDrive, procure lá.
 - Host ou dedicado. Procure `server_log.txt` na pasta `Master` do mundo ou na pasta `Caves` se o erro ocorreu na caverna.
 - Nome ou ícone deslocado. Anote a direção, a animação e o zoom. [Coleira e Kit de Mudança](tools/sprites_catcoon/coleira.png)
+
+## Créditos
+
+Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços originais do criador. O desenvolvimento teve auxílio de IA no código, na arte procedural, na localização e nos testes.
+
+- Modelo base da personagem e configuração do Spriter. [Extended Sample Character DST, de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether)
+- Inspiração para a movimentação no modo selvagem e a projeção espiritual. [MangEM (芒伊木), de Mem-芒伊木 e colaboradores](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
+- Don't Starve Together e Don't Starve Mod Tools são da Klei Entertainment.
+
+[Guia completo da personagem, controles e mecânicas](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)

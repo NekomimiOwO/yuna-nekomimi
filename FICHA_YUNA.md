@@ -317,3 +317,13 @@ A exaustão e a carga ficam salvas. Recarga e ressurreição com uma carga norma
 Os atalhos principais podem ser trocados nas configurações do mod. Se você mudar a tecla de meditação, use `Shift` junto da tecla escolhida para carregar o guizo. Em multiplayer, os clientes e o servidor usam a mesma versão do mod.
 
 [Histórico de mudanças](CHANGELOG_YUNA.md) · [Instalação e arquivos do projeto](README.md)
+
+## Créditos
+
+Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços originais do criador. O desenvolvimento teve auxílio de IA no código, na arte procedural, na localização e nos testes.
+
+- Modelo base da personagem e configuração do Spriter. [Extended Sample Character DST, de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether)
+- Inspiração para a movimentação no modo selvagem e a projeção espiritual. [MangEM (芒伊木), de Mem-芒伊木 e colaboradores](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
+- Don't Starve Together e Don't Starve Mod Tools são da Klei Entertainment.
+
+[Guia completo da personagem, controles e mecânicas](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)
