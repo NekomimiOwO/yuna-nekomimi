@@ -89,6 +89,10 @@ Para testar a lógica com componentes simulados, rode `lua5.1 tools/test_yuna_ba
 
 Veja o [guia de desenvolvimento](GUIA_MODDING_DST_YUNA.md).
 
+## Licença
+
+O código, a documentação e os recursos originais da Yuna estão sob a [licença MIT](LICENSE). Os materiais de terceiros continuam sujeitos aos termos de seus titulares. Para recursos da Klei incluídos no modelo base, consulte os [termos do Extended Sample Character DST](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether/blob/master/LICENSE).
+
 ## Créditos
 
 Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços originais do criador. O desenvolvimento teve auxílio de IA no código, na arte procedural, na localização e nos testes.
