@@ -1,3 +1,4 @@
+import math
 import os
 import zipfile
 import struct
@@ -43,18 +44,125 @@ def verify_yuna_build(bdata: bytes):
 
     required_frames = {
         "headbase": range(4), "yuna_hood_headbase": range(4), "headbase_hat": range(4),
-        "face": (*range(33), 40, 41),
+        "face": (*range(33), *range(40, 46)),
         "torso": (0, 2, 3, 6), "yuna_hood_torso": (0, 2, 3, 6),
+        "yuna_feral_torso": range(22), "yuna_hood_feral_torso": range(22),
+        "yuna_tail_seam": (0,),
         "yuna_hood_pull": range(27),
         "yuna_claw": range(2), "yuna_sweep": range(24),
         "hand": (0, 2, 3, 4, 5, 22, 23), "yuna_run_hand": (4, 5, 22, 23),
         "leg": (0, 1, 2, 3, 4, 6, 7), "foot": (0, 1, 2, 3, 8, 9, 10, 11),
-        "arm_upper": (0, 2), "arm_lower": (0,), "tail": (0,),
+        "arm_upper": (0, 2), "arm_lower": (0,), "arm_lower_cuff": (0,), "tail": (0,),
+        "yuna_bare_arm_upper": range(7), "yuna_bare_arm_lower": range(7),
+        "yuna_bare_arm_upper_skin": range(3),
     }
     for symbol, indices in required_frames.items():
         for frame in indices:
             assert (klei_hash(symbol), frame) in visible, f"Missing {symbol}/{frame} in compiled Yuna"
     print("[OK] Yuna build includes 35 faces, head variants and all run and recovery frames")
+
+
+def verify_bound(frames, facing):
+    # During support a planted palm or foot travels straight back relative
+    # to the body. In the rear view this motion projects towards the camera.
+    direction = 1 if facing == 48 else -1
+    def joint(frame, symbol, side=0):
+        points = [e["matrix"][4:] for e in frames[frame % len(frames)]["elements"]
+                  if e["symbol"] == symbol]
+        return sorted(points)[side]
+
+    for limb, contacts in (("hand", (4, 5)), ("foot", (11, 10))):
+        for side, start in enumerate(contacts):
+            support = [joint(start+i, limb, side) for i in range(3)]
+            for (x, y), (nx, ny) in zip(support, support[1:]):
+                assert abs(nx-x) < 1 and 6 <= direction*(ny-y) <= 10, (facing, limb, start, support)
+    # Separate the contact planes and show the weight transfer on screen.
+    close = "hand" if facing == 192 else "foot"
+    far = "foot" if facing == 192 else "hand"
+    def height(i, symbol):
+        return sum(joint(i, symbol, side)[1] for side in (0, 1)) / 2
+    contact = 5 if facing == 192 else 0
+    assert height(contact, close) - height(contact, far) > 45
+    for symbol in ("headbase", "torso"):
+        ys = [joint(i, symbol)[1] for i in range(len(frames))]
+        assert max(ys) - min(ys) >= 32, (facing, symbol, "stiff gallop")
+
+
+def verify_feral(clips):
+    assert not any(name == "yuna_feral_drop" for name, _ in clips)
+    for action, length in (("idle", 54), ("run", 12), ("land", 6), ("rise", 12)):
+        for facing in ((192, 5, 48) if action == "run" else (8, 5, 2)):
+            frames = clips["yuna_feral_" + action, facing]
+            assert len(frames) == length and frames[0]["fps"] == 30
+            bends = set()
+            for pose in frames:
+                parts = pose["elements"]
+                costume = next(e for e in parts if e["symbol"] == "torso")
+                hoodie = [e for e in parts if e["symbol"] == "yuna_feral_torso"]
+                seam = [e for e in parts if e["symbol"] == "yuna_tail_seam"]
+                if facing == 5 or (action == "rise" and not hoodie):
+                    assert not hoodie and not seam and costume["layer"] == "torso"
+                    continue
+                assert len(hoodie) == 1 and costume["layer"] == "yuna_feral_shirt"
+                assert hoodie[0]["layer"] == "yuna_feral_torso"
+                assert hoodie[0]["matrix"] == costume["matrix"]
+                back = facing in (2, 48)
+                assert costume["frame"] == (6 if back else 0)
+                assert hoodie[0]["frame"] // 11 == int(back)
+                assert len(seam) == int(back)
+                if back:
+                    assert seam[0]["matrix"] == costume["matrix"]
+                    assert seam[0]["layer"] == hoodie[0]["layer"]
+                    depths = {e["symbol"]: e["z"] for e in parts}
+                    assert depths["tail"] < depths["headbase"] < depths["yuna_feral_torso"]
+                    assert depths["headbase"] < depths["torso"]
+                bends.add(hoodie[0]["frame"])
+            if action == "run":
+                if facing != 5:
+                    assert len(bends) >= 5, (facing, "rigid hoodie")
+                    verify_bound(frames, facing)
+                hips = [next(e["matrix"] for e in f["elements"] if e["symbol"] == "torso")
+                        for f in frames]
+                angles = [math.atan2(m[1], m[0]) for m in hips]
+                swing = math.degrees(max(angles) - min(angles))
+                if facing == 5:
+                    assert swing > 45, (facing, "stiff side stride", swing)
+                else:
+                    assert 10 < swing < 16, (facing, "torso sway", swing)
+                    for frame, hip in zip(frames, hips):
+                        by_name = {e["symbol"]: e["matrix"] for e in frame["elements"]}
+                        assert by_name["skirt"] == by_name["torso_pelvis"] == hip
+                        head = by_name["headbase"]
+                        assert math.dist(head[4:], hip[4:]) < 66, (facing, "collar gap")
+                        for el in frame["elements"]:
+                            if el["symbol"] == "arm_upper":
+                                # Measure across the rotated shirt, relative to its pivot.
+                                dx, dy = el["matrix"][4] - hip[4], el["matrix"][5] - hip[5]
+                                assert abs(dx*hip[0] + dy*hip[1]) < 25, (facing, "sleeve gap")
+            if action == "idle":
+                supports = {tuple(e["matrix"][4:] for e in f["elements"]
+                                  if e["symbol"] in ("hand", "foot")) for f in frames}
+                assert len(supports) == 1, (facing, "sliding hands or feet")
+            for pose in frames:
+                parts = pose["elements"]
+                for sym in ("arm_upper", "arm_lower", "arm_lower_cuff", "hand", "leg", "foot"):
+                    assert sum(e["symbol"] == sym for e in parts) == 2, (action, facing, sym)
+                for el in parts:
+                    a, b, c, d, x, y = el["matrix"]
+                    if el["symbol"] in ("headbase", "hand", "foot"):
+                        scale = math.hypot(a, b)
+                        assert .93 <= scale <= 1.07 and abs(math.hypot(c, d)-scale) < .001
+                        assert abs(a*c + b*d) < .001, (action, facing, "shear")
+                        if action == "run" and el["symbol"] in ("hand", "foot"):
+                            if facing == 5:
+                                assert abs(scale - 1) < .001
+                            else:
+                                closer = (el["symbol"] == "hand") == (facing == 192)
+                                assert (scale > 1 if closer else scale < 1), (facing, "depth")
+                    if el["symbol"] in ("arm_upper", "arm_lower", "leg"):
+                        assert math.hypot(c, d) <= 1.1, (action, facing, "stretch")
+                    if action == "idle" and el["symbol"] == "hand":
+                        assert -40 <= y <= -12, (facing, "hands off the ground")
 
 
 def verify_tex(tex_path: Path):
@@ -84,6 +192,29 @@ def verify_mod():
         "scripts/yuna_projection.lua",
         "scripts/yuna_spirit_controls.lua",
         "scripts/yuna_skills.lua",
+        "scripts/yuna_fetch.lua",
+        "scripts/yuna_catcoon_bond.lua",
+        "scripts/yuna_catcoon_routine.lua",
+        "scripts/yuna_catcoon_progress.lua",
+        "scripts/yuna_catcoon_home.lua",
+        "scripts/prefabs/yuna_catcoon_kit.lua",
+        "images/inventoryimages/yuna_catcoon_kit.tex",
+        "images/inventoryimages/yuna_catcoon_kit.xml",
+        "scripts/prefabs/yuna_strawball.lua",
+        "scripts/yuna_catcoon_companion.lua",
+        "scripts/widgets/yuna_catcoon_panel.lua",
+        "scripts/prefabs/yuna_catcoon_collar.lua",
+        "scripts/prefabs/yuna_catcoon_soul.lua",
+        "scripts/yuna_catcoon_fragment.lua",
+        "anim/yuna_catcoon_soul.zip",
+        "images/inventoryimages/yuna_catcoon_fragment.tex",
+        "images/inventoryimages/yuna_catcoon_fragment.xml",
+        "anim/yuna_catcoon_collar.zip",
+        "images/inventoryimages/yuna_catcoon_collar.tex",
+        "images/inventoryimages/yuna_catcoon_collar.xml",
+        "anim/yuna_strawball.zip",
+        "images/inventoryimages/yuna_strawball.tex",
+        "images/inventoryimages/yuna_strawball.xml",
         "scripts/yuna_blink.lua",
         "scripts/yuna_burrow.lua",
         "scripts/yuna_mole_burrow.lua",
@@ -102,7 +233,6 @@ def verify_mod():
         "scripts/widgets/yuna_animal_health_badge.lua",
         "scripts/prefabs/yuna_spirit.lua",
         "scripts/prefabs/yuna_meditate_fx.lua",
-        "scripts/prefabs/yuna_ambush_fx.lua",
         "scripts/prefabs/yuna_blink_fx.lua",
         "scripts/prefabs/yuna_none.lua",
         "scripts/speech_yuna.lua",
@@ -144,6 +274,11 @@ def verify_mod():
         assert p.exists(), f"Missing required file: {rel}"
         if p.suffix == ".tex":
             w, h, mips, pf = verify_tex(p)
+            if p.stem == "yuna_catcoon_kit":
+                assert (w, h) == (64, 64)
+                atlas = ET.parse(p.with_suffix(".xml"))
+                assert atlas.find("Texture").get("filename") == p.name
+                assert atlas.find("Elements/Element").get("name") == p.name
             print(f"[OK] TEX  {rel:45s} -> {w}x{h} (mips={mips}, pf={pf})")
         elif p.suffix == ".xml":
             tree = ET.parse(p)
@@ -203,6 +338,29 @@ def verify_mod():
                     assert len(shapes) == (9 if p.stem == NAME + "_c" else 6)
                     if p.stem == NAME:
                         assert 0 not in shapes
+                elif rel == "anim/yuna_catcoon_collar.zip":
+                    from build_quad_anims import read_run_poses
+                    clips = read_run_poses(p, p.stem)
+                    assert set(clips) == {("idle", 255)}
+                    assert clips["idle", 255][0]["elements"][0]["symbol"] == "collar"
+                elif rel == "anim/yuna_catcoon_soul.zip":
+                    from build_quad_anims import read_run_poses
+                    clips = read_run_poses(p, "yuna_catcoon_soul")
+                    assert set(clips) == {("spirit_float", 255), ("spirit_rest", 255), ("fragment_idle", 255)}
+                    rest_frames = clips["spirit_rest", 255]
+                    assert len(rest_frames) == 120
+                    rest_matrices = [f["elements"][0]["matrix"] for f in rest_frames
+                                     if len(f["elements"]) == 1 and f["elements"][0]["symbol"] == "spirit"]
+                    assert len(rest_matrices) == len(rest_frames)
+                    assert all(m[:5] == rest_matrices[0][:5] for m in rest_matrices)
+                    assert len({m[5] for m in rest_matrices}) > 8
+                    float_frames = clips["spirit_float", 255]
+                    assert len(float_frames) == 40
+                    assert all(len(f["elements"]) == 1 and f["elements"][0]["symbol"] == "spirit"
+                               for f in float_frames)
+                    assert len({f["elements"][0]["matrix"][5] for f in float_frames}) > 8
+                    fragment_frames = clips["fragment_idle", 255]
+                    assert len(fragment_frames) == 1 and fragment_frames[0]["elements"][0]["symbol"] == "fragment"
                 elif rel == "anim/yuna_catcoon_floor.zip":
                     from build_quad_anims import read_run_poses
                     from draw_catcoon_den import BANK, CELLS, SCALE
@@ -222,6 +380,7 @@ def verify_mod():
                     verify_yuna_build(bdata)
                     from build_quad_anims import read_run_poses
                     clips = read_run_poses(p)
+                    verify_feral(clips)
                     for view, facing in enumerate((8, 5, 2)):
                         frames = clips["yuna_claw_swipe", facing]
                         assert len(frames) == 31 and frames[0]["fps"] == 30
@@ -230,12 +389,23 @@ def verify_mod():
                         assert trails == [(7+i, 8*view+i) for i in range(8)]
                         assert any(el["symbol"] == "yuna_claw" and el["frame"] == 1
                                    for el in frames[8]["elements"])
+                    for (name, facing), poses in clips.items():
+                        if name.startswith("yuna_hood_") or name == "yuna_claw_swipe":
+                            assert all(sum(e["symbol"] == "arm_lower_cuff" for e in pose["elements"]) == 2
+                                       for pose in poses), f"Missing wrist layers in {name}/{facing}"
                     for name in ("yuna_hood_on", "yuna_hood_off"):
                         for face in (8, 5, 2):
                             poses = clips[name, face]
                             assert len(poses) == 25 and poses[0]["fps"] == 30
-                            assert all(any(e["symbol"] == "yuna_hood_pull" for e in pose["elements"])
-                                       for pose in poses), f"Incomplete hood sequence {name}/{face}"
+                            # Each view owns nine cutouts, bare through fully hooded.
+                            # Removing the hood must visit the same folds in reverse.
+                            start = {8: 0, 5: 9, 2: 18}[face]
+                            steps = [e["frame"] - start for pose in poses for e in pose["elements"]
+                                     if e["symbol"] == "yuna_hood_pull"]
+                            expected = [min(8, max(0, i-8)) for i in range(len(poses))]
+                            if name == "yuna_hood_off":
+                                expected.reverse()
+                            assert steps == expected, f"Incorrect hood sequence {name}/{face}"
                 else:
                     assert zf.read("anim.bin")[:4] == b"ANIM", f"Invalid ghost animation: {rel}"
                 print(f"[OK] ZIP  {rel:45s} -> entries={names}")

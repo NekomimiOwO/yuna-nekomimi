@@ -4,7 +4,7 @@ import math
 
 from PIL import Image
 
-from yuna_head import SKIN, HAIR, RED, DEEP
+from yuna_head import SKIN, HAIR, DEEP
 from yuna_ink import INK, SCALE, Ink, paper
 
 
@@ -20,8 +20,8 @@ HAND_POSES = (
     (-28, 1.12, 1.38, True),
     (27, 1.09, 1.30, False),
     (32, 1.06, 1.36, False),
-    (21, 1.30, 1.15, True),
-    (1, 1.25, 1.44, True),
+    (12, 1.05, 1.02, True),    # hands shown in the wardrobe
+    (1, 1.00, 1.04, True),
     (0, 1.00, 1.02, True),
     (7, 1.16, 1.10, True),
     (-2, 1.38, 1.48, True),
@@ -51,12 +51,6 @@ SHADOW = "#d78e6a"
 CREASE = "#995648"
 
 
-def _cuff(art):
-    art.path("M29 16 Q40 19 51 16 L52 25 Q42 29 28 25 Z", DEEP, width=2.6)
-    art.path("M30 20 Q40 23 50 19 L50 22 Q41 25 30 23 Z", RED, None)
-    art.path("M32 19 L34 19 L34 25 L32 24 Z", HAIR, None)
-
-
 def _relaxed(art):
     # Thumb to the inside, fingertips at four different heights.
     art.path("M34 22 L46 22 Q46 28 50 32 L55 39 Q55 44 51 42 L47 37 "
@@ -67,11 +61,15 @@ def _relaxed(art):
     art.path("M48 34 L46 41 L45 36 Z", CREASE, None)
 
 
-def _open(art):
-    art.path("M34 21 L46 21 L48 29 Q51 33 57 35 C61 38 57 41 54 40 "
-             "L48 37 L52 50 Q51 54 48 52 L43 42 L43 55 Q41 58 38 55 L37 43 "
-             "L34 54 Q32 56 29 53 L31 41 L25 48 Q21 49 21 45 L27 35 Q29 31 32 29 Z",
-             SKIN, width=2.5)
+def _open(art, wardrobe=False):
+    # The displayed hands swing independently of the forearm. Leave an open
+    # wrist under the forearm cuff so it follows the sleeve across the gesture.
+    wrist = 10 if wardrobe else 21
+    outline = (f"M46 {wrist} L48 29 Q51 33 57 35 C61 38 57 41 54 40 "
+               "L48 37 L52 50 Q51 54 48 52 L43 42 L43 55 Q41 58 38 55 L37 43 "
+               "L34 54 Q32 56 29 53 L31 41 L25 48 Q21 49 21 45 L27 35 Q29 31 32 29 "
+               f"L34 {wrist}")
+    art.path(outline + ("" if wardrobe else " Z"), SKIN, width=2.5)
     art.path("M33 25 L46 25 L48 31 Q43 29 38 30 L35 32 L34 29 L29 36 Z", SHADOW, None)
     art.path("M49 35 Q43 34 42 30", stroke=CREASE, width=1.5)
     art.path("M32 38 Q35 36 40 38", stroke=CREASE, width=1.3)
@@ -105,10 +103,9 @@ def _hand(idx, size, pivot):
     elif idx in (2, 3):
         _profile(art)
     elif palm:
-        _open(art)
+        _open(art, wardrobe=idx in (9, 10))
     else:
         _relaxed(art)
-    _cuff(art)
     return _place(art, size, pivot, (40, 22), angle, sx*.96, sy*.92)
 
 

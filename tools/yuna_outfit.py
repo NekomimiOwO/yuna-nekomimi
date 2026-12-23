@@ -1,7 +1,7 @@
 """Draw the cat hoodie's three views, sleeves, and the curled tail."""
 from PIL import Image
 
-from yuna_head import CREAM, SHADE, FOLD, SEAM, GOLD, HAIR, DEEP, RED, WARM
+from yuna_head import CREAM, SHADE, FOLD, SEAM, GOLD, HAIR, DEEP, RED, WARM, SKIN
 from yuna_ink import INK, Ink, paper
 
 
@@ -104,8 +104,6 @@ def sleeve(symbol, frame, size, pivot):
         bend.path("M66 11 Q74 20 57 31 L28 48 L12 27 Q35 13 50 7 Q59 4 66 11 Z",
                   CREAM, width=3.5)
         bend.path("M65 20 Q63 30 27 44 L23 38 L39 35 L34 32 Z", SHADE, None)
-        bend.path("M13 25 L21 20 L36 42 L27 47 Z", DEEP, width=2.5)
-        bend.path("M17 23 L31 44", stroke=RED, width=3.3)
         bend.hatch(39, 17, 4, 3, -4, 9, "#97554a")
         return paper(bend.finish())
     if upper and frame == 4:
@@ -122,9 +120,7 @@ def sleeve(symbol, frame, size, pivot):
     else:
         art.path("M12 9 L17 6 L14 12 Z", SHADE, None)
     if not upper:
-        art.path(f"M9 {end-9} Q21 {end-5} 36 {end-9} L36 {end+2} Q23 {end+6} 9 {end+2} Z",
-                 DEEP, width=2)
-        art.path(f"M11 {end-4} Q23 {end-1} 34 {end-4}", stroke=RED, width=2.8)
+        art.path(f"M10 {end+2} Q22 {end+6} 35 {end+2}", stroke=SEAM, width=2.7)
         art.hatch(17, end-19, 3, 3, -4, 6, "#9c6653")
     else:
         art.path("M32 16 L28 26 L36 20 Z", SHADE, None)
@@ -133,6 +129,34 @@ def sleeve(symbol, frame, size, pivot):
     canvas = Image.new("RGBA", size)
     canvas.alpha_composite(sprite, (round(pivot[0]-px), round(pivot[1]-py)))
     return canvas
+
+
+def sleeve_cuff():
+    """A separate wrist symbol so gloves and shirts can replace the cuff."""
+    art = Ink(46, 32)
+    art.path("M7 8 Q22 12 39 8 L38 20 Q22 24 8 20 Z", DEEP, width=3)
+    art.path("M11 14 Q22 17 35 14", stroke=RED, width=3.5)
+    art.path("M13 10 L14 20", stroke=HAIR, width=2)
+    return paper(art.finish()), 23, 16
+
+
+def bare_arm(symbol, frame, size, pivot):
+    """Match the sleeve joints when a cosmetic body has exposed skin."""
+    upper = symbol == "arm_upper"
+    art = Ink(*size)
+    x, y = pivot
+    if not upper and frame in (2, 6):
+        art.path(f"M{x-3} {y-9} Q{x+11} {y-8} {x+3} {y+9} "
+                 f"Q{x-6} {y+15} {x-31} {y+28} L{x-39} {y+19} "
+                 f"Q{x-19} {y+2} {x-3} {y-9}", SKIN, width=2.7)
+        art.path(f"M{x-33} {y+24} L{x-7} {y+8} L{x-32} {y+27} Z", "#d78e6a", None)
+    else:
+        length = (18 if frame == 4 else 35) if upper else (46 if frame in (1, 4) else 33)
+        end = y + length
+        art.path(f"M{x-6} {end} Q{x-10} {y+12} {x-9} {y-3} "
+                 f"Q{x} {y-14} {x+9} {y-5} Q{x+12} {y+5} {x+6} {end}", SKIN, width=2.7)
+        art.path(f"M{x-7} {y} Q{x-5} {y+14} {x-3} {end} L{x-5} {end} Z", "#d78e6a", None)
+    return paper(art.finish())
 
 
 def tail():

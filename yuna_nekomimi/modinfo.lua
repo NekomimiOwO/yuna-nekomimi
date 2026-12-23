@@ -7,30 +7,40 @@ end
 
 name = T("Yuna - The Nekomimi", "Yuna - Gata Espiritual")
 description = T([[
-Yuna, the Nimble Nekomimi
+Yuna - The Nekomimi
 
-• 150 Health, Hunger and Sanity. 100 Mana and Stamina.
-• Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage and drain stamina even when still.
-• X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
-• V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
-• Middle mouse blinks up to 5.5 units for 10 mana.
-• Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
-• H raises the hood. With no hat, gain 70% rain protection and ambush in low light. Fish dishes heal 25% more.
-• Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
+- 150 Health, Hunger and Sanity. 100 Mana and Stamina.
+- Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage and drain stamina even when still.
+- X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
+- V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
+- Middle mouse blinks up to 5.5 units for 10 mana.
+- Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
+- H raises the hood. With no hat, gain 70% rain protection.
+- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat is safe to eat.
+- Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
+- Play fetch to befriend a Catcoon. Earn its trust to tame one companion, give it a collar and build it a home. Its spirit can return through a hollow stump.
+
+Fan-made with AI assistance. Character template by Dragon Wolf Leo.
+https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]], [[
 Yuna - Gata Espiritual
 
-• 150 de vida, fome e sanidade. 100 de mana e estamina.
-• Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate e gaste estamina mesmo parada.
-• X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
-• V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
-• O botão do meio usa Blink de até 5,5 unidades por 10 de mana.
-• Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
-• H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva e emboscada no escuro. Pratos de peixe curam 25% a mais.
-• Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
+- 150 de vida, fome e sanidade. 100 de mana e estamina.
+- Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate e gaste estamina mesmo parada.
+- X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
+- V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
+- O botão do meio usa Blink de até 5,5 unidades por 10 de mana.
+- Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
+- H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
+- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Come carne de monstro sem penalidades.
+- Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
+- Brinque de buscar para ganhar a confiança de um Catcoon. Domestique um companheiro, dê uma coleira a ele e construa seu lar. O espírito dele pode voltar pelo tronco.
+
+Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
+https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.15"
+version = "1.9.63"
 
 forumthread = ""
 

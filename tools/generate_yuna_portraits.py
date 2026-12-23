@@ -12,7 +12,8 @@ from build_quad_anims import compile_yuna
 from preview_expressions import ANIM_DIR, load_poses, render_pose
 import generate_yuna_sprites as gs
 
-TEMPLATE_DIR = gs.TEMPLATE_DIR
+from yuna_ink import Ink, paper
+
 MOD_DIR = gs.MOD_DIR
 
 
@@ -42,7 +43,7 @@ def portrait():
 def generate_yuna_name_banner(gold: bool = False) -> Image.Image:
     """
     Draws 'YUNA' in authentic Don't Starve Together pointed gothic-serif parchment lettering
-    (876x434) with subtle Klei paper grain, soft inner bevel, and smooth Gaussian drop shadow.
+    (876x434) with subtle paper grain, soft inner bevel, and smooth Gaussian drop shadow.
     """
     w, h = 876, 434
     ss = 2
@@ -123,16 +124,7 @@ def generate_yuna_name_banner(gold: bool = False) -> Image.Image:
     fg_ss[border_arr] = gs.INK
 
     fg = Image.fromarray(fg_ss).resize((w, h), Image.Resampling.LANCZOS)
-    grain = Image.open(TEMPLATE_DIR / "exported/esctemplate/SWAP_ICON/Texture template.png").convert("L")
-    texture = np.array(grain, dtype=np.float32)
-    texture = (texture - texture.mean()) / 128.0
-    height, width = texture.shape
-    grain = np.tile(texture, ((h + height - 1)//height, (w + width - 1)//width))[:h, :w]
-    color = np.array(fg, dtype=np.float32)
-    bright = color[:, :, :3] @ np.array([0.299, 0.587, 0.114]) > 45
-    factor = np.where((color[:, :, 3] > 40) & bright, 1 + grain * 0.09, 1)
-    color[:, :, :3] = np.clip(color[:, :, :3] * factor[:, :, None], 0, 255)
-    fg = Image.fromarray(color.astype(np.uint8))
+    fg = paper(fg)
 
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     out.alpha_composite(shadow)
@@ -158,11 +150,69 @@ def generate_ghost_head_avatar() -> Image.Image:
     return av
 
 
+def portrait_frame():
+    """A scratched dusk vignette with a brass bell and a split black-ink rim."""
+    pen = Ink(491, 654)
+    ink, bark, brass = "#18121b", "#49313a", "#d5a361"
+    rim = ("M246 76 L335 96 L396 151 L423 208 L451 323 L434 468 "
+           "L373 566 L309 608 L244 625 L158 605 L83 542 L48 458 "
+           "L40 310 L65 202 L118 139 L165 99 Z")
+    pen.path(rim, bark, ink, 14)
+    pen.path(rim, None, brass, 2)
+    inset = ("M246 91 L326 108 L382 157 L411 216 L435 322 L422 461 "
+             "L362 556 L303 594 L244 609 L162 590 L96 534 L61 452 "
+             "L55 315 L78 211 L129 149 L170 114 Z")
+    pen.path(inset, "#67606a", ink, 7)
+    # Stagger the tree line behind the figure, leaving both ears clear.
+    pen.oval((161, 120, 313, 272), "#958477")
+    pen.oval((184, 116, 318, 261), "#67606a")
+    for x, y, height in [(91,412,139), (119,419,93), (149,431,178),
+                         (347,422,151), (378,417,112), (399,415,172)]:
+        top = y - height
+        pen.path(f"M{x} {top} L{x+10} {top+52} L{x+5} {top+47} "
+                 f"L{x+19} {y} L{x-18} {y} L{x-7} {top+44} L{x-12} {top+52} Z",
+                 "#504755", "#403844", 2)
+    pen.path("M65 400 Q130 421 219 398 Q323 383 423 409 L416 458 "
+             "L358 550 L302 589 L244 604 L166 585 L101 529 L68 449 Z",
+             "#928276", None)
+    for x, y in [(84, 424), (114, 523), (311, 564), (365, 478), (227, 580)]:
+        pen.hatch(x, y, 6, dx=7, dy=-4, color="#5c4b49")
+    for x, y, r in [(141,199,7), (351,178,5), (109,263,4), (372,229,8), (292,134,4)]:
+        pen.path(f"M{x} {y-2*r} L{x+r/3} {y-2} L{x+r} {y} L{x+2} {y+2} "
+                 f"L{x} {y+2*r} L{x-2} {y+2} L{x-r} {y} L{x-2} {y-2} Z",
+                 "#ffe4b2", None)
+    for sign in (-1, 1):
+        def crest(points, fill):
+            coords = [(246 + sign*x, y) for x, y in points]
+            pen.path("M" + " L".join(f"{x} {y}" for x, y in coords) + " Z", fill, ink, 5)
+        crest([(0,101),(49,66),(102,69),(74,84),(127,91),(78,105),(40,96)], bark)
+        crest([(0,604),(54,596),(89,572),(70,607),(33,626),(15,616)], bark)
+        crest([(3,81),(46,50),(42,84),(17,105)], brass)
+    pen.oval((232,46,259,74), brass, ink, 6)
+    pen.path("M215 103 Q223 63 246 64 Q271 62 279 103 L285 112 "
+             "Q249 125 208 112 Z", brass, ink, 6)
+    pen.path("M221 102 Q244 111 273 102", None, ink, 3)
+    pen.oval((238,110,254,126), brass, ink, 4)
+    pen.path("M228 622 L246 601 L262 622 L246 640 Z", brass, ink, 6)
+    return paper(pen.finish())
+
+
+def icon_frame():
+    frame = Ink(128, 128)
+    frame.path("M3 4 L124 3 L126 123 L3 125 Z", "#1f1519", None)
+    frame.path("M8 9 L120 8 L119 119 L9 120 Z", "#56392e", "#cc9352", 3)
+    frame.path("M14 15 L114 14 L113 113 L14 114 Z", "#caa579", "#241921", 4)
+    for x in (9, 119):
+        for y in (9, 119):
+            frame.oval((x-3, y-3, x+3, y+3), "#e5bf77", "#2a1820", 1)
+    return paper(frame.finish())
+
+
 def generate_selection_art():
     yuna_raw = portrait()
 
-    # 1. bigportraits/yuna.png & bigportraits/yuna_none.png (491x654 inside Klei's oval frame!)
-    bg_frame = Image.open(os.path.join(TEMPLATE_DIR, "bigportraits", "esctemplate.png")).convert("RGBA")
+    # 1. bigportraits/yuna.png & bigportraits/yuna_none.png (491x654 inside the portrait frame)
+    bg_frame = portrait_frame()
     # The opening narrows sharply near the upper corners. Leave both ears
     # below the crest and keep the card layout separate from the bust crop.
     figure = yuna_raw.crop(yuna_raw.getbbox())
@@ -227,7 +277,7 @@ def generate_selection_art():
 
 
 def generate_mod_icon(head):
-    frame = Image.open(os.path.join(TEMPLATE_DIR, "modicon.png")).convert("RGBA")
+    frame = icon_frame()
     head = head.crop(head.getbbox())
     head.thumbnail((96, 96), Image.Resampling.LANCZOS)
     frame.alpha_composite(head, ((frame.width - head.width) // 2, (frame.height - head.height) // 2))

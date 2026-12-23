@@ -2,6 +2,7 @@ local Layout = require("yuna_burrow_layout")
 local L = require("yuna_strings")
 local Environment = require("yuna_burrow_environment")
 local BurrowStock = require("yuna_mole_burrow")
+local CatRoutine = require("yuna_catcoon_routine")
 local CatcoonBurrow = require("yuna_catcoon_burrow")
 local Burrow = {}
 local RESIDENT_PREFABS = { rabbithole = "rabbit", molehill = "mole", catcoonden = "catcoon" }
@@ -20,6 +21,40 @@ local function InDen(x, z)
     local map = TheWorld.Map
     return map:GetTileAtPoint(x, 0, z) == WORLD_TILES.YUNA_BURROW
         or den_names[map:GetVirtualRoomSetNameAtPoint(x, 0, z)] == true
+end
+
+local function DenPlacement(point, player)
+    local room = player ~= nil and player._yuna_den_exit or nil
+    return (room ~= nil and room:value() ~= nil)
+        or (point ~= nil and InDen(point.x, point.z))
+end
+
+function Burrow.BlockRecipePlacement(map)
+    local can_place = map.CanDeployRecipeAtPoint
+    function map:CanDeployRecipeAtPoint(point, recipe, rotation, builder, ...)
+        if DenPlacement(point, builder) then return false end
+        return can_place(self, point, recipe, rotation, builder, ...)
+    end
+end
+
+function Burrow.BlockBuilding(builder)
+    local do_build = builder.DoBuild
+    function builder:DoBuild(name, point, ...)
+        local recipe = GetValidRecipe(name)
+        if recipe ~= nil and recipe.placer ~= nil
+            and DenPlacement(point or self.inst:GetPosition(), self.inst) then
+            return false
+        end
+        return do_build(self, name, point, ...)
+    end
+end
+
+function Burrow.BlockDeploying(component)
+    local can_deploy = component.CanDeploy
+    function component:CanDeploy(point, mouseover, deployer, ...)
+        if DenPlacement(point, deployer) then return false end
+        return can_deploy(self, point, mouseover, deployer, ...)
+    end
 end
 
 -- Filter only weather-spawned frogs in the act of falling into a den.
@@ -217,6 +252,11 @@ end
 local function ClearResident(exit)
     local child = exit.resident
     if child then
+        -- A stay point in a temporary room is not a surface destination.
+        local profile = child.prefab == "catcoon" and CatcoonBurrow.IndoorStay(exit, child)
+        if profile then
+            profile.order, profile.x, profile.z = "follow", nil, nil
+        end
         child._yuna_den_home = nil
         child._yuna_den_running = nil
     end
@@ -234,6 +274,11 @@ end
 
 local function ScheduleResidentExit(exit)
     -- Reuse the same delay as each surface entrance.
+    if exit.hole.prefab == "catcoonden" then
+        local wait = CatRoutine.Wait(exit.resident._yuna_bond)
+        exit.resident_exit_at = GetTime() + (wait or exit.hole.components.childspawner:GetTimeToNextSpawn())
+        return
+    end
     local mole = exit.hole.prefab == "molehill"
     exit.resident_exit_at = GetTime() + (mole and math.random(5, 20) or math.random(60, 180))
 end
@@ -250,7 +295,7 @@ local function PlaceResident(exit, child)
     ClearResident(exit)
     exit.resident = child
     child._yuna_den_home = exit
-    if child.prefab ~= "catcoon" and IsResidentActiveTime(exit) then ScheduleResidentExit(exit) end
+    if child.prefab == "catcoon" or IsResidentActiveTime(exit) then ScheduleResidentExit(exit) end
 end
 
 local function PresentResident(exit)
@@ -269,16 +314,19 @@ local function PresentResident(exit)
 end
 
 local function CanResidentLeave(exit, child)
-    if exit.closing or not exit.hole:IsValid() or not IsResidentActiveTime(exit)
+    if exit.closing or not exit.hole:IsValid()
         or (exit.hole.iscollapsed and exit.hole.iscollapsed:value())
         or exit.resident ~= child or not Inside(exit, child) or child:IsInLimbo()
-        or child.components.health:IsDead() or child.components.inventoryitem:IsHeld()
+        or child.components.health:IsDead() or (child.components.inventoryitem and child.components.inventoryitem:IsHeld())
         or child:HasTag("yuna_possessed")
         or child.sg:HasAnyStateTag("busy", "trapped", "frozen", "sleeping", "knockback", "electrocute") then
         return false
     end
     local spawner = exit.hole.components.spawner
-    return spawner and spawner.child == child and not spawner:IsOccupied()
+    if child.prefab == "catcoon" then
+        return CatcoonBurrow.CanLeave(exit, child)
+    end
+    return IsResidentActiveTime(exit) and spawner and spawner.child == child and not spawner:IsOccupied()
 end
 
 local function FindDenThreat(exit, child, radius)
@@ -342,10 +390,17 @@ local function LeaveDen(child)
 
     locomotor:Stop()
     child:ClearBufferedAction()
+    if child.prefab == "catcoon" then CatRoutine.Depart(child._yuna_bond) end
     ClearResident(exit)
-    spawner:CancelSpawning()
     Move(child, landing.x, landing.z)
-    spawner:TakeOwnership(child)
+    if spawner ~= nil then
+        spawner:CancelSpawning()
+        spawner:TakeOwnership(child)
+    elseif child.components.knownlocations ~= nil then
+        -- A Catcoon stays in the existing childspawner's outside list
+        -- during its visit to the room. Only its remembered position changes.
+        child.components.knownlocations:RememberLocation("home", origin)
+    end
     if child.prefab == "mole" then child:SetAbovePhysics() end
     child.sg:GoToState("idle")
     Dust(exit)
@@ -404,11 +459,14 @@ function Burrow.ConfigureCatcoonBrain(brain)
         local exit = child._yuna_den_home
         return exit and exit:IsValid() and exit.resident == child and exit or nil
     end
-    local stay = WhileNode(function() return GetDen(child) ~= nil end, "In hollow stump",
+    local stay = WhileNode(function() return GetDen(child) ~= nil end, "In hollow stump", PriorityNode({
+        WhileNode(function() return WantsToLeaveDen(child) end, "Leave visited hollow stump",
+            ActionNode(function() LeaveDen(child) end, "Cross hollow stump opening")),
         Wander(child, function()
             local exit = GetDen(child)
-            return exit and Vector3(exit.cx + exit.plan.nx*.65, 0, exit.cz + exit.plan.nz*.65)
-        end, 2.2))
+            return exit and CatcoonBurrow.RestPoint(exit)
+        end, 2.2),
+    }, .25))
     stay.parent = root
     -- Keep panic, hairballs and combat above wandering in the trunk.
     table.insert(root.children, math.min(6, #root.children + 1), stay)
@@ -416,13 +474,21 @@ end
 
 -- Approximate the walk home for a sleeping resident outside a visited
 -- burrow. An awake resident always runs its own AI.
-local RABBIT_RETURN_RANGE = 24
-local RABBIT_TRAP_TAGS = { "trap" }
-local RABBIT_TRAP_EXCLUDE = { "INLIMBO", "trapsprung" }
+local RESIDENT_RETURN_RANGE = 24
+local RESIDENT_TRAP_TAGS = { "trap" }
+local RESIDENT_TRAP_EXCLUDE = { "INLIMBO", "trapsprung" }
 
-local function IsRabbitPathClear(child, hole)
+local function IsResidentPathClear(child, hole)
     local x, y, z = child.Transform:GetWorldPosition()
     local hx, hy, hz = hole.Transform:GetWorldPosition()
+    if hole.prefab == "catcoonden" then
+        -- The stump itself blocks walking. Check the approach up to its edge.
+        local distance = math.sqrt((hx - x)^2 + (hz - z)^2)
+        local reach = hole:GetPhysicsRadius(0) + child:GetPhysicsRadius(0) + .25
+        if distance <= reach then return true end
+        hx = hx + (x - hx) * reach / distance
+        hz = hz + (z - hz) * reach / distance
+    end
     if not TheWorld.Pathfinder:IsClear(x, y, z, hx, hy, hz, child.components.locomotor.pathcaps) then
         return false
     end
@@ -430,7 +496,7 @@ local function IsRabbitPathClear(child, hole)
     local length_sq = dx * dx + dz * dz
     local radius = math.sqrt(length_sq) * .5 + 2
     for _, inst in ipairs(TheSim:FindEntities((x + hx) * .5, 0, (z + hz) * .5, radius,
-        RABBIT_TRAP_TAGS, RABBIT_TRAP_EXCLUDE)) do
+        RESIDENT_TRAP_TAGS, RESIDENT_TRAP_EXCLUDE)) do
         local trap = inst.components.trap
         if trap and child:HasTag(trap.targettag) then
             local tx, _, tz = inst.Transform:GetWorldPosition()
@@ -447,12 +513,21 @@ local function CheckResidentReturn(exit)
     local hole = exit.hole
     local spawner = hole:IsValid() and hole.components.spawner
     local child = spawner and spawner.child
+    if hole:IsValid() and hole.prefab == "catcoonden" then
+        local childspawner = hole.components.childspawner
+        child = childspawner and next(childspawner.childrenoutside)
+        -- The owner may enter before the surface AI finishes its trip.
+        if child and child:IsValid() and child:IsAsleep() then CatRoutine.Outside(child) end
+        if child and not (child._yuna_homebound or child.raining or child.components.inventory:IsFull()) then
+            child = nil
+        end
+    end
     local home = child and child.components.homeseeker
     if not home or home:GetHome() ~= hole or child.prefab ~= RESIDENT_PREFABS[hole.prefab] or not child:IsValid()
-        or spawner:IsOccupied() or child == exit.resident or child:IsInLimbo() or not child:IsAsleep()
-        or child.components.health:IsDead() or child.components.inventoryitem:IsHeld()
+        or (spawner and spawner:IsOccupied()) or child == exit.resident or child:IsInLimbo() or not child:IsAsleep()
+        or child.components.health:IsDead() or (child.components.inventoryitem and child.components.inventoryitem:IsHeld())
         or child:HasTag("yuna_possessed") or child.sg:HasAnyStateTag("trapped", "frozen")
-        or child:GetDistanceSqToInst(hole) > RABBIT_RETURN_RANGE * RABBIT_RETURN_RANGE then
+        or child:GetDistanceSqToInst(hole) > RESIDENT_RETURN_RANGE * RESIDENT_RETURN_RANGE then
         exit.returning_resident = nil
         return
     end
@@ -462,11 +537,20 @@ local function CheckResidentReturn(exit)
         exit.resident_return_at = now + math.max(1, home:GetHomeDirectTravelTime())
     elseif now >= exit.resident_return_at then
         exit.returning_resident = nil
-        if IsRabbitPathClear(child, hole) then
+        if IsResidentPathClear(child, hole) then
             -- Use the stock action so moles deposit what they are carrying
             -- before onoccupied brings the same animal inside.
             ACTIONS.GOHOME.fn(BufferedAction(child, hole, ACTIONS.GOHOME))
         end
+    end
+end
+
+local function OnCatcoonRainChanged(exit, raining)
+    local child = exit.resident
+    if raining and child and child:IsValid() and child._yuna_den_running ~= nil
+        and not child:HasTag("yuna_possessed") and not CatcoonBurrow.CanLeave(exit, child) then
+        child._yuna_den_running = nil
+        child.components.locomotor:Stop()
     end
 end
 
@@ -566,6 +650,9 @@ local function Close(exit)
     if exit.resident_return_task then exit.resident_return_task:Cancel() end
     if exit.resident_day_state then
         exit:StopWatchingWorldState(exit.resident_day_state, OnResidentDayChanged)
+    end
+    if exit.hole and exit.hole.prefab == "catcoonden" then
+        exit:StopWatchingWorldState("israining", OnCatcoonRainChanged)
     end
     local hole = exit.hole
     if hole and hole:IsValid() and hole._yuna_exit == exit then
@@ -689,7 +776,9 @@ local function SetUnderground(player, inside)
     end
     -- Identity, not the layout seed, determines which room belongs to this client.
     player._yuna_den_exit:set(inside and player._yuna_burrow or nil)
-    if player == ThePlayer then RefreshView(player) end
+    -- On the host the net value changes immediately. Notify the local listeners
+    -- here as well as relying on the replicated dirty event on remote clients.
+    player:PushEvent("yunadenviewdirty")
 end
 
 local function Leave(player, removing)
@@ -716,7 +805,7 @@ local function Open(hole)
     local exit = SpawnPrefab("yuna_burrow_exit")
     if not exit then return end
     local sx, _, sz = hole.Transform:GetWorldPosition()
-    local seed = Layout.Seed(sx, sz)
+    local seed = hole._yuna_house and hole._yuna_house.seed or Layout.Seed(sx, sz)
     local cx, _, cz = TheWorld.Map:GetTileCenterPoint(tx, ty)
     exit.Transform:SetPosition(cx, 0, cz)
     exit.cx, exit.cz, exit.sx, exit.sz = cx, cz, sx, sz
@@ -731,6 +820,8 @@ local function Open(hole)
     hole._yuna_exit = exit
     if is_catcoonden then
         CatcoonBurrow.Open(exit, PlaceResident)
+        exit:WatchWorldState("israining", OnCatcoonRainChanged)
+        exit.resident_return_task = exit:DoPeriodicTask(1, CheckResidentReturn, 0)
     else
         -- A resident can also run home while somebody is waiting below.
         local spawner = hole.components.spawner

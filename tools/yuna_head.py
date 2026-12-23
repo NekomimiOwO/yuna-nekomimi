@@ -163,67 +163,70 @@ def bangs(view, hood):
 
 
 def front_cowl(lift=0):
-    """The folded edge runs from one shoulder over the fringe to the other."""
+    """A loose arch with two turned edges that fall onto the shoulders."""
     art = Ink(*SIZE)
-    # The nape stays at the neck pivot while the hands draw the brow down.
-    top = 109-lift
-    temple = 139-lift//2
-    art.path("M103 201 L88 205 Q51 203 29 179 L33 180 "
-             "Q5 165 12 130 L8 137 Q8 104 21 83 Q27 69 26 58 "
+    top = 84 - lift
+    temple = 129 - lift//2
+    art.path("M96 202 Q79 216 50 206 L56 205 Q26 204 10 180 Q18 182 20 179 "
+             "Q5 167 8 138 L6 142 Q11 96 22 79 Q28 67 26 56 "
              "Q21 32 24 10 Q25 5 30 7 Q56 15 80 35 Q113 28 151 38 "
              "Q174 19 197 11 Q206 8 206 16 L207 46 Q208 60 203 73 "
-             "Q217 101 214 125 L219 115 Q223 153 201 174 L209 172 "
-             "Q192 194 154 201 L138 206 L124 201 "
-             f"Q169 177 164 {temple} Q161 {top-4} 128 {top+2} "
-             f"Q72 {top-4} 64 {temple} Q58 178 103 201 Z",
-             CREAM, width=4.6)
+             "Q217 98 221 140 L217 132 Q223 159 207 177 L219 174 "
+             "Q202 201 177 199 L185 201 Q160 216 132 203 "
+             f"C172 194 199 165 188 {temple} C176 {top+2} 153 {top+11} 126 {top+5} "
+             f"C86 {top-5} 50 {top+4} 39 {temple} C24 167 54 195 96 202 Z",
+             CREAM, width=4.5)
     art.path("M30 16 Q53 24 74 42 L63 41 Q49 43 38 58 Z", "#f39989", width=2.9)
     art.path("M34 21 L56 34 L45 32 L39 51 Z", "#bd6061", None)
     art.path("M164 44 Q182 28 199 22 L196 63 Q182 49 164 44 Z", "#f39989", width=2.9)
     art.path("M194 30 L179 41 L190 38 L194 53 Z", "#bd6061", None)
-    # One cream edge above the fringe. Small highlights follow the cloth,
-    # leaving the same uninterrupted fabric from the ears to the cheeks.
-    art.path(f"M56 {temple+4} Q57 {top-8} 111 {top-5} "
-             f"Q67 {top-1} 56 {temple+4} Z", "#fff9de", None)
-    art.path(f"M141 {top-4} Q177 {top-1} 170 {temple+9} "
-             f"Q168 {top+7} 141 {top-4} Z", FOLD, None)
-    art.path("M12 133 Q20 158 52 176 L40 161 Q58 183 93 201 "
-             "L65 196 L39 181 L46 183 Q16 167 12 133 Z", FOLD, None)
-    art.path("M207 113 Q217 158 159 187 L171 171 L133 202 "
-             "Q179 192 197 167 L186 174 Q204 152 207 113 Z", FOLD, None)
-    art.path("M76 40 Q92 46 111 46 L100 42 Q121 48 139 45", None, SEAM, 2)
-    art.path("M149 47 Q177 50 194 76 L178 66 Q165 54 149 47 Z", FOLD, None)
+    # Light on the brow, cool shadows where the cloth rolls away from the face.
+    art.path(f"M27 {temple+7} C27 {top+1} 86 {top-24} 142 {top-4} "
+             f"Q71 {top-15} 41 {temple-16} Z", "#fff9de", None)
+    art.path(f"M144 {top} Q194 {top+1} 201 {temple+20} "
+             f"Q193 {temple+1} 185 {temple-15} Q176 {top+8} 144 {top} Z", FOLD, None)
+    art.path(f"M30 {temple-6} Q47 {top-10} 96 {top-5}", stroke=SEAM, width=1.65)
+    if lift < 30:
+        art.path("M76 40 Q92 46 111 46 L100 42 Q121 48 139 45", stroke=SEAM, width=2)
+    art.path("M149 47 Q175 50 191 71 L178 63 Q164 54 149 47 Z", FOLD, None)
     art.path("M27 74 Q49 43 76 46 L65 49 Q45 54 27 74 Z", "#fff9dc", None)
-    art.path("M34 154 Q45 177 80 192 L65 179 Q81 191 102 200", None, INK, 2.5)
-    art.path("M127 201 Q160 189 178 167 L167 184 Q189 175 195 157", None, INK, 2.5)
-    art.hatch(50,65,4,3,-5,9,FOLD)
-    art.hatch(181,88,4,3,5,11)
-    art.hatch(23,139,3,3,5,10)
+    art.path("M12 143 Q20 176 62 192 L48 179 Q64 193 92 203 "
+             "Q73 213 53 205 L64 205 Q28 201 16 184 L33 186 Q12 169 12 143 Z", FOLD, None)
+    art.path("M211 139 Q207 171 166 191 L178 176 Q157 193 136 203 "
+             "Q157 211 177 201 L167 199 Q197 192 211 179 L195 185 Q210 167 211 139 Z",
+             FOLD, None)
+    art.path("M25 174 Q39 197 79 202 L61 193 Q83 201 96 201", width=2.35)
+    art.path("M134 203 Q164 201 185 182 L176 194 Q202 185 208 169", width=2.35)
+    art.path("M30 131 Q26 157 45 172 L38 158 Q36 143 30 131 Z", "#fff9de", None)
+    art.hatch(52, 62, 3, 3, -5, 8, FOLD)
+    art.hatch(186, 83, 3, 3, 5, 10)
+    art.hatch(18, 143, 3, 3, 4, 10)
     return paper(art.finish())
 
 
 def side_cowl(lift=0):
-    """Profile of the same single cream edge. Tuck its lower end under the jaw."""
+    """The lip projects beyond the fringe and hangs free of the cheek."""
     art = Ink(*SIZE)
-    top = 112-lift
-    art.path("M129 201 Q106 211 84 200 L88 204 Q44 195 24 165 L31 167 "
-             "Q7 141 12 114 L15 120 Q15 67 61 42 Q60 26 64 10 Q68 3 112 35 "
+    top = 89 - lift
+    art.path("M141 201 Q114 216 80 205 L87 209 Q42 207 18 180 L29 181 "
+             "Q5 161 10 119 L6 127 Q9 72 61 42 Q60 26 64 10 Q68 3 112 35 "
              "L133 39 Q162 25 176 24 Q184 25 181 62 "
-             f"Q199 83 202 {top+2} Q170 {top-3} 151 {top+18} "
-             "Q131 171 147 189 L131 200 Z", CREAM, width=4.3)
+             f"Q204 73 209 {top+7} Q214 {top+14} 207 {top+14} Q169 {top+1} 139 {top+28} "
+             f"C111 {top+58} 101 183 141 201 Z", CREAM, width=4.4)
     art.path("M70 17 Q86 24 102 39 L93 38 L74 50 Z", "#f39989", width=2.6)
     art.path("M74 23 L89 33 L79 31 L75 44 Z", "#bd6061", None)
     art.path("M140 40 Q161 28 175 27 L174 54 Z", FOLD, None)
-    art.path(f"M139 {top+23} Q151 {top-9} 189 {top-6} "
-             f"Q158 {top-4} 139 {top+23} Z", "#fff9de", None)
-    art.path("M135 186 Q124 161 138 141 L134 156 Q131 173 135 186 Z", FOLD, None)
-    art.path("M21 107 Q23 155 70 179 L60 166 Q80 186 109 201 "
-             "L88 196 Q53 188 31 166 L41 169 Q21 154 21 107 Z", FOLD, None)
-    art.path("M31 158 Q50 182 94 194 L80 183 Q96 194 114 198", None, INK, 2.3)
-    art.path("M91 54 Q109 51 132 59 L121 54 Q143 53 159 63", None, SEAM, 2)
-    art.path("M30 88 Q51 52 75 53 Q50 63 30 88 Z", "#fff5d8", None)
-    art.hatch(47,106,4,3,-6,13,FOLD)
-    art.hatch(94,92,4,3,-6,9)
+    art.path(f"M117 {top+45} Q144 {top-14} 200 {top+7} "
+             f"Q146 {top+1} 117 {top+45} Z", "#fff9de", None)
+    art.path(f"M107 {top+42} Q129 {top-4} 184 {top}", stroke=SEAM, width=1.65)
+    art.path("M103 177 Q95 152 114 130 Q98 164 124 190 L107 178 Z", FOLD, None)
+    art.path("M17 120 Q19 164 78 185 L67 172 Q92 188 128 200 "
+             "Q102 210 84 201 Q48 196 33 181 L47 186 Q17 168 17 120 Z", FOLD, None)
+    art.path("M24 159 Q47 191 92 195 L74 184 Q103 199 134 201", width=2.4)
+    art.path("M91 54 Q109 51 132 59 L121 54 Q143 53 159 63", stroke=SEAM, width=2)
+    art.path("M25 99 Q41 58 75 53 Q46 66 25 99 Z", "#fff5d8", None)
+    art.hatch(46, 105, 4, 3, -6, 13, FOLD)
+    art.hatch(87, 92, 4, 3, -6, 9)
     return paper(art.finish())
 
 
@@ -231,21 +234,23 @@ def back_cowl():
     art = Ink(*SIZE)
     art.path("M25 72 Q20 30 25 11 Q27 6 32 9 Q65 20 81 35 "
              "Q113 28 151 38 Q175 20 199 11 Q210 9 204 72 "
-             "Q218 111 215 124 L220 119 Q225 164 178 189 L184 189 "
-             "Q122 214 71 197 L75 199 Q8 180 13 123 L8 129 Q10 99 25 72 Z",
-             CREAM, width=4.5)
+             "Q218 103 219 126 L215 120 Q224 155 207 172 L216 168 "
+             "Q203 191 175 198 L181 199 Q150 214 113 205 "
+             "Q72 215 46 199 L54 198 Q24 194 12 168 L20 175 "
+             "Q4 154 11 121 L6 130 Q9 100 25 72 Z", CREAM, width=4.5)
     art.path("M32 16 L49 49 L34 42 Z", FOLD, None)
     art.path("M200 21 L184 52 L194 46 Z", FOLD, None)
-    art.path("M17 118 Q30 162 91 173 L78 166 Q140 193 207 146 "
-             "Q179 196 108 199 Q35 190 17 137 Z", FOLD, None)
-    art.path("M109 34 Q131 117 113 200", stroke=SEAM, width=2)
-    art.path("M34 153 Q58 181 101 186 L82 177 Q101 186 110 186", width=2.2)
-    art.path("M127 193 Q158 188 180 172", width=2.1)
-    art.hatch(52,119,5,4,-9,16)
-    art.hatch(182,149,4,4,-10,13)
-    for i in range(6):
-        y = 57+i*22
-        art.path(f"M114 {y} L126 {y-3}", stroke=SEAM, width=1.6)
+    art.path("M15 136 Q29 177 84 180 L70 169 Q125 197 177 161 L166 175 "
+             "Q202 163 212 138 Q203 177 187 182 L201 179 "
+             "Q183 201 114 202 Q78 207 50 197 L60 196 Q24 187 15 136 Z", FOLD, None)
+    art.path("M109 34 Q130 98 116 154 Q111 174 115 184", stroke=SEAM, width=2)
+    art.path("M23 163 Q46 192 89 194 L74 184 Q103 196 133 192", width=2.3)
+    art.path("M130 200 Q163 196 189 174 L178 190 Q199 182 204 167", width=2.3)
+    art.hatch(53, 119, 5, 4, -9, 16)
+    art.hatch(182, 143, 4, 4, -10, 13)
+    for i, x in enumerate((115, 118, 120, 119, 116, 114)):
+        y = 56+i*22
+        art.path(f"M{x-6} {y} L{x+6} {y-3}", stroke=SEAM, width=1.6)
     return paper(art.finish())
 
 
@@ -257,11 +262,11 @@ def hood_inset(view, lift):
     """Keep the face and fringe beneath the rim, with overlap for filtering."""
     inset = Ink(*SIZE)
     if view == 0:
-        inset.path(f"M49 {91-lift} L177 {91-lift} L178 166 "
-                   "Q169 185 134 198 L90 198 Q49 179 49 155 Z", "#ffffff", None)
+        inset.path(f"M29 {68-lift} L199 {68-lift} L202 167 "
+                   "Q187 189 142 198 L88 198 Q34 185 27 158 Z", "#ffffff", None)
     elif view == 1:
-        inset.path(f"M121 {85-lift} L190 {85-lift} L201 {114-lift} "
-                   "L211 151 L194 196 L143 196 L121 176 Z", "#ffffff", None)
+        inset.path(f"M103 {67-lift} L182 {67-lift} L201 {104-lift} "
+                   "L211 152 L194 196 L122 196 L99 174 Z", "#ffffff", None)
     # The rear view is entirely fabric.
     return inset.finish().getchannel("A")
 

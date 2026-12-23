@@ -1,16 +1,16 @@
-# Yuna — The Nimble Nekomimi
+# Yuna — The Nekomimi
 
-Character guide for **1.9.15** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and ambush](#hood-and-food)
+Character guide for **1.9.63** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
-Yuna can run on all fours, ambush enemies and leave her body to possess creatures. Her body remains vulnerable while her spirit is away. If she dies, her ghost can still possess creatures or return through her own remains.
+Yuna can run on all fours and leave her body to possess creatures. Her body remains vulnerable while her spirit is away. If she dies, her ghost can still possess creatures or return through her own remains. She can also earn a Catcoon's trust and give it a home where its spirit can return.
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.15.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.63.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
-English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, save and reload the world. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nimble Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
+English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, save and reload the world. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
 ## Controls
 
@@ -27,6 +27,8 @@ English is the default in the world. To switch to Brazilian Portuguese, open Yun
 | Shift while moving | Sprint as a host |
 | Left mouse | Select a host while projected or lock onto an enemy as a combat host |
 | Right mouse on a burrow, hollow stump or exit | Enter or return to the surface |
+| Right mouse on the ground while holding the Straw Ball | Toss the ball for the Catcoon |
+| Right mouse on a placed Moving Kit | Give the companion or its spirit a home |
 | Shift + right mouse on an entrance | Open the passage for guests for 10 seconds |
 | Right mouse | Select a host as a spirit or ghost, release a host or revive at your own bones |
 | Space | Choose the nearest host while projected or use your host's special |
@@ -38,6 +40,8 @@ If you rebind meditation, hold Shift and press your new key to charge the bell.
 
 Yuna starts with **150 health, 150 hunger, 150 sanity, 100 mana and 100 stamina**. She carries two pond fish, a twig and a piece of flint. Her hood starts down and her Spirit Bell starts equipped with one charge. The host can change her base health, hunger, sanity, claw damage, starting hood, night vision and feral speed and hunger settings. The values below use the defaults.
 
+- **Dusk.** Yuna is immune to light-based sanity drain at dusk wherever she is. In caves, she follows the cave clock. Auras and wetness still affect sanity.
+
 ## Burrows and guests
 
 **Right-click** an entrance or the opening inside to cross. Yuna can enter on foot in her normal stance without spending mana. Flooded holes are closed. Dismount and put down heavy loads first.
@@ -48,6 +52,8 @@ As Yuna, **Shift + right-click** a rabbit hole, molehill or hollow stump to invi
 - The roof shelters visitors, residents and loose items from rain. Rain and thunder are muffled. The room lighting stays steady across the day and full moons. The world’s clock, seasons and temperature still apply. Surface birds stay outside the rooms.
 - Rooms run on the same server. The last visitor to leave frees the room. Destroying the entrance sends visitors back outside with the items they have already collected. A disconnect or a server restart places you at the surface entrance on your next login.
 - The server keeps the timer. With network delay, an entrance can still look open when the server has already closed the invitation.
+
+Burrows keep their own lighting when Yuna enters or leaves feral stance. Structures and deployable items such as walls stay outside. You can craft inventory items inside.
 
 ## Rabbit burrows
 
@@ -65,16 +71,139 @@ The hill keeps any unclaimed items when the last visitor leaves. If the hill is 
 
 ## Catcoon hollow stumps
 
-Use **Enter stump** on right-click to enter a smaller wood-and-moss room. Left-click still offers **Ransack**. The Catcoon appears if it is home or returns while you are there. You can pick up items from its cache.
+Use **Enter stump** on right-click to enter a smaller wood-and-moss room. Left-click still offers **Ransack**. The Catcoon appears if it is home or returns while you are there. It can leave after the stump's normal release delay when the weather allows. It may come back to shelter from rain or deposit items. You can pick up items from its cache.
 
 Unclaimed cache items go back into the stump when the last visitor leaves. Destroying the stump sends visitors, loose items and any resident inside back to the surface.
 
+### Play fetch
+
+Craft the **Straw Ball** with 3 Cut Grass and equip it in your hands. On the surface, it attracts a wild or friendly Catcoon within 10 units. Friends take priority. While Yuna holds the ball and stays nearby, the Catcoon watches her and waits for the throw.
+
+Right-click solid ground within **9 units**. The Catcoon chases the ball, pounces, paws at it and carries it back to Yuna. If danger or distance interrupts the game, the ball stays on the ground and the round doesn't count.
+
+After **three completed returns**, the same wild Catcoon follows Yuna for 120 seconds. At 40, 60 and 80 trust, friendship lasts 180, 210 and 240 seconds respectively. Playing during friendship still counts toward daily trust.
+
+### Taming a Catcoon
+
+Before fitting a collar, examine the Catcoon to see trust and today's progress. After that, the panel shows the numbers and examining your companion gives a line from Yuna. At 20 trust it may approach Yuna. At 40, right-click a calm Catcoon to pet it.
+
+| Care | Trust | Daily limit |
+|---|---:|---:|
+| Completed fetch | +2 | 3 |
+| Give meat | +2 | 1 |
+| Give fish | +4 | 1 |
+| Pet | +2 | 1 |
+| Stay close for 60 seconds while it follows Yuna | +2 | 1 |
+
+Each pair can earn up to **10 points per day**. Give food directly to the Catcoon. It accepts regular and monster meat raw, cooked or dried, fish, eggs and meals DST classifies as meat. At 100 trust, one surface Catcoon becomes your companion. The bond stays with the resident inside its hollow stump. Only its owner can feed it, play fetch with it or possess it. In Follow mode it resumes following when Yuna is nearby. At 20 or more trust, automatic gifts have a one-day cooldown.
+
+Hitting it costs 15 trust. From day four without food, it loses 2 trust per active day. Time offline does not count. Hunger never ends companionship or sends it home. Spirit lives preserve the bond after death. Only initial taming requires 100 trust. The companion remains yours and accepts orders even at zero trust.
+
+### Moving your Catcoon
+
+In Yuna's crafting tab, place a **Catcoon Moving Kit** on solid ground on the surface using 4 Boards, 2 Rope, 6 Cut Grass and 1 Honey. Look for the Cat Tail icon. Bring your tame Catcoon within 10 units and right-click the kit to **Set new home**. Only the builder can use it. Wait for the Catcoon to walk over and enter.
+
+Wait for guests to leave the old stump and for its invitation to expire. If the stash is too full for the items carried by the Catcoon, take some out before trying again. The move preserves the bond, lives, health, stash and interior layout. The original stump can shelter the spirit if the current home is destroyed. Hammering the abandoned stump yields **2 Logs** and removes that shelter. The game records the original stump for moves made since version 1.9.53.
+
+The empty kit and abandoned stump cannot spawn animals. The new home only releases your companion. For a living companion without a previous stump, the kit creates a home with one life.
+
+### Bond Collar
+
+Once you have a tame Catcoon, craft the collar in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Pick it up from your inventory and right-click your companion to fit it. Then right-click your Catcoon to open its menu.
+
+- The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow**, **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks only for targets with the same small-creature tag that wild Catcoons hunt, such as rabbits and grounded birds. **Peaceful** stops it from starting hunts.
+- In **Hunt**, a companion outside and within 16 units of Yuna can help against an enemy she is fighting. The enemy must be within 12 units of the Catcoon. It needs strictly more current HP than its opponent and over 40% of its own maximum HP. It avoids bosses, players and allied pets. Hounds, spiders and bees within 9 units of the target count as part of the pack, along with nearby enemies already attacking the pair. Against multiple opponents, it needs more HP than their combined current HP plus half their combined base damage.
+- If it loses that advantage, or faces danger in Peaceful mode, it retreats to a safe stump for at least 30 seconds, then resumes its prior order. With no safe stump it tries to run away. Special lines while examining or interacting play occasionally, with a shared 18-second interval.
+- The collar panel shows level, XP and HP. An autonomous finishing blow earns 8 XP on natural prey or 20 XP on an enemy fought with Yuna. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP increases by 5 per level up to level 10, then by 17 at level 11, 19 at level 12 and 2 more each level thereafter. The Catcoon has 195 HP and 34 damage at level 10, 420 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.
+- **Contentment** starts at 100% on taming and falls by **10 percentage points per active day** of the owner. Older saves convert the previous meter on first check. Hunger shows below 40%. Orders and ownership still work at zero.
+- Fish adds 50 points, large meat 35, small meat 20 and monster meat 15. The first three completed fetches each add 8 and the first pet adds 5 each day. A light nap observed after 5 seconds inside the stump adds 10 and one outside near Yuna adds 5, once each per day. A closed stump storing its resident as a count does not simulate naps.
+- Each companion receives one **Straw Ball**, including in older saves. It goes into the stump or the companion's inventory if the home is unavailable or full. Taking the ball does not generate a replacement.
+- **Stay** sets a home point on the surface. The Catcoon wanders and returns near that point. It may walk about 12 units away. Inside a stump, Stay keeps it in the room until you select Follow or Free, or the visit ends.
+- **Go home** requests one trip. The order switches to Free on arrival. If the surface AI sleeps during your visit, the mod simulates a clear trip of up to 24 units. If the Catcoon crosses the entrance while the panel is open, reopen it near your companion before giving another order.
+- **Free** alternates roaming and rest, independently of Hunt or Peaceful. Lower trust favours longer rests within each contentment range. Rain, a full inventory, combat and pathfinding can affect timing. Entering a resting companion's home preserves its deadline.
+
+| Trust | Bond | Time until it tries to go home in Free mode |
+|---|---|---|
+| 0–19 | Resentful | 30 s, no spontaneous gifts |
+| 20–39 | Wary | 150 s |
+| 40–59 | Comfortable | 105 s |
+| 60–79 | Attached | 120 s |
+| 80–99 | Loyal | 150 s |
+| 100 | Spirit bond | 180 s |
+
+| Contentment | Rest inside the stump |
+|---|---|
+| 80–100% | 15–30 s |
+| 60–79% | 30–60 s |
+| 40–59% | 60–90 s |
+| 20–39% | 90–150 s |
+| Below 20% | 150–240 s |
+
+- At 100 trust, possessing your own companion costs 25% less mana. If it dies at that level, its living owner loses 5 sanity while on the same shard.
+- Save the name within 24 units and on the same side of the entrance. If the animal dies or crosses the entrance, reopen the panel near the living companion. Other orders still require a range of 4 units.
+- Its chosen name appears above it except while possessed. Clear the name and save to hide the text.
+- Playing fetch, hunting, petting or spending time together, and giving objects shape its personality. It accepts petals, pine cones, acorns, twiggy tree cones and rocks as gifts. The most practiced activity wins once it reaches six points in its category.
+- **Playful** gives Yuna 1 sanity on up to two eligible returns a day. **Hunter** deals 20% more damage against small prey while unpossessed. **Affectionate** gives nearby Yuna up to 1 sanity per minute while napping. **Collector** has a 20% chance to add variety to its natural hairball gift.
+- The owner's map shows the Catcoon's collar location or its stump while it is inside. Its name, chosen behavior and personality follow the resident into and out of the stump and across saves.
+
+
+### Catcoon levels and XP
+
+| Level | Max HP | Base damage | Total XP | Natural prey from level 1 |
+|---:|---:|---:|---:|---:|
+| 1 | 150 | 25 | 0 | 0 |
+| 2 | 155 | 26 | 32 | 4 |
+| 3 | 160 | 27 | 76 | 10 |
+| 4 | 165 | 28 | 132 | 17 |
+| 5 | 170 | 29 | 200 | 25 |
+| 6 | 175 | 30 | 280 | 35 |
+| 7 | 180 | 31 | 372 | 47 |
+| 8 | 185 | 32 | 476 | 60 |
+| 9 | 190 | 33 | 592 | 74 |
+| 10 | 195 | 34 | 720 | 90 |
+| 11 | 212 | 35 | 880 | 110 |
+| 12 | 231 | 36 | 1064 | 133 |
+| 13 | 252 | 37 | 1272 | 159 |
+| 14 | 275 | 38 | 1504 | 188 |
+| 15 | 300 | 39 | 1760 | 220 |
+| 16 | 327 | 40 | 2040 | 255 |
+| 17 | 356 | 41 | 2344 | 293 |
+| 18 | 387 | 42 | 2672 | 334 |
+| 19 | 420 | 43 | 3024 | 378 |
+| 20 | 455 | 44 | 3400 | 425 |
+
+The prey column assumes 8 XP per kill and no deaths. Reaching level 20 with only 20 XP finishing blows takes 170 kills. Both sources can be mixed, and spare XP carries into the next level.
+
+At five prey per game day from level 1, reaching level 19 takes about 76 days and level 20 takes 85 days. A default year lasts 70 game days, or 9 hours and 20 minutes of world time. Taming time and the number of finishing blows affect the actual pace.
+
+### Catcoon spirit lives
+
+Your companion loses **10 trust** on death and spends a stump life if one remains. Its spirit appears where it died, fades over **1.6 seconds**, then slowly hovers above its bed in the stump.
+
+| Situation | How your companion returns |
+| --- | --- |
+| The stump has lives left | The Catcoon can emerge after **one world day** with full health and its name, collar and personality. |
+| The stump is exhausted | Right-click it to **Call back Catcoon**. Only the owner can pay **40 mana, 2 Nightmare Fuel and 1 Purple Gem**. The full rite restores **nine lives** and starts the one-day wait. |
+| You have a Soul Fragment | Hold the fragment on your cursor and right-click the exhausted stump. The offering restores **one life** and starts the same wait. Anyone can pick it up. Only Yuna can offer it to her own companion. |
+| The current home is gone | The spirit can use its original stump if it is still standing. If the kit says the spirit already has a home, inspect that stump. The Bond Collar marks it on the owner's map. |
+| Neither stump is available | Place a **Moving Kit** on solid ground and right-click it to give the spirit a new home. It reaches the nest after **30 in-game seconds**, with any remaining lives preserved. If it has no lives, it can receive an offering once it arrives. |
+
+The spirit leaves the nest when a rite or Soul Fragment starts the return. A spirit waiting for a home still counts as Yuna's one companion. The reserved stump houses only that Catcoon.
+
+**Soul Fragment.** A wild Catcoon has a **20% chance** to drop one when its death spends a stump life, if Yuna deals the final blow or damaged it in the previous **20 seconds**. Damage from a creature she is possessing also counts. The fragment comes from the life already spent by the game.
+
+**Naps.** Every 5 seconds, the game checks whether the injured companion has been in light sleep for at least 5 seconds. If so, it heals **1 HP**. Healing stops when awake, in deep sleep or while possessed.
+
+![Soul Fragment and Catcoon spirit sprites](tools/sprites_catcoon/sprites.png)
+
 ## Feral stance and claws
 
-Press **Z** with at least 15 stamina. Yuna puts away her held item if there is room. She moves 40% faster, deals 50% more damage and loses hunger 15% faster. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
+Yuna runs on all fours. When you stop moving, she stays crouched, breathing and swaying her tail. Press **Z** again to stand up in 0.4 seconds.
 
-- **Claws** deal 27.2 damage standing and 40.8 on all fours. The configured attack periods are 0.35 s and 0.28 s respectively. With empty hands, left-click a valid enemy, wild hive or den. Normal interactions take priority. Trees, rocks and buildings still require the appropriate tools.
-- **Bleeding Claws** trigger on the third qualifying unarmed feral hit, with at most 3.5 s between hits. The third hit adds 15 damage and restores 2 stamina if the target survives the regular hit. A surviving target bleeds for 6 damage per second for 4 s. A new bleed refreshes the duration. Structures do not trigger the combo, bleed or ambush.
+With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Yuna puts away her held item if there is room. She moves 40% faster, deals 50% more damage and loses hunger 15% faster. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
+
+- **Claws** have a base reach of 2 units standing and 3 on all fours. They deal 27.2 damage standing and 40.8 on all fours. The configured attack periods are 0.35 s and 0.28 s respectively. Yuna has a 15% chance to miss a melee hit in either stance. A miss deals zero damage and applies no on-hit effects. With empty hands, left-click a valid enemy, wild hive or den. Normal interactions take priority. Trees, rocks and buildings still require the appropriate tools.
+- **Bleeding Claws** trigger on the third qualifying unarmed feral hit, with at most 3.5 s between hits. The third hit adds 15 damage and restores 2 stamina if the target survives the regular hit. A surviving target bleeds for 6 damage per second for 4 s. A new bleed refreshes the duration. Each tick produces a brief blood spatter on the target. Structures do not trigger the combo or bleed.
 - **Night vision** works at night in feral stance even when standing still or attacking. It protects against darkness attacks. A full moon already lights the surface. Caves use their own clock. Leaving feral stance or becoming a ghost ends the effect.
 
 ### Stamina per second
@@ -99,17 +228,19 @@ Press **H** to raise or lower your hood. The game saves your choice. In the mod 
 
 In 1.8.8, the cream edge meets the collar. The hood tucks away the ribbon and loose strands, while Yuna's bangs still cover her eyes. [See all three angles](tools/yuna_capuz_gola.png) · [See running, meditation and attack poses](tools/yuna_hood.png)
 
-| Equipment | Rain protection from the hood | Ambush |
-| --- | ---: | --- |
-| Hood up, no hat | 70% | Ready when red particles appear |
-| Hood down | 0% | Disabled |
-| Hat equipped | 0% | Disabled |
+| Equipment | Rain protection from the hood |
+| --- | ---: |
+| Hood up, no hat | 70% |
+| Hood down | 0% |
+| Hat equipped | 0% |
+
+**Wetness sensitivity.** At 35 wetness or higher, Yuna loses 50% more sanity from body wetness, up to 5 points per minute at full wetness. Wet equipment adds its usual drain.
 
 With a hat equipped, H is disabled. Equipping a hat during the gesture cancels it. Your hat retains its own effects. If your hood is still up when you remove the hat, the hood's protection returns automatically.
 
-**Ambush.** At dusk, at night or in caves, stay out of combat for 8 s. Once red particles appear, your first qualifying claw or weapon strike against a creature deals 75% extra damage, rounded to the nearest point, with a minimum bonus of 15. For example, a hit for 40 gains another 30. The cooldown is 10 s. Striking a structure does not trigger Ambush.
+**Carnivore.** Yuna eats meat, fish and recipes the game classifies as meat, including meatballs and bacon and eggs. She cannot eat fruit, vegetables or vegetarian dishes. Meat gives **15% more health, hunger and sanity whenever the food restores them**. Prepared fish and seafood dishes give **25% more healing in total**. A dish that normally restores 40 health restores 50. Fish and fish dishes grant an extra 3 sanity. Raw meat does not drain sanity.
 
-**Prepared fish and seafood dishes** heal 25% more with the hood up or down. A dish that normally restores 40 health restores 50. Hunger, sanity and negative health effects are unchanged.
+**Monster meat.** Yuna can eat raw, cooked and dried monster meat and dishes with the same food property, such as monster lasagna, without their usual damage or sanity loss. Regular food follows the usual freshness and negative food-effect rules. Her diet works with the hood up or down.
 
 ## Mana and evasion
 
@@ -141,11 +272,15 @@ A small blue spirit above the host shows nearby players that Yuna is inside. It 
 The [action bar](tools/yuna_actions.png) shows keys and cooldowns in tenths of a second. Blink dims below 10 mana. The host's health replaces Yuna's health on the HUD.
 
 - Birds start on the ground. Press Space or F to take off or land. Hopping or landing on an armed Bird Trap can trigger it. Flying over it is safe.
+- If a host disappears without dying, Yuna regains control in spirit form at its last position without spirit shock. If she was already dead, she returns as a ghost.
 - Rabbits, spiders, frogs and other compatible prey trigger ordinary Traps. Capture releases Yuna without spirit shock. The trap uses the game's normal loot rules.
 - Moleworms dig at their normal animation speed. Shift speeds up underground travel. Space or F switches between the surface and underground.
-- A Catcoon can pounce with a target or produce a hairball without one. Its defensive hiss no longer interrupts your inputs during possession.
+- A Catcoon can pounce with a target or produce a hairball without one. The gift stays on the ground. Hairball has a six-minute cooldown shared across Catcoons possessed by the same Yuna. Its defensive hiss no longer interrupts your inputs during possession.
+- Squid ink, spider healing, vent mite breath, mutated buzzard fire and Molebat summoning use the game's native cooldowns. A Molebat needs a target and can only summon when it has no ally. A Merm Guard needs the royal trident buff for its triple strike.
 - Other specials include defensive shells, a worm lure, spider leaps, spit and charges. The peaceful Gingerbread Pig can be possessed during Winter's Feast.
 - Compatible creatures from other mods get movement, sprint, Blink and release controls. Attack controls and specials only appear when supported.
+
+**Sanity shadows.** Crawling Horrors, Terrorbeaks and other sanity shadows release the host when possession ends. Pending attacks between them are cancelled and the animal resumes its normal AI. DST still determines how shadows target players with low sanity.
 
 ## Spirit Bell and revival
 

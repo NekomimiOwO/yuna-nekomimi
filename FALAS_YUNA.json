@@ -1,0 +1,527 @@
+{
+  "personagem": "Yuna",
+  "versao_mod": "1.9.63",
+  "total_falas_personalizadas_ativas": 50,
+  "como_revisar": [
+    "O campo trigger descreve quando cada texto é usado. Os campos pt_BR e en guardam o texto da versão atual.",
+    "As falas de jogo ativas estão nos dois primeiros grupos. A citação de menu e as falas silenciosas do capuz têm grupos próprios.",
+    "As adaptações em português indicam o estado usado pelo DST. As chaves legadas ausentes ficam como referência histórica.",
+    "Textos de HUD, nomes de ações e traduções genéricas do jogo ficam fora da revisão.",
+    "Falas especiais de exame e cuidado do Catcoon podem ocorrer a cada 18 segundos, com chance de sair em cada oportunidade. O restante do jogo conserva as condições do trigger."
+  ],
+  "falas_automaticas": [
+    {
+      "id": "ate_fish",
+      "trigger": "Ao terminar de comer algo que o mod identifica como peixe ou fruto do mar.",
+      "pt_BR": "Nya~! Peixinho delicioso! :3",
+      "en": "Nya~! Delicious fish! :3",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    },
+    {
+      "id": "need_stamina",
+      "trigger": "Ao tentar entrar na postura selvagem com menos de 15 de estamina.",
+      "pt_BR": "Sem estamina suficiente para o modo selvagem!",
+      "en": "I need more stamina to go feral!",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    },
+    {
+      "id": "out_stamina",
+      "trigger": "Quando a estamina zera de quatro e Yuna volta a ficar em pé.",
+      "pt_BR": "Sem fôlego... preciso recuperar estamina!",
+      "en": "I'm out of breath... I need a rest!",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    },
+    {
+      "id": "ambush",
+      "trigger": "Ao acertar a Caça Furtiva. Requer capuz levantado, cabeça livre, pelo menos 8 segundos fora de combate e recarga disponível. Vale ao entardecer, à noite ou nas cavernas.",
+      "pt_BR": "Ataque furtivo! Nya~!",
+      "en": "Sneak attack! Nya~!",
+      "arquivo": "scripts/yuna_skills.lua"
+    },
+    {
+      "id": "need_blink",
+      "trigger": "Ao tentar usar Blink com a ação disponível e menos de 10 de mana, no próprio corpo ou possuindo um animal.",
+      "pt_BR": "Sem mana para usar blink!",
+      "en": "Not enough mana to blink!",
+      "arquivo": "scripts/yuna_skills.lua"
+    },
+    {
+      "id": "need_spirit",
+      "trigger": "Ao tentar iniciar a projeção ou uma possessão elegível com menos de 5 de mana.",
+      "pt_BR": "Preciso de pelo menos 5 de mana!",
+      "en": "I need at least 5 mana!",
+      "arquivo": "scripts/yuna_projection.lua"
+    },
+    {
+      "id": "out_mana",
+      "trigger": "Quando a mana zera durante uma possessão e o controle do animal termina.",
+      "pt_BR": "Sem mana espiritual...",
+      "en": "Out of spirit mana...",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    },
+    {
+      "id": "shock",
+      "trigger": "Quando a criatura possuída morre e Yuna volta ao corpo ainda viva após o choque espiritual.",
+      "pt_BR": "Ai! O choque espiritual feriu meu corpo!",
+      "en": "Ouch! I felt that all the way back in my body!",
+      "arquivo": "scripts/yuna_projection.lua"
+    },
+    {
+      "id": "no_target",
+      "trigger": "Ao usar um especial de possessão que precisa de um alvo quando ele está disponível, mas não há alvo válido ao alcance.",
+      "pt_BR": "Nenhum alvo ao alcance!",
+      "en": "No target in range!",
+      "arquivo": "scripts/yuna_projection.lua"
+    },
+    {
+      "id": "need_bell",
+      "trigger": "Ao tentar carregar sem um guizo no inventário principal ou equipado. Também vale se o guizo usado para iniciar o ritual não estiver mais disponível na conclusão.",
+      "pt_BR": "Preciso do Guizo Espiritual no inventário.",
+      "en": "I need my Spirit Bell in my inventory.",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "full_bell",
+      "trigger": "Ao tentar carregar um guizo que já tem carga.",
+      "pt_BR": "O guizo já está carregado.",
+      "en": "My bell is already charged.",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "need_mana",
+      "trigger": "Ao tentar carregar um guizo vazio com menos de 50 de mana.",
+      "pt_BR": "Preciso de 50 de mana para o guizo.",
+      "en": "I need 50 mana to charge my bell.",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "need_fuel",
+      "trigger": "Ao tentar carregar um guizo vazio com mana suficiente, sem Combustível do Pesadelo no inventário.",
+      "pt_BR": "Preciso de 1 Combustível do Pesadelo.",
+      "en": "I need one Nightmare Fuel.",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "charging",
+      "trigger": "Ao iniciar o ritual de 3 segundos de recarga do guizo com Shift + V.",
+      "pt_BR": "Carregando o guizo...",
+      "en": "Charging my bell...",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "charged",
+      "trigger": "Ao concluir o ritual, gastar os recursos e colocar uma carga no guizo.",
+      "pt_BR": "Guizo espiritual carregado!",
+      "en": "My Spirit Bell is charged!",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "emergency_in",
+      "trigger": "Ao tentar reviver nos próprios ossos sem uma carga de guizo enquanto o retorno de emergência ainda está em recarga.",
+      "pt_BR": "Emergência em ",
+      "en": "Emergency revival in ",
+      "arquivo": "scripts/yuna_bell.lua",
+      "sufixo": "O jogo acrescenta o tempo restante em m:ss."
+    },
+    {
+      "id": "exhausted",
+      "trigger": "Ao completar o retorno de emergência nos próprios ossos sem uma carga de guizo.",
+      "pt_BR": "Retorno de emergência! Estou exausta por 5 minutos.",
+      "en": "I'm back! I'll be exhausted for 5 minutes.",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "revived",
+      "trigger": "Ao reviver nos próprios ossos gastando a carga do Guizo Espiritual.",
+      "pt_BR": "O guizo me trouxe de volta!",
+      "en": "My bell brought me back!",
+      "arquivo": "scripts/yuna_bell.lua"
+    },
+    {
+      "id": "den_blocked",
+      "trigger": "Ao terminar o salto de entrada quando a sala dentro da toca não pode ser aberta.",
+      "pt_BR": "O túnel está bloqueado.",
+      "en": "The tunnel is blocked.",
+      "arquivo": "scripts/yuna_burrow.lua",
+      "observacao": "Convidados também podem dizer essa fala."
+    },
+    {
+      "id": "fetch_trust",
+      "trigger": "Ao devolver a bolinha antes da amizade temporária.",
+      "pt_BR": "Trouxe de volta! Quer mais uma?",
+      "en": "You brought it back! Another throw?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "fetch_friend",
+      "trigger": "Ao iniciar a amizade temporária após a terceira devolução.",
+      "pt_BR": "Agora somos amigos!",
+      "en": "We're friends now!",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_tamed",
+      "trigger": "Ao concluir a domesticação.",
+      "pt_BR": "Você me escolheu? Eu tava torcendo por isso.",
+      "en": "You picked me? I was hoping you would.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_fish",
+      "trigger": "Ao dar peixe pela primeira vez no dia.",
+      "pt_BR": "Guardei o melhor pedaço pra você. Não conta pra minha barriga.",
+      "en": "I saved you the best bit. Don't tell my tummy.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_meat",
+      "trigger": "Ao dar carne pela primeira vez no dia.",
+      "pt_BR": "Calma, dentinho! Meus dedos ainda estão aí.",
+      "en": "Easy, little teeth! My fingers are still there.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_fetch",
+      "trigger": "Na primeira devolução do dia de um amigo ou companheiro.",
+      "pt_BR": "Já voltou? Tá treinando até dormindo?",
+      "en": "That fast? Have you been practising in your sleep?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_fetch_again",
+      "trigger": "Na segunda e terceira devoluções do dia de um amigo ou companheiro.",
+      "pt_BR": "Tá bom, mais uma. A última, eu juro.",
+      "en": "All right, one more throw. Last one, I promise.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_pet_soft",
+      "trigger": "Ao acariciar com 40 a 79 de confiança.",
+      "pt_BR": "Bem atrás da orelhinha, né?",
+      "en": "Right behind the ears, huh?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_pet_purr",
+      "trigger": "Ao acariciar a partir de 80 de confiança.",
+      "pt_BR": "Prrrr... Pera, qual de nós dois fez isso?",
+      "en": "Prrrr... Wait, which one of us was that?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_pet_shy",
+      "trigger": "Ao acariciar um companheiro com menos de 40 de confiança.",
+      "pt_BR": "Só um cafuné de leve. Prontinho.",
+      "en": "Just a little scratch. There you go.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_company",
+      "trigger": "Ao obter confiança pelo tempo juntos.",
+      "pt_BR": "Gosto de ouvir seus passinhos junto dos meus.",
+      "en": "I like having your little footsteps next to mine.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_sorry",
+      "trigger": "Quando Yuna acerta um Catcoon com registro de vínculo.",
+      "pt_BR": "Ai, meus bigodes! Desculpa, pequenino.",
+      "en": "Oh, whiskers! I'm sorry, little one.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "collar_name_done",
+      "trigger": "Ao salvar um nome.",
+      "pt_BR": "Esse nome combina com seus bigodes!",
+      "en": "That name suits those whiskers!",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "collar_name_clear",
+      "trigger": "Ao apagar o nome.",
+      "pt_BR": "Por enquanto vou te chamar de pequenino.",
+      "en": "Little one it is, for now.",
+      "arquivo": "scripts/yuna_strings.lua"
+    }
+  ],
+  "falas_ao_examinar": [
+    {
+      "id": "inspect_catcoon",
+      "trigger": "Ao examinar um Catcoon sem descrição personalizada do vínculo.",
+      "pt_BR": "Um primo gatinho! Vamos correr de 4 patas juntos? :3",
+      "en": "A little cousin! Race you on all fours? :3",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.CATCOON"
+    },
+    {
+      "id": "inspect_fish",
+      "trigger": "Ao examinar o peixe cru que usa a chave FISH do jogo. Outras espécies têm entradas próprias.",
+      "pt_BR": "Nyaaa! Peixinho fresco!! Meu favorito! :3",
+      "en": "Nyaaa! Fresh fish! My favorite! :3",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.FISH"
+    },
+    {
+      "id": "inspect_fish_cooked",
+      "trigger": "Ao examinar o peixe assado que usa a chave FISH_COOKED do jogo.",
+      "pt_BR": "Cheirinho maravilhoso de peixe assado! Nya~!",
+      "en": "Grilled fish smells so good! Nya~",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.FISH_COOKED"
+    },
+    {
+      "id": "inspect_hound",
+      "trigger": "Ao examinar um cão de caça comum.",
+      "pt_BR": "Hsss! Sai pra lá, cachorrão feio!",
+      "en": "Hsss! Back off, you big mutt!",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.HOUND"
+    },
+    {
+      "id": "inspect_monstermeat",
+      "trigger": "Ao examinar Carne de Monstro crua.",
+      "pt_BR": "Cheira estranho, mas meu estômago felino aguenta! Nya~",
+      "en": "Smells odd... but this kitty can stomach it! Nya~",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MONSTERMEAT"
+    },
+    {
+      "id": "inspect_describe_generic",
+      "trigger": "Ao examinar um objeto que usa a descrição genérica da personagem.",
+      "pt_BR": "Nya~ O que é isso? :3",
+      "en": "Nya~ What's this? :3",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE_GENERIC"
+    },
+    {
+      "id": "bell_yuna",
+      "trigger": "Ao examinar um Guizo Espiritual jogando como Yuna, com ou sem carga.",
+      "pt_BR": "Quando está carregado, consigo ouvi-lo até do outro lado.",
+      "en": "When it's charged, I can hear it from the other side.",
+      "arquivo": "modmain.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL"
+    },
+    {
+      "id": "den_inspect",
+      "trigger": "Ao examinar a saída dentro de uma toca de coelho, toupeira ou tronco oco de Catcoon.",
+      "pt_BR": "Sinto cheiro de ar fresco vindo desse túnel.",
+      "en": "I can smell fresh air up this tunnel.",
+      "arquivo": "modmain.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_BURROW_EXIT",
+      "observacao": "Também é a descrição genérica para convidados."
+    },
+    {
+      "id": "bond_hungry",
+      "trigger": "Ao examinar o companheiro acordado com coleira e satisfação abaixo de 40%.",
+      "pt_BR": "Foi a sua barriga que roncou ou a minha?",
+      "en": "Was that your tummy or mine?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_sleep",
+      "trigger": "Ao examinar o companheiro com coleira dormindo. Tem prioridade sobre a fome.",
+      "pt_BR": "Ai, que fofo dormindo. Tá correndo atrás da bolinha no sonho?",
+      "en": "Aww, you're so cute when you're asleep. Chasing a ball in your dreams?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_resentful",
+      "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 0–19 de confiança.",
+      "pt_BR": "Vou sentar aqui do lado. Vem quando quiser.",
+      "en": "I'll sit over here. Take your time.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_wary",
+      "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 20–39 de confiança.",
+      "pt_BR": "Pode cheirar minha patinha primeiro.",
+      "en": "Here, sniff my paw first.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_comfortable",
+      "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 40–59 de confiança.",
+      "pt_BR": "Ah, então é aí que você afia as unhas!",
+      "en": "Oh, so that's your scratching stump!",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_attached",
+      "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 60–79 de confiança.",
+      "pt_BR": "Duas caudas, uma trilha. Vamos?",
+      "en": "Two tails, one trail. Shall we?",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_loyal",
+      "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 80–99 de confiança.",
+      "pt_BR": "Eu reconheço esse passinho de longe.",
+      "en": "I know that little step anywhere.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_spiritual",
+      "trigger": "Ao examinar o companheiro com coleira, acordado, sem fome e com 100 de confiança.",
+      "pt_BR": "Até do outro lado eu reconheço seu ronronar.",
+      "en": "I'd know your purr on the other side, too.",
+      "arquivo": "scripts/yuna_strings.lua"
+    },
+    {
+      "id": "bond_hello",
+      "trigger": "Pode ocorrer ao examinar o companheiro acordado com coleira e sem fome.",
+      "pt_BR": "Como está você, gatinho~",
+      "en": "How are you, little kitty~",
+      "arquivo": "scripts/yuna_strings.lua"
+    }
+  ],
+  "citacao_da_selecao": [
+    {
+      "id": "quote",
+      "trigger": "Na tela de seleção ou no perfil, no espaço da citação da personagem.",
+      "pt_BR": "\"Miau! Aposto que chego primeiro!\"",
+      "en": "\"Meow! Bet I can beat you there!\"",
+      "arquivo": "modmain.lua",
+      "chave_dst": "STRINGS.CHARACTER_QUOTES.yuna",
+      "observacao": "Texto da interface."
+    }
+  ],
+  "falas_desativadas": [
+    {
+      "id": "hood_on",
+      "trigger": "Só é usada se o capuz for levantado com o parâmetro de silêncio desligado. As chamadas normais do mod usam o modo silencioso.",
+      "pt_BR": "Capuz de gatinho colocado! :3",
+      "en": "Kitty hood up! :3",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    },
+    {
+      "id": "hood_off",
+      "trigger": "Só é usada se o capuz for abaixado com o parâmetro de silêncio desligado. As chamadas normais do mod usam o modo silencioso.",
+      "pt_BR": "Orelhinhas livres ao vento~",
+      "en": "I can feel the breeze on my ears~",
+      "arquivo": "scripts/prefabs/yuna.lua"
+    }
+  ],
+  "adaptacoes_legadas_em_pt_BR": [
+    {
+      "id": "ACTIONFAIL.SAIL.REPAIR",
+      "trigger": "Entrada legada para a tentativa de consertar uma vela que não precisa de reparo.",
+      "pt_BR": "Não precisa de conserto.",
+      "en": "It doesn't need repairing.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.ACTIONFAIL.SAIL.REPAIR",
+      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+    },
+    {
+      "id": "ANNOUNCE_NODANGERAFK",
+      "trigger": "Quando o jogo bloqueia a retirada da partida por haver perigo.",
+      "pt_BR": "Agora não é hora de fugir da briga!",
+      "en": "Now's not the time to flee this fight!",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.ANNOUNCE_NODANGERAFK",
+      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+    },
+    {
+      "id": "DESCRIBE.ABIGAIL",
+      "trigger": "Ao examinar Abigail.",
+      "pt_BR": "Ah, que lacinho fofo!",
+      "en": "Awww, she has a cute little bow.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.ABIGAIL.LEVEL1",
+      "estado": "Adaptação para o estado LEVEL1. Os demais estados usam o texto do jogo.",
+      "variantes_en": [
+        "Awww, she has a cute little bow.",
+        "Awww, she has a cute little bow."
+      ]
+    },
+    {
+      "id": "DESCRIBE.BAT",
+      "trigger": "Ao examinar um morcego Batilisk.",
+      "pt_BR": "Ai! Que susto!",
+      "en": "Ack! That's terrifying!",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.BAT.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    },
+    {
+      "id": "DESCRIBE.DRAGONFLYCHEST",
+      "trigger": "Ao examinar um baú de escamas.",
+      "pt_BR": "Quase tão seguro quanto um cofre!",
+      "en": "Next best thing to a lockbox!",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.DRAGONFLYCHEST.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    },
+    {
+      "id": "DESCRIBE.MIGRATION_PORTAL.FULL",
+      "trigger": "Ao examinar um portal de migração cujo destino está cheio.",
+      "pt_BR": "Parece que está cheio do outro lado.",
+      "en": "It seems to be popular over there.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MIGRATION_PORTAL.FULL",
+      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+    },
+    {
+      "id": "DESCRIBE.MIGRATION_PORTAL.GENERIC",
+      "trigger": "Ao examinar um portal de migração no estado genérico.",
+      "pt_BR": "Talvez eu encontre meus amigos do outro lado.",
+      "en": "If I had any friends, this could take me to them.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MIGRATION_PORTAL.GENERIC",
+      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+    },
+    {
+      "id": "DESCRIBE.MIGRATION_PORTAL.OPEN",
+      "trigger": "Ao examinar um portal de migração no estado aberto.",
+      "pt_BR": "Se eu atravessar, ainda vou ser eu?",
+      "en": "If I step through, will I still be me?",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MIGRATION_PORTAL.OPEN",
+      "estado": "Chave legada ausente na versão do DST conferida. Textos de referência da 1.9.16."
+    },
+    {
+      "id": "DESCRIBE.MUSHTREE_TALL_WEBBED",
+      "trigger": "Ao examinar a árvore-cogumelo alta coberta de teias.",
+      "pt_BR": "As aranhas devem gostar muito desta árvore.",
+      "en": "The spiders thought this one was important.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.MUSHTREE_TALL_WEBBED.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    },
+    {
+      "id": "DESCRIBE.ROCKY",
+      "trigger": "Ao examinar um Rock Lobster.",
+      "pt_BR": "Que garras assustadoras!",
+      "en": "It has terrifying claws.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.ROCKY.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    },
+    {
+      "id": "DESCRIBE.ROTTENEGG",
+      "trigger": "Ao examinar um ovo podre.",
+      "pt_BR": "Eca! Que fedor!",
+      "en": "Ew! It stinks!",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.ROTTENEGG.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    },
+    {
+      "id": "DESCRIBE.SPOILED_FOOD",
+      "trigger": "Ao examinar podridão.",
+      "pt_BR": "Uma bola de comida podre cheia de pelos.",
+      "en": "It's a furry ball of rotten food.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.SPOILED_FOOD.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    },
+    {
+      "id": "DESCRIBE.WAXWELLJOURNAL",
+      "trigger": "Ao examinar o Codex Umbra de Maxwell.",
+      "pt_BR": "Sinistro.",
+      "en": "Spooky.",
+      "arquivo": "scripts/speech_yuna.lua",
+      "chave_dst": "STRINGS.CHARACTERS.YUNA.DESCRIBE.WAXWELLJOURNAL.GENERIC",
+      "estado": "Adaptação para o estado GENERIC. Os demais estados usam o texto do jogo."
+    }
+  ]
+}

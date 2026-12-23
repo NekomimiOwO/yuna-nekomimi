@@ -29,8 +29,8 @@ def folded_head(view, step, bare, covered):
             strip = Ink(*SIZE)
             sy = 191 - step*20
             ex = 47 - 6*step
-            strip.path(f"M103 201 Q{ex+3} 209 {ex} {sy+17} Q{ex-1} {sy-10} {ex+17} {sy} "
-                       f"Q{ex+34} {sy+6} {ex+26} {sy+19} Q63 185 103 201 Z", CREAM, INK, 4)
+            strip.path(f"M103 198 Q{ex+3} 209 {ex} {sy+17} Q{ex-1} {sy-10} {ex+17} {sy} "
+                       f"Q{ex+34} {sy+6} {ex+26} {sy+19} Q63 181 103 198 Z", CREAM, INK, 4)
             strip.path(f"M99 201 Q{ex+14} 192 {ex+12} {sy+6} Q{ex+28} {sy+6} {ex+25} {sy+19} "
                        "Q74 194 99 201 Z", FOLD, INK, 2)
             layer = strip.canvas
@@ -50,7 +50,7 @@ def folded_head(view, step, bare, covered):
         a.path(f"M123 198 Q{end-107*t} {edge-5} {end} {edge} "
                f"Q{end-72*t} {edge+12} 132 191 Z", FOLD, INK, 3)
         a.hatch(54, round(y+(179-y)*.58), 4, 3, -5, 10)
-        exposed.path("M0 0 L228 0 L228 195 L131 195 L106 177 "
+        exposed.path("M0 0 L228 0 L228 195 L131 195 L106 183 "
                      f"L34 {ridge+6} Q12 {ridge-13} 0 {ridge-14} Z", "#fff", None)
     elif view == 2:
         left = max(15,round(53-84*t))
@@ -173,8 +173,13 @@ def pose(view, tick, raising):
             dx,dy = x2-x1,y2-y1
             put(symbol,0,x1,y1,depth,math.atan2(-dx,dy),-sign,math.hypot(dx,dy)/(length+5*reach),
                 layer="yuna_sleeve")
-        segment("arm_upper",x0,y0,elbow_x,elbow_y,32,z+.7 if far or side else -.8)
+        upper_depth = z+.7 if far or side else -.8
+        segment("arm_upper",x0,y0,elbow_x,elbow_y,32,upper_depth)
+        segment("arm_upper_skin",x0,y0,elbow_x,elbow_y,32,upper_depth+.04)
         segment("arm_lower",elbow_x,elbow_y,wx,wy,30,z+.35)
+        dx, dy = wx-elbow_x, wy-elbow_y
+        put("arm_lower_cuff",0,wx-.08*dx,wy-.08*dy,z+.12,math.atan2(-dx,dy),-.86*sign,.86,
+            layer="arm_lower_cuff")
         turn = sign*(2.97*reach-.32*tug)
         put("hand",1 if reach>.5 else (2 if side else 0),wx,wy,z,turn,
             -.92*sign,.92,layer="yuna_grip")

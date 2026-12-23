@@ -35,13 +35,14 @@ POSES = {
     "punch": ("attacks", "punch", 8, 8),
     "strike": ("attacks", "atk", 8, 4),
     "run": ("basic", "run_loop", 5, 3),
-    "feral-front": ("monkey_run", "run_monkey_loop", 192, 1),
-    "feral-side": ("monkey_run", "run_monkey_loop", 5, 0),
-    "feral-back": ("monkey_run", "run_monkey_loop", 48, 4),
+    "feral-front": ("yuna", "yuna_feral_run", 192, 1),
+    "feral-side": ("yuna", "yuna_feral_run", 5, 0),
+    "feral-back": ("yuna", "yuna_feral_run", 48, 4),
 }
 HOOD = {
     "headbase": "yuna_hood_headbase",
     "torso": "yuna_hood_torso",
+    "yuna_feral_torso": "yuna_hood_feral_torso",
     "hair": "yuna_hood_hair",
     "hairpigtails": "yuna_hood_pigtails",
 }
@@ -54,7 +55,8 @@ def load_poses(anim_dir, names, animated):
     for name in names:
         suffix, clip, facing, index = POSES[name]
         if suffix not in archives:
-            path = anim_dir / f"player_{suffix}.zip"
+            path = (build_quad_anims.MOD / "anim/yuna.zip" if suffix == "yuna"
+                    else anim_dir / f"player_{suffix}.zip")
             archives[suffix] = build_quad_anims.read_run_poses(path)
         frames = archives[suffix][clip, facing]
         poses.append(frames if animated else [frames[index]])
@@ -84,6 +86,8 @@ def face_studies(anim_dir, indices):
 def render_pose(frame, symbols, hood):
     elements = []
     for part in frame["elements"]:
+        if part.get("layer") == "yuna_feral_shirt":
+            continue
         key = part["symbol"]
         if hood:
             key = HOOD.get(key, key)

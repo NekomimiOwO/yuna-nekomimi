@@ -1,0 +1,8 @@
+[h2]Credits[/h2]
+Yuna is a free, unofficial fan-made character for Don't Starve Together. Her design is based on the creator's original sketches. Development included AI assistance with code, procedural artwork, localization and testing.
+
+Character template and Spriter setup: [url=https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether]Extended Sample Character DST by Dragon Wolf Leo[/url]. [url=https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether/blob/master/LICENSE]Template license[/url].
+
+Gameplay inspiration for the feral stance and spirit projection: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043]MangEM (芒伊木)[/url] by Mem-芒伊木 and collaborators.
+
+Don't Starve Together, its native game resources and Don't Starve Mod Tools are by Klei Entertainment. [url=https://support.klei.com/hc/en-us/articles/360029880791-Player-Creation-Guidelines]Klei Player Creation Guidelines[/url].

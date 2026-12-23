@@ -1,0 +1,635 @@
+local L = require("yuna_strings")
+local Routine = require("yuna_catcoon_routine")
+local Progress = require("yuna_catcoon_progress")
+local Bond = require("yuna_catcoon_bond")
+local Companion = {}
+local COLLAR = "yuna_catcoon_collar"
+local PERSONALITIES = { "playful", "hunter", "affectionate", "collector" }
+local GIFTS = { petals = true, pinecone = true, acorn = true, twiggy_nut = true, rocks = true }
+-- The vanilla Catcoon hunts smallcreature targets. Keep the companion's
+-- safety exclusions and use the same prey tag instead of prey or bird alone.
+local PREY = { "smallcreature" }
+local DO_NOT_HUNT = { "player", "catcoon", "monster", "hostile", "epic", "companion",
+    "wall", "structure", "flight", "INLIMBO", "notarget", "invisible" }
+
+local function GetOwner(cat)
+    return cat._yuna_bond and cat._yuna_bond.owner
+end
+
+local function Profile(cat)
+    local bond = cat._yuna_bond
+    return bond and bond.collar
+end
+
+local function IsPreyType(target)
+    return target ~= nil and target:HasAnyTag(PREY) and not target:HasAnyTag(DO_NOT_HUNT)
+        and not (target.components.follower and target.components.follower:GetLeader())
+end
+
+local function IsPrey(target)
+    return target and target:IsValid() and IsPreyType(target)
+        and target.components.health and not target.components.health:IsDead()
+end
+
+local function NearbyOwner(cat)
+    local id = GetOwner(cat)
+    for _, player in ipairs(AllPlayers) do
+        if player.userid == id and Bond.IsYuna(player) and cat:IsNear(player, 10) then return player end
+    end
+end
+
+local function Personality(record)
+    local habits = record and record.habits
+    if not habits then return "none" end
+    local best = habits.personality
+    local score = habits[best] or 5
+    for _, key in ipairs(PERSONALITIES) do
+        if (habits[key] or 0) > score then
+            best, score = key, habits[key]
+        end
+    end
+    habits.personality = best
+    return best or "none"
+end
+
+local function Train(record, kind)
+    record.habits = record.habits or {}
+    local habits = record.habits
+    local day = TheWorld.state.cycles
+    if habits.day ~= day or not habits.today then
+        habits.day = day
+        habits.today = {}
+    end
+    local limit = kind == "playful" and 2 or 1
+    local count = habits.today[kind] or 0
+    if count >= limit then return false end
+    habits.today[kind] = count + 1
+    habits[kind] = (habits[kind] or 0) + 1
+    return true
+end
+
+function Companion.Activity(cat, player, record, kind)
+    if kind == "fetch" then
+        local first = Train(record, "playful")
+        if first and Profile(cat) and GetOwner(cat) == player.userid
+            and Personality(record) == "playful" and player.components.sanity then
+            player.components.sanity:DoDelta(1)
+        end
+    elseif kind == "pet" or kind == "company" then
+        Train(record, "affectionate")
+    end
+end
+
+function Companion.IsGift(item)
+    return item and GIFTS[item.prefab] == true
+end
+
+function Companion.GivenGift(cat, player, record)
+    if record then Train(record, "collector") end
+end
+
+-- Use the game's filtered name on each client. The server only replicates
+-- visibility here. A separate local child leaves the animal's own Label free.
+local function UpdateLabel(cat)
+    local label = cat._yuna_nameplate
+    local text = cat._yuna_show_name:value() and cat:GetBasicDisplayName() or nil
+    if not text or text == "" then
+        if label then label.Label:Enable(false) end
+        return
+    end
+    if not label then
+        label = CreateEntity()
+        label.entity:AddTransform()
+        label.entity:AddLabel()
+        label:AddTag("CLASSIFIED")
+        label:AddTag("NOCLICK")
+        label.persists = false
+        label.entity:SetParent(cat.entity)
+        label.Label:SetFont(DEFAULTFONT)
+        label.Label:SetFontSize(23)
+        label.Label:SetColour(1, .91, .72)
+        label.Label:SetWorldOffset(0, 1.95, 0)
+        label.Label:SetUIOffset(0, 8, 0)
+        cat._yuna_nameplate = label
+    end
+    label.Label:SetText(text)
+    label.Label:Enable(true)
+end
+
+local function QueueLabel(cat)
+    -- Let named_replica finish both the name and its author before filtering.
+    cat:DoTaskInTime(0, UpdateLabel)
+end
+
+function Companion.InitNameplate(cat)
+    cat._yuna_show_name = net_bool(cat.GUID, "yuna_catcoon.showname", "yuna_showname_dirty")
+    if not TheWorld.ismastersim then
+        cat:ListenForEvent("yuna_showname_dirty", QueueLabel)
+        cat:ListenForEvent("namedirty", QueueLabel)
+        cat:ListenForEvent("authordirty", QueueLabel)
+        QueueLabel(cat)
+    end
+end
+
+local function SetVisible(cat, visible)
+    cat._yuna_show_name:set(visible)
+    if not TheNet:IsDedicated() then UpdateLabel(cat) end
+end
+
+local function UpdateVisibility(cat)
+    local profile = Profile(cat)
+    SetVisible(cat, profile ~= nil and profile.name ~= nil and profile.name ~= ""
+        and not cat._yuna_pilot and not cat.components.health:IsDead())
+end
+
+local function RemoveAdornment(cat)
+    cat:RemoveEventCallback("yuna_pilot_changed", UpdateVisibility)
+    if cat._yuna_show_name then SetVisible(cat, false) end
+    cat:RemoveTag("yuna_collared")
+end
+
+function Companion.Refresh(cat)
+    local bond, profile = cat._yuna_bond, Profile(cat)
+    -- Resume an interrupted trip if the companion was saved outside.
+    if not cat._yuna_den_home and (bond and bond.retreating or profile and profile.order == "home") then
+        cat.components.follower:StopFollowing()
+        cat._yuna_homebound = true
+    end
+    if not profile then
+        RemoveAdornment(cat)
+        return
+    end
+    if not cat:HasTag("yuna_collared") then
+        cat:AddTag("yuna_collared")
+        cat:ListenForEvent("yuna_pilot_changed", UpdateVisibility)
+    end
+    if cat.components.named == nil then cat:AddComponent("named") end
+    cat.components.named:SetName(Profile(cat).name, GetOwner(cat))
+    UpdateVisibility(cat)
+end
+
+local function LocalPlayerCanUse(cat, player)
+    return Bond.IsYuna(player) and cat and cat:IsValid() and cat.prefab == "catcoon"
+        and not cat:HasAnyTag("dead", "INLIMBO", "yuna_possessed")
+end
+
+local function CanUse(cat, player, range)
+    return LocalPlayerCanUse(cat, player) and GetOwner(cat) == player.userid
+        and cat._yuna_den_home == player._yuna_burrow
+        and not cat._yuna_pilot and not cat.components.health:IsDead() and cat:IsNear(player, range or 4)
+end
+
+function Companion.CollectFit(item, player, cat, actions, right)
+    if right and item.prefab == COLLAR and LocalPlayerCanUse(cat, player)
+        and player:HasTag("yuna_catcoon_owner") and not cat:HasTag("yuna_collared") then
+        table.insert(actions, ACTIONS.YUNA_FIT_COLLAR)
+    end
+end
+
+function Companion.CollectMenu(cat, player, actions, right)
+    if right and LocalPlayerCanUse(cat, player) and player:HasTag("yuna_catcoon_owner")
+        and cat:HasTag("yuna_collared") then
+        table.insert(actions, ACTIONS.YUNA_CATCOON_MENU)
+    end
+end
+
+function Companion.Fit(act)
+    local cat, player, item = act.target, act.doer, act.invobject
+    if not CanUse(cat, player) or Profile(cat) or not item or not item:IsValid() or item.prefab ~= COLLAR
+        or item.components.inventoryitem:GetGrandOwner() ~= player then return false end
+    cat._yuna_bond.collar = { order = "follow", hunt = false }
+    local target = cat.components.combat.target
+    if target and (target ~= cat.components.combat.lastattacker or target:HasAnyTag("epic", "player")) then
+        cat.components.combat:DropTarget()
+    end
+    item:Remove()
+    Companion.Refresh(cat)
+    return true
+end
+
+function Companion.Menu(act)
+    local cat, player = act.target, act.doer
+    local profile = cat and Profile(cat)
+    if not profile or not CanUse(cat, player) then return false end
+    local record = Bond.GetRecord(cat, player)
+    local care = Bond.CheckCare(player, record)
+    local level, xp, next_xp = Progress.Status(cat._yuna_bond)
+    local health = cat.components.health
+    SendModRPCToClient(GetClientModRPC("yuna_catcoon", "menu"), player.userid,
+        cat.GUID, record.trust, care,
+        care < 40, Personality(record), profile.name or "", profile.order, profile.hunt,
+        Bond.Today(record), Bond.LivesLeft(cat), level, xp, next_xp,
+        math.ceil(health.currenthealth), health.maxhealth)
+    return true
+end
+
+local function Say(player, text)
+    if player.components.talker then player.components.talker:Say(text) end
+end
+
+local function CleanName(name)
+    if type(name) ~= "string" or #name > 128 then return end
+    name = name:gsub("%c", " ")
+    name = name:match("^%s*(.-)%s*$")
+    local _, length = name:gsub("[^\128-\191]", "")
+    if length > 32 then return end
+    return name
+end
+
+function Companion.Command(player, guid, command, text)
+    if type(guid) ~= "number" or type(command) ~= "string" then return end
+    local cat = Ents[guid]
+    local profile = cat and Profile(cat)
+    if command == "name" then
+        -- The animal keeps wandering while the player types. Never redirect
+        -- a stale GUID to a corpse, the stump or a newly returned companion.
+        if not Bond.IsYuna(player) then return end
+        if not profile or not CanUse(cat, player, 24) or cat._yuna_move or cat._yuna_companion_death then
+            Say(player, L.collar_name_retry)
+            return
+        end
+        local name = CleanName(text)
+        if not name then Say(player, L.collar_name_invalid) return end
+        profile.name = name ~= "" and name or nil
+        Companion.Refresh(cat)
+        Say(player, profile.name and L.collar_name_done or L.collar_name_clear)
+        return
+    end
+    if not profile or not CanUse(cat, player) or cat._yuna_move then return end
+    if command == "pet" then
+        Bond.Pet({ doer = player, target = cat })
+        return
+    end
+    if command == "hunt" or command == "peace" then
+        profile.hunt = command == "hunt"
+        if not profile.hunt and (cat._yuna_duel_target or IsPrey(cat.components.combat.target)) then
+            cat._yuna_duel_target = nil
+            cat.components.combat:DropTarget()
+        end
+        return
+    end
+    if command == "home" then
+        if cat._yuna_den_home then return end
+        local home = cat.components.homeseeker and cat.components.homeseeker.home
+        if not home or not home:IsValid() or home:HasAnyTag("burnt", "fire") then
+            Say(player, L.collar_nohome)
+            return
+        end
+        cat.components.follower:StopFollowing()
+        cat._yuna_homebound = true
+    elseif command == "free" then
+        profile.x, profile.z = nil, nil
+        cat._yuna_homebound = nil
+        cat.components.follower:StopFollowing()
+        if cat._yuna_den_home then
+            Routine.Arrive(cat._yuna_bond)
+            cat._yuna_den_home.resident_exit_at = GetTime() + Routine.Wait(cat._yuna_bond)
+        elseif profile.order ~= "free" then
+            profile.order = "free"
+            Routine.Depart(cat._yuna_bond)
+        end
+    elseif command == "stay" then
+        local x, _, z = cat.Transform:GetWorldPosition()
+        profile.x, profile.z = x, z
+        cat._yuna_homebound = nil
+    elseif command == "follow" then
+        profile.x, profile.z = nil, nil
+        cat._yuna_homebound = nil
+        Bond.MaintainLoyalty(cat, player)
+    else
+        return
+    end
+    cat._yuna_bond.retreating = nil
+    cat._yuna_evade_target = nil
+    if command == "home" then
+        cat._yuna_duel_target = nil
+        cat.components.combat:DropTarget()
+    end
+    if command ~= "free" then
+        cat._yuna_bond.trip_at, cat._yuna_bond.rest_until = nil, nil
+        if cat._yuna_den_home then cat._yuna_den_home.resident_exit_at = GetTime() end
+    end
+    profile.order = command
+    local sleeper = cat.components.sleeper
+    if sleeper:IsAsleep() then sleeper:WakeUp() end
+end
+
+function Companion.MayFollow(cat)
+    local profile = Profile(cat)
+    local bond = cat._yuna_bond
+    return not (bond and bond.retreating) and (not profile or (profile.order ~= "home" and profile.order ~= "free"))
+end
+
+function Companion.GoingHome(cat, bond)
+    cat._yuna_homebound = nil
+    if cat._yuna_companion_death or cat.prefab ~= "catcoon" then return end
+    local profile = bond.collar
+    if profile then
+        if profile.order == "home" or cat._yuna_settling_home then
+            profile.order = "free"
+            profile.x, profile.z = nil, nil
+        end
+        if profile.order == "free" then Routine.Arrive(bond) end
+    end
+    if bond.retreating then
+        bond.retreating = nil
+        Routine.Shelter(bond)
+    end
+end
+
+local UNSAFE_TARGET = { "epic", "player", "companion", "catcoon", "structure", "wall", "INLIMBO", "notarget" }
+local PACK_TAGS = { "hound", "spider", "bee" }
+
+local function BattleTarget(target)
+    if not target or not target:IsValid() or not target.components.combat
+        or not target.components.health or target.components.health:IsDead()
+        or target:HasAnyTag(UNSAFE_TARGET) then return false end
+    local follower = target.components.follower
+    local leader = follower and follower:GetLeader()
+    return not leader or not leader:HasAnyTag("player", "companion")
+end
+
+local function HasHealthAdvantage(cat, enemy, owner)
+    local health = cat.components.health
+    if not BattleTarget(enemy) or health.currenthealth <= health.maxhealth * .4 then return false end
+    local enemy_hp = enemy.components.health.currenthealth
+    if health.currenthealth <= enemy_hp then return false end
+
+    local pack_tag
+    for _, tag in ipairs(PACK_TAGS) do
+        if enemy:HasTag(tag) then
+            pack_tag = tag
+            break
+        end
+    end
+    local count, damage = 1, enemy.components.combat.defaultdamage or 0
+    local x, y, z = enemy.Transform:GetWorldPosition()
+    for _, mob in ipairs(TheSim:FindEntities(x, y, z, 9, { "_health" }, UNSAFE_TARGET)) do
+        if mob ~= enemy and mob ~= cat and BattleTarget(mob) then
+            local combat = mob.components.combat
+            if (pack_tag and mob:HasTag(pack_tag)) or combat.target == cat or combat.target == owner then
+                count = count + 1
+                enemy_hp = enemy_hp + mob.components.health.currenthealth
+                damage = damage + (combat.defaultdamage or 0)
+            end
+        end
+    end
+    return health.currenthealth > enemy_hp + (count > 1 and damage * .5 or 0)
+end
+
+local function EvadeTarget(cat)
+    local target = cat._yuna_evade_target
+    return target and target:IsValid() and cat._yuna_evade_until > GetTime() and target or nil
+end
+
+local function CanContinueDuel(cat, enemy)
+    local profile, owner = Profile(cat), cat._yuna_duel_owner
+    return profile and profile.hunt and not cat._yuna_homebound and not cat._yuna_move
+        and not cat._yuna_den_home and Bond.IsYuna(owner) and not owner._yuna_burrow
+        and cat:IsNear(owner, 16) and HasHealthAdvantage(cat, enemy, owner)
+end
+
+local function Flee(cat, threat)
+    local bond = cat._yuna_bond
+    if bond.retreating then return end
+    local home = cat.components.homeseeker and cat.components.homeseeker.home
+    cat._yuna_duel_target, cat._yuna_duel_owner = nil, nil
+    if home and home:IsValid() and not home:HasAnyTag("burnt", "fire") then
+        bond.retreating = true
+        cat._yuna_homebound = true
+    else
+        cat._yuna_evade_target, cat._yuna_evade_until = threat, GetTime() + 8
+    end
+    cat:PushEvent("yuna_catcoon_retreat")
+    cat.components.combat:DropTarget()
+    local sleeper = cat.components.sleeper
+    if bond.retreating then cat.components.follower:StopFollowing() end
+    if sleeper:IsAsleep() then sleeper:WakeUp() end
+end
+
+function Companion.ConfigureBrain(brain)
+    local cat, root = brain.inst, brain.bt.root
+    local evade = WhileNode(function()
+        return not cat._yuna_homebound and not cat._yuna_pilot and EvadeTarget(cat) ~= nil
+    end, "Avoid dangerous enemy", RunAway(cat, { getfn = EvadeTarget }, 14, 16))
+    evade.parent = root
+    table.insert(root.children, math.min(4, #root.children + 1), evade)
+
+    local stop = WhileNode(function()
+        local profile = Profile(cat)
+        return profile and profile.order == "stay" and not cat._yuna_homebound
+            and not cat._yuna_move and not cat._yuna_pilot and not cat._yuna_den_home
+    end, "Wait by the spot Yuna picked", Wander(cat, function()
+        local profile = Profile(cat)
+        return Vector3(profile.x, 0, profile.z)
+    end, 2))
+    stop.parent = root
+    for i, node in ipairs(root.children) do
+        if node.name == "Follow" then
+            table.insert(root.children, i, stop)
+            return
+        end
+    end
+end
+
+function Companion.Attach(cat)
+    local combat = cat.components.combat
+    local targetfn, calc = combat.targetfn, combat.CalcDamage
+    local set_target, keep_target, attack = combat.SetTarget, combat.keeptargetfn, combat.DoAttack
+    combat.targetfn = function(inst, ...)
+        local bond, profile = inst._yuna_bond, Profile(inst)
+        if not bond or not bond.owner then return targetfn and targetfn(inst, ...) end
+        if inst._yuna_pilot or bond.retreating or EvadeTarget(inst) then return end
+        if inst._yuna_duel_target and combat.target == inst._yuna_duel_target then return end
+        if not profile then
+            local prey = targetfn and targetfn(inst, ...)
+            return IsPrey(prey) and prey or nil
+        end
+        if profile.hunt and profile.order ~= "home" and not inst._yuna_homebound and not inst._yuna_move
+            and not inst._yuna_fetch_ball and not inst._yuna_den_home and NearbyOwner(inst) then
+            return FindEntity(inst, 6, function(target)
+                return IsPrey(target) and combat:CanTarget(target)
+            end, { "_health" }, DO_NOT_HUNT, PREY)
+        end
+    end
+    combat.SetTarget = function(self, target)
+        local bond = cat._yuna_bond
+        if target and bond and bond.owner and not cat._yuna_pilot then
+            if bond.retreating or EvadeTarget(cat) then return end
+            if target ~= cat._yuna_duel_target and (cat._yuna_duel_target or not IsPrey(target)) then return end
+        end
+        return set_target(self, target)
+    end
+    combat.keeptargetfn = function(inst, target)
+        if not inst._yuna_pilot and target == inst._yuna_duel_target
+            and not CanContinueDuel(inst, target) then
+            -- The combat component drops this target when its callback
+            -- returns false. Start the retreat after that update completes.
+            inst:DoTaskInTime(0, function()
+                if inst._yuna_duel_target == target and not inst._yuna_pilot and BattleTarget(target) then
+                    Flee(inst, target)
+                end
+            end)
+            return false
+        end
+        return not keep_target or keep_target(inst, target)
+    end
+    combat.DoAttack = function(self, target, ...)
+        local bond = cat._yuna_bond
+        local victim = target or self.target
+        if bond and bond.owner and not cat._yuna_pilot then
+            if bond.retreating or EvadeTarget(cat) then return end
+            if victim and not IsPrey(victim) then
+                if victim ~= cat._yuna_duel_target then return end
+                if not CanContinueDuel(cat, victim) then
+                    if BattleTarget(victim) then Flee(cat, victim) end
+                    return
+                end
+            end
+        end
+        return attack(self, target, ...)
+    end
+    combat.CalcDamage = function(self, target, ...)
+        local damage, special = calc(self, target, ...)
+        local bond = cat._yuna_bond
+        if Profile(cat) and not cat._yuna_pilot and IsPrey(target)
+            and Personality(bond.players[bond.owner]) == "hunter" then
+            damage = damage * 1.2
+        end
+        return damage, special
+    end
+    cat:ListenForEvent("droppedtarget", function(inst, data)
+        local target = data and data.target
+        if target and target == inst._yuna_duel_target then
+            inst:DoTaskInTime(0, function()
+                if inst._yuna_duel_target == target and combat.target ~= target then
+                    inst._yuna_duel_target, inst._yuna_duel_owner = nil, nil
+                end
+            end)
+        end
+    end)
+    cat:ListenForEvent("killed", function(inst, data)
+        local victim = data and data.victim
+        if not GetOwner(inst) or inst._yuna_pilot or not victim then return end
+        if IsPreyType(victim) then
+            Progress.Award(inst, 8)
+            local player = NearbyOwner(inst)
+            if player then Train(Bond.GetRecord(inst, player), "hunter") end
+        elseif victim == inst._yuna_duel_target then
+            inst._yuna_duel_target, inst._yuna_duel_owner = nil, nil
+            Progress.Award(inst, 20)
+        end
+    end)
+    cat:ListenForEvent("attacked", function(inst, data)
+        local bond = inst._yuna_bond
+        if inst._yuna_pilot or not bond or not bond.owner or inst._yuna_den_home
+            or inst._yuna_move or inst.components.health:IsDead() then return end
+        local target, attacker = inst._yuna_duel_target, data and data.attacker
+        if attacker and attacker:IsValid() and attacker:HasTag("epic") then
+            Flee(inst, attacker)
+        elseif BattleTarget(target) and not CanContinueDuel(inst, target) then
+            Flee(inst, target)
+        elseif not BattleTarget(target) and BattleTarget(attacker) and not IsPrey(attacker) then
+            Flee(inst, attacker)
+        end
+    end)
+    local sleeper = cat.components.sleeper
+    local sleep_test = sleeper.sleeptestfn
+    sleeper:SetSleepTest(function(inst)
+        local profile = Profile(inst)
+        if profile and profile.order == "stay" and not inst._yuna_pilot
+            and not inst._yuna_homebound and not inst._yuna_fetch_ball and not inst._yuna_move
+            and not inst.sg:HasAnyStateTag("busy", "moving") and not combat.target
+            and not TheWorld.state.israining and not sleeper:IsAsleep()
+            and GetTime() - (inst.last_wake_time or 0) >= inst.nap_interval then
+            inst.last_sleep_time = GetTime()
+            return true
+        end
+        return sleep_test(inst)
+    end)
+    cat:AddComponent("sanityaura")
+    cat.components.sanityaura.aurafn = function(inst, player)
+        local bond = inst._yuna_bond
+        if Profile(inst) and player.userid == bond.owner and not inst._yuna_pilot
+            and sleeper:IsAsleep() and Personality(bond.players[bond.owner]) == "affectionate" then
+            return 1 / 60
+        end
+        return 0
+    end
+    local gift = cat.PickRandomGift
+    cat.PickRandomGift = function(inst, ...)
+        local prefab = gift(inst, ...)
+        local bond = inst._yuna_bond
+        if Profile(inst) and not inst._yuna_pilot and inst.components.follower:GetLeader()
+            and Personality(bond.players[bond.owner]) == "collector" and math.random() < .2 then
+            return GetRandomItem({ "petals", "feather_crow", "pinecone", "silk" })
+        end
+        return prefab
+    end
+    cat:ListenForEvent("death", RemoveAdornment)
+end
+
+local function MarkerTarget(cat)
+    if not cat or not cat:IsValid() or cat.prefab == "yuna_catcoon_lost_soul" or not Profile(cat) then return end
+    local room = cat._yuna_den_home
+    if room then return room.hole end
+    return not cat:IsInLimbo() and cat or nil
+end
+
+local function ReactToOwnerCombat(player, threat, was_attacked)
+    if not Bond.IsYuna(player) or player._yuna_burrow or not threat or not threat:IsValid()
+        or not threat.components.combat or IsPrey(threat) then return end
+    if not was_attacked and not threat:HasAnyTag("epic", "monster", "hostile", "aggressive")
+        and threat.components.combat.target ~= player then return end
+
+    local cat = TheWorld._yuna_companions and TheWorld._yuna_companions[player.userid]
+    if not LocalPlayerCanUse(cat, player) or GetOwner(cat) ~= player.userid
+        or cat._yuna_bond.retreating or cat._yuna_den_home or cat._yuna_move or cat._yuna_pilot
+        or not cat:IsNear(player, 16) then return end
+    if cat._yuna_homebound or EvadeTarget(cat) then return end
+    local profile, combat = Profile(cat), cat.components.combat
+    if profile and profile.hunt and cat:IsNear(threat, 12) and BattleTarget(threat)
+        and combat:CanTarget(threat) and HasHealthAdvantage(cat, threat, player) then
+        cat._yuna_duel_target, cat._yuna_duel_owner = threat, player
+        cat:PushEvent("yuna_catcoon_retreat") -- release a fetch toy before engaging
+        local sleeper = cat.components.sleeper
+        if sleeper:IsAsleep() then sleeper:WakeUp() end
+        combat:SetTarget(threat)
+    else
+        Flee(cat, threat)
+    end
+end
+
+function Companion.Track(player)
+    local function OnAttack(inst, data)
+        if data then ReactToOwnerCombat(inst, data.target, false) end
+    end
+    player:ListenForEvent("onattackother", OnAttack)
+    player:ListenForEvent("onmissother", OnAttack)
+    player:ListenForEvent("attacked", function(inst, data)
+        if data then ReactToOwnerCombat(inst, data.attacker, true) end
+    end)
+    local marker
+    player:DoPeriodicTask(1, function(inst)
+        local pet = inst.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[inst.userid]
+        local has_pet = pet and pet:IsValid() and GetOwner(pet) == inst.userid
+        if has_pet then inst:AddTag("yuna_catcoon_owner")
+        else inst:RemoveTag("yuna_catcoon_owner") end
+        local target = has_pet and MarkerTarget(pet)
+        if marker and (not marker:IsValid() or marker._target ~= target) then
+            if marker:IsValid() then marker:Remove() end
+            marker = nil
+        end
+        if target and target:IsValid() and not marker then
+            -- The marker points to the surface entrance while the animal is below it.
+            marker = SpawnPrefab("globalmapicon")
+            marker.Network:SetClassifiedTarget(inst)
+            marker:TrackEntity(target, nil, COLLAR .. ".tex")
+        end
+    end)
+    player:ListenForEvent("onremove", function()
+        if marker and marker:IsValid() then marker:Remove() end
+    end)
+end
+
+return Companion

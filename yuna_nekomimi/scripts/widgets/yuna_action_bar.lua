@@ -61,7 +61,14 @@ local function UpdateTimer(slot)
     slot.shade:SetTexture(ATLAS, "yuna_shade" .. step .. ".tex")
     slot.shade:SetSize(SIZE, SIZE)
     slot.shade:Show()
-    local countdown = string.format("%.1f", ticks / 10)
+    local seconds = ticks / 10
+    local countdown
+    if seconds >= 60 then
+        local whole = math.ceil(seconds)
+        countdown = string.format("%d:%02d", math.floor(whole / 60), whole % 60)
+    else
+        countdown = string.format("%.1f", seconds)
+    end
     slot.number:SetString(countdown)
     slot.shadow:SetString(countdown)
 end
@@ -70,6 +77,7 @@ local function UpdateSpecial(bar, icon)
     if bar.current == icon then return end
     bar.current = icon
     local special = bar.special
+    special.ticks, special.duration = nil, nil
     local visible = icon ~= ""
     if visible then
         if LABELS[icon] == nil then icon = "generic" end

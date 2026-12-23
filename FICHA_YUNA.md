@@ -1,14 +1,14 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.15** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.63** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
-[English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e emboscada](#capuz-emboscada-e-alimentação)
+[English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
 **Idioma do mod.** O padrão é inglês. Na lista de mods, procure **Yuna - Gata Espiritual** se o DST estiver em português ou **Yuna - The Nekomimi** se estiver em inglês. Antes de abrir o mundo, o anfitrião pode escolher **Configurar → Language (Idioma) → Português (Brasil)**. Salve e carregue o mundo para aplicar o idioma a todos. Na seleção de personagens em português, o nome é **Yuna** e o título começa por ele, **Yuna - Gata Espiritual**.
 
 ![Yuna com e sem capuz](tools/yuna_corpo.png)
 
-Yuna alterna entre a forma humana e a postura selvagem de quatro patas. Ela pode projetar o espírito, possuir criaturas e voltar pelos próprios ossos com o Guizo Espiritual.
+Yuna alterna entre a forma humana e a postura selvagem de quatro patas. Ela pode projetar o espírito, possuir criaturas e voltar pelos próprios ossos com o Guizo Espiritual. Com brincadeiras e cuidados, pode domesticar um Catcoon e ajudar o espírito dele a voltar pelo tronco.
 
 ## Atributos e início
 
@@ -23,6 +23,8 @@ Yuna alterna entre a forma humana e a postura selvagem de quatro patas. Ela pode
 
 Ela começa com mana e estamina cheias, capuz abaixado e um Guizo Espiritual equipado com uma carga. O inventário inicial padrão inclui dois peixes de lago, um graveto e uma pederneira. Vida, fome, sanidade, dano das garras, velocidade e gasto de fome no modo selvagem podem variar conforme as opções do mundo.
 
+- **Entardecer.** Yuna fica imune à perda de sanidade pela luz ao entardecer, onde estiver. Nas cavernas, vale a fase do relógio local. Auras e umidade continuam afetando a sanidade.
+
 ## Tocas e visitantes
 
 Use o **botão direito** para entrar ou para subir pela abertura na sala. A Yuna pode entrar em pé, sem custo de mana. Desmonte ou largue um objeto pesado antes de saltar. Tocas alagadas ficam fechadas.
@@ -33,6 +35,8 @@ Com a Yuna, use **Shift + botão direito** numa entrada de coelho, toupeira ou C
 - O teto protege visitantes, moradores e itens no chão da chuva. A chuva e os trovões ficam abafados. A luz interna se mantém durante as fases do dia e a lua cheia. Relógio, estações e temperatura continuam seguindo o mundo. Pássaros da superfície não aparecem nas salas.
 - O interior roda no mesmo servidor. A última saída libera a sala. Se a entrada for destruída, quem estiver dentro volta à superfície e mantém o que já recolheu. Se a conexão cair ou o servidor reiniciar, a posição salva fica junto à entrada, do lado de fora.
 - O servidor decide quando os 10 segundos acabam. Com atraso de rede, o convite pode parecer aberto na tela quando o servidor já fechou a passagem.
+
+A luz das tocas se mantém ao entrar ou sair do modo selvagem. Estruturas e itens de colocar no chão, como fogueiras e muros, ficam bloqueados na sala. Você pode fabricar itens de inventário.
 
 ## Tocas de coelho
 
@@ -51,17 +55,158 @@ Clique com o **botão direito** no montinho de uma toupeira. A sala abre mesmo q
 
 ## Tronco oco do Catcoon
 
-Use **Entrar no tronco** com o botão direito. O botão esquerdo oferece **Vasculhar**. O interior é menor que o das tocas, com madeira, musgo, samambaias e folhas. O Catcoon aparece quando está no tronco ou quando volta para casa durante a visita.
+Use **Entrar no tronco** com o botão direito. O botão esquerdo oferece **Vasculhar**. O interior é menor que o das tocas, com madeira, musgo, samambaias e folhas. O Catcoon aparece quando está no tronco ou quando volta para casa durante a visita. Ele pode sair após o intervalo normal do tronco, quando o tempo permite. Na superfície, pode voltar para se abrigar da chuva ou guardar itens.
 
 Os itens que ele guardou ficam disponíveis no chão. Ao fechar a sala, os itens soltos do depósito voltam ao tronco. Se alguém destruir o tronco, as visitantes, os itens soltos e o Catcoon presente voltam à superfície.
 
+### Brincar de buscar
+
+Fabrique a **Bolinha de Palha** com 3 gramas cortadas e equipe-a nas mãos. Na superfície, ela atrai um Catcoon selvagem ou amigo a até 10 unidades. Um amigo tem prioridade. Enquanto Yuna segura a bolinha e fica por perto, o Catcoon acompanha seus movimentos e espera o arremesso.
+
+Clique com o botão direito em terra firme a até **9 unidades**. Ele persegue a bolinha, dá um bote, brinca com as patas e volta carregando a mesma bola até Yuna. Se a brincadeira for interrompida por perigo ou distância, a bolinha fica no chão e a rodada não conta.
+
+Depois de **três devoluções completas**, o mesmo Catcoon selvagem segue Yuna por 120 segundos. Com 40, 60 e 80 pontos de confiança, essa amizade dura 180, 210 e 240 segundos, respectivamente. Jogar de novo durante a amizade conta para a confiança dentro do limite diário.
+
+### Domesticação do Catcoon
+
+Antes de colocar a coleira, examine o Catcoon para conferir a confiança e o progresso de hoje. Depois, esses valores ficam no painel e Yuna comenta sobre ele ao examiná-lo. A partir de 20 pontos ele pode se aproximar por curiosidade. Aos 40, use o botão direito para **Acariciar Catcoon** quando ele estiver tranquilo.
+
+| Cuidado | Confiança | Limite por dia |
+|---|---:|---:|
+| Devolução da bolinha | +2 | 3 |
+| Dar carne | +2 | 1 |
+| Dar peixe | +4 | 1 |
+| Fazer carinho | +2 | 1 |
+| Passar 60 segundos por perto enquanto ele segue Yuna | +2 | 1 |
+
+O limite é **10 pontos por dia** por dupla. Entregue a comida diretamente ao Catcoon. Aceita carne comum e de monstro crua, cozida ou seca, peixe, ovos e pratos que o DST classifica como carne. Aos 100, um único Catcoon da superfície se torna seu companheiro. O vínculo acompanha o morador quando ele entra e sai do tronco. Só a dona pode alimentá-lo, brincar com ele ou possuí-lo. Em Seguir, ele retoma a companhia ao reencontrar Yuna. A partir de 20 de confiança há um intervalo de um dia entre presentes automáticos.
+
+A cada ataque da própria Yuna ele perde 15 pontos de confiança. A partir do quarto dia sem comer, perde 2 pontos por dia ativo. O tempo offline não conta. A fome não interrompe a companhia nem manda o Catcoon de volta ao tronco. As vidas espirituais preservam o vínculo após a morte. A confiança de 100 é necessária para domesticar. Depois disso, mesmo a 0 de confiança, ele continua sendo seu companheiro e aceita ordens.
+
+### Mudar o Catcoon de casa
+
+Na aba da Yuna, construa o **Kit de Mudança do Catcoon** em terra firme na superfície com 4 tábuas, 2 cordas, 6 gramas cortadas e 1 mel. O ícone é uma cauda de Catcoon. Leve seu companheiro domesticado a até 10 unidades do kit e clique nele com o botão direito para **Estabelecer novo lar**. Só a Yuna que construiu o kit pode usá-lo. Espere o Catcoon caminhar até a entrada e entrar.
+
+Aguarde a saída de visitantes e o fim do convite no tronco antigo. Se faltar espaço no depósito para os itens que o Catcoon carrega, retire alguns antes de tentar de novo. A mudança preserva o vínculo, as vidas, a saúde, o depósito e o desenho do interior. Se o lar atual for destruído, o tronco original ainda de pé pode receber a alma. Demolir o tronco abandonado rende **2 toras** e elimina esse abrigo de reserva. O jogo identifica o tronco original nas mudanças feitas a partir da versão 1.9.53.
+
+O kit vazio e o tronco abandonado não geram animais. O novo lar só libera o próprio companheiro. Para um companheiro vivo sem tronco de origem, o kit cria um lar com uma vida.
+
+### Coleira do Vínculo
+
+Com um Catcoon domesticado, fabrique a coleira na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Depois, clique nele com o botão direito para abrir o menu.
+
+- O menu mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens atuais. Você pode editar o nome (até 32 caracteres, com confirmação por Enter ou pelo botão) e pedir para **Seguir**, **Ficar**, **Livre**, **Voltar para casa** ou receber **Carinho**. **Caçar** procura só alvos com a mesma marca de criatura pequena que o Catcoon selvagem usa para caçar, como coelhos e pássaros no chão. **Pacífico** evita iniciar caçadas.
+- Em **Caçar**, o companheiro na superfície e a até 16 unidades da Yuna pode ajudar contra uma criatura que ela enfrenta. Ele precisa estar a até 12 unidades do alvo, ter mais vida atual que o adversário e manter mais de 40% da própria vida máxima. Nunca aceita duelos contra chefes, jogadores ou companheiros aliados. Para cães, aranhas e abelhas, contabiliza o grupo no raio de 9 unidades do alvo. Também conta inimigos próximos que já estejam atacando a dupla. Com vários inimigos, exige vida acima da soma de HP atual deles mais metade da soma do dano base por golpe.
+- Se perder essa vantagem ou estiver em Pacífico diante de um perigo, interrompe a luta e procura o tronco. Fica abrigado por pelo menos 30 segundos e depois retoma a ordem anterior. Sem um tronco utilizável, tenta se afastar do inimigo. As falas especiais ao examinar ou interagir são ocasionais e compartilham um intervalo de 18 segundos.
+- A **satisfação** começa em 100% na domesticação e cai **10 pontos percentuais por dia ativo da dona**. O aviso de fome surge abaixo de 40%. Mesmo a zero ele continua domesticado e obedece. A primeira leitura de um vínculo antigo converte o medidor anterior.
+- Peixe recupera 50 pontos de satisfação, carne grande 35, pequena 20 e carne de monstro 15. As três primeiras devoluções da bolinha dão 8 cada e o primeiro carinho dá 5 por dia. Um cochilo leve de pelo menos 5 s observado no tronco dá 10 e um ao ar livre perto da dona dá 5, cada um uma vez por dia. O morador guardado como número no tronco fechado não simula cochilos.
+- Ele ganha uma **Bolinha de Palha** uma vez por vínculo, inclusive nos saves antigos. Ela vai para o estoque do tronco ou para o inventário dele se a casa estiver indisponível ou cheia. Você pode recolhê-la. Não há reposição automática.
+- **Ficar** define uma referência na superfície. O Catcoon passeia e volta para perto desse ponto. Pode se afastar cerca de 12 unidades em uma caminhada. Dentro do tronco, Ficar mantém o companheiro na sala até você pedir Seguir, escolher Livre ou a visita terminar.
+- **Voltar para casa** vale para uma viagem. Quando ele chega ao tronco, passa para Livre. Se a IA estiver suspensa enquanto você visita o interior, o jogo simula o percurso a até 24 unidades do lar, desde que a rota esteja livre. Se o Catcoon atravessar enquanto o painel estiver aberto, reabra o painel perto dele antes de dar outra ordem.
+- **Livre** alterna passeios e descanso. Caçar e Pacífico continuam independentes. Quanto menor a confiança, mais ele tende a descansar dentro da faixa de satisfação. A chuva, a lotação do inventário, o combate e o caminho podem alterar os horários. Abrir a sala durante o descanso preserva o prazo.
+
+| Confiança | Vínculo | Tempo até tentar voltar em Livre |
+|---|---|---|
+| 0–19 | Ressentido | 30 s, sem presentes espontâneos |
+| 20–39 | Desconfiado | 150 s |
+| 40–59 | Confortável | 105 s |
+| 60–79 | Apegado | 120 s |
+| 80–99 | Leal | 150 s |
+| 100 | Vínculo espiritual | 180 s |
+
+| Satisfação | Descanso no tronco |
+|---|---|
+| 80–100% | 15–30 s |
+| 60–79% | 30–60 s |
+| 40–59% | 60–90 s |
+| 20–39% | 90–150 s |
+| Abaixo de 20% | 150–240 s |
+
+- Com 100 de confiança, possuir o próprio companheiro custa 25% menos mana. Se ele morrer nesse nível, a dona viva e presente no mesmo mundo perde 5 de sanidade.
+- Para salvar o nome, a dona e o companheiro precisam continuar do mesmo lado da entrada, a até 24 unidades. Se ele morrer ou cruzar a entrada, reabra o painel perto dele quando estiver disponível. As outras ordens continuam limitadas a 4 unidades.
+- O nome escolhido aparece acima do Catcoon e fica oculto durante a possessão. Apague o nome e salve para ocultar o texto.
+- Buscar a bolinha, caçar, receber carinho ou passar tempo juntos e ganhar objetos moldam a personalidade. Aceita pétalas, pinhas, bolotas, sementes de graveto e pedras como presentes. A atividade mais praticada prevalece a partir de seis pontos na categoria.
+- **Brincalhão** recupera 1 de sanidade da Yuna por devolução elegível, até duas vezes por dia. **Caçador** causa 20% mais dano a presas pequenas fora da possessão. **Carinhoso** dá até 1 de sanidade por minuto à Yuna próxima enquanto cochila. **Colecionador** tem 20% de chance de variar o presente natural da bola de pelo.
+- O mapa da dona mostra a coleira no local do companheiro ou sobre o tronco, quando ele está dentro. O nome, o comportamento escolhido e a personalidade acompanham o morador nas entradas, saídas e recarregamentos.
+
+### Nível do Catcoon
+
+O painel da coleira mostra nível, XP e vida. Cada presa natural abatida pelo Catcoon rende **8 XP**. Um inimigo abatido enquanto ele ajuda Yuna rende **20 XP**. O último golpe precisa ser do Catcoon agindo por conta própria. O nível 2 requer 32 XP e cada etapa seguinte custa 12 XP a mais até o nível 10. Do nível 10 para o 11 são 160 XP, e cada etapa seguinte custa 24 XP a mais, até o nível 20. São 720 XP do nível 1 ao 10 e mais 2.680 XP do 10 ao 20. Cada nível soma 1 de dano base. A vida máxima ganha 5 por nível até o 10. Depois, os ganhos são 17 no nível 11, 19 no 12 e mais 2 a cada nível seguinte. Subir de nível preserva a vida atual.
+
+| Nível | Vida máxima | Dano base | XP acumulado | Presas comuns desde o nível 1 |
+|---:|---:|---:|---:|---:|
+| 1 | 150 | 25 | 0 | 0 |
+| 2 | 155 | 26 | 32 | 4 |
+| 3 | 160 | 27 | 76 | 10 |
+| 4 | 165 | 28 | 132 | 17 |
+| 5 | 170 | 29 | 200 | 25 |
+| 6 | 175 | 30 | 280 | 35 |
+| 7 | 180 | 31 | 372 | 47 |
+| 8 | 185 | 32 | 476 | 60 |
+| 9 | 190 | 33 | 592 | 74 |
+| 10 | 195 | 34 | 720 | 90 |
+| 11 | 212 | 35 | 880 | 110 |
+| 12 | 231 | 36 | 1064 | 133 |
+| 13 | 252 | 37 | 1272 | 159 |
+| 14 | 275 | 38 | 1504 | 188 |
+| 15 | 300 | 39 | 1760 | 220 |
+| 16 | 327 | 40 | 2040 | 255 |
+| 17 | 356 | 41 | 2344 | 293 |
+| 18 | 387 | 42 | 2672 | 334 |
+| 19 | 420 | 43 | 3024 | 378 |
+| 20 | 455 | 44 | 3400 | 425 |
+
+A coluna de presas supõe apenas abates de 8 XP, sem mortes. No nível 20, o mesmo total equivale a **170 abates de 20 XP**. As duas fontes de XP podem se misturar e o excedente de uma subida passa para a seguinte.
+
+A 5 presas por dia desde o nível 1, o nível 19 leva cerca de 76 dias e o nível 20 leva 85 dias. Um ciclo padrão de quatro estações dura 70 dias, ou 9 h 20 min com o mundo avançando. O tempo real de progressão também depende de quando o Catcoon é domesticado e de quantos golpes finais ele consegue dar.
+
+A morte desconta um nível, com mínimo 1. A fração do progresso para o próximo nível é mantida ao voltar um nível. A progressão acompanha o vínculo pelo tronco, pelo Kit de Mudança e pelo retorno espiritual.
+
+Alguns exemplos da tabela do DST. A vantagem de vida permite iniciar o confronto. A vitória depende dos ataques, da posição e de reforços.
+
+| Criatura | Vida cheia | Dano base por golpe | Confronto isolado |
+|---|---:|---:|---|
+| Coelho / pássaro | 25 | — | Presa natural, 8 XP |
+| Morcego | 50 | 20 | Pode ajudar desde o nível 1 |
+| Aranha comum | 100 | 20 | Pode ajudar desde o nível 1 |
+| Abelha / abelha assassina | 100 | 10 | Pode ajudar desde o nível 1 quando isolada |
+| Cão | 150 | 20 | Com ambos de vida cheia, pode ajudar a partir do nível 2 |
+| Cão de Fogo / Gelo | 100 | 30 | Entra desde o nível 1 se estiver isolado; o dano cria risco de retirada |
+| Homem-Coelho | 200 | 40 | Com ambos de vida cheia, pode ajudar a partir do nível 11 |
+| Homem-Porco | 250 | 33 | Com ambos de vida cheia, pode ajudar a partir do nível 13 |
+| Aranha Guerreira | 400 | 20 | Com ambos de vida cheia, pode ajudar a partir do nível 19 se ela estiver isolada |
+| Tallbird | 800 | 50 | Precisa estar ferido mesmo no nível 20 e ainda bate forte |
+| Deerclops | 4.000 | 150 | Chefe, o companheiro recua |
+
+### Vidas espirituais do Catcoon
+
+Ao morrer, o Catcoon domesticado perde **10 de confiança** e o tronco gasta uma das vidas restantes, quando houver. O espírito aparece no local da morte, desvanece em **1,6 segundo** e depois flutua lentamente sobre o ponto onde ele dorme no tronco.
+
+| Situação | Como o companheiro volta |
+| --- | --- |
+| O tronco ainda tem vidas | O Catcoon pode sair pelo tronco depois de **um dia do jogo**, com vida cheia, o mesmo nome, a coleira e a personalidade. |
+| O tronco está esgotado | Use o botão direito no tronco para **Fazer ritual do Catcoon**. Só a dona pode pagar **40 de mana, 2 Combustíveis do Pesadelo e 1 Gema Roxa**. O ritual restaura **nove vidas** e inicia a espera de um dia. |
+| A dona tem um Fragmento de Alma | Com o fragmento no cursor, use o botão direito no tronco esgotado. A oferenda restaura **uma vida** e inicia a mesma espera. Qualquer personagem pode recolher o item. Só a Yuna pode oferecê-lo ao próprio companheiro. |
+| O lar atual foi perdido | A alma pode ocupar o tronco original se ainda estiver de pé. Se o kit avisar que ela já tem lar, examine esse tronco. A Coleira do Vínculo marca o local no mapa da dona. |
+| Nenhum tronco está disponível | Coloque um **Kit de Mudança** em terra firme e use o botão direito nele para acolher a alma. Ela chega ao novo ninho em **30 segundos de jogo**, preservando as vidas que restavam. Se estiver com zero vidas, já pode receber a oferenda ao chegar. |
+
+O ritual ou o fragmento faz a aparição sumir do ninho assim que inicia o retorno. A alma sem casa ainda ocupa a vaga de companheiro da Yuna. O lar reservado só abriga esse Catcoon.
+
+**Fragmento de Alma.** Tem **20% de chance** de aparecer quando um Catcoon selvagem perde uma vida do tronco, desde que Yuna dê o golpe final ou cause dano nos **20 segundos** anteriores. Dano de uma criatura que ela esteja possuindo também conta. O fragmento vem da vida já descontada pelo jogo.
+
+**Cochilo.** A cada 5 segundos, o jogo verifica se o companheiro ferido já passou pelo menos 5 segundos em sono leve. Se passou, ele recupera **1 HP**. A cura para ao acordar, durante o sono profundo e na possessão.
+
+![Sprites do Fragmento de Alma e do espírito do Catcoon](tools/sprites_catcoon/sprites.png)
+
 ## Postura selvagem e garras
 
-- **Modo selvagem (`Z`).** Exige 15 de estamina para entrar. Dá **+40% de velocidade** e **+50% de dano causado** por padrão. A fome cai **15% mais rápido**. Com a mão ocupada, a Yuna guarda o item se houver espaço. A postura termina ao zerar a estamina, montar, morrer, equipar um item na mão ou carregar um objeto pesado.
+A Yuna corre em quatro apoios. Quando você solta a direção, ela continua de quatro, respirando e mexendo a cauda. Aperte **Z** de novo para levantar em 0,4 segundo.
+
+- **Modo selvagem (`Z`).** Com pelo menos 15 de estamina, Yuna fica de quatro imediatamente, parada ou correndo. Dá **+40% de velocidade** e **+50% de dano causado** por padrão. A fome cai **15% mais rápido**. Com a mão ocupada, a Yuna guarda o item se houver espaço. A postura termina ao zerar a estamina, montar, morrer, equipar um item na mão ou carregar um objeto pesado.
 - **Vulnerabilidade selvagem.** Golpes causam **15% a mais de dano normal de combate depois da armadura** durante toda a postura, inclusive parada. Se a armadura deixar passar 20 de dano, Yuna recebe 23. A fome e outros efeitos ambientais seguem seus próprios cálculos.
-- **Garras.** Desarmada, Yuna dá 27,2 de dano fora da postura e 40,8 de quatro. O intervalo configurado de ataque desarmado é de 0,35 s em pé e 0,28 s de quatro. O clique esquerdo oferece ataque com as garras em alvos válidos quando nenhuma interação normal tem prioridade.
-- **Ataque a estruturas.** Com as mãos vazias, clique com o botão esquerdo em colmeias, vespeiros e outros ninhos que recebem dano de armas. Estruturas recebem o golpe básico sem ativar o combo, o sangramento ou a emboscada. As garras não substituem o machado, a picareta nem o martelo.
-- **Garras Sangrentas.** De quatro e desarmada, acerte três golpes válidos com até 3,5 s entre acertos. O terceiro golpe causa 15 de dano extra, aplica mais 6 por segundo durante 4 s se o alvo sobreviver e devolve 2 de estamina. Um novo sangramento reinicia a duração.
+- **Garras.** Alcance de 2 unidades em pé e 3 de quatro. Desarmada, Yuna dá 27,2 de dano fora da postura e 40,8 de quatro. O intervalo configurado de ataque desarmado é de 0,35 s em pé e 0,28 s de quatro. Golpes corpo a corpo têm 15% de chance de errar nas duas posturas, com o aviso **Errou!** e sem dano nem efeitos de acerto. O clique esquerdo oferece ataque com as garras em alvos válidos quando nenhuma interação normal tem prioridade.
+- **Ataque a estruturas.** Com as mãos vazias, clique com o botão esquerdo em colmeias, vespeiros e outros ninhos que recebem dano de armas. Estruturas recebem o golpe básico sem ativar o combo ou o sangramento. As garras não substituem o machado, a picareta nem o martelo.
+- **Garras Sangrentas.** De quatro e desarmada, acerte três golpes válidos com até 3,5 s entre acertos. O terceiro golpe causa 15 de dano extra, aplica mais 6 por segundo durante 4 s se o alvo sobreviver e devolve 2 de estamina. Um novo sangramento reinicia a duração. Cada pulso faz surgir um respingo de sangue no alvo.
 - **Visão noturna.** Durante a fase de noite, a postura de quatro concede visão felina e proteção contra o ataque da escuridão, inclusive parada ou atacando. Ao amanhecer, sair da postura ou virar fantasma, o efeito felino termina. Na superfície, a iluminação natural já vale na lua cheia. Nas cavernas, a visão felina segue a fase do relógio da caverna. Pode ser desativada nas opções do mod.
 
 ### Estamina
@@ -77,7 +222,7 @@ Os itens que ele guardou ficam disponíveis no chão. Ao fechar a sala, os itens
 
 Com 100 de estamina, a postura dura cerca de **50 s parada** ou **18 s correndo continuamente**. Acertos do combo podem prolongar o tempo em combate. A recuperação de estamina fica suspensa enquanto Yuna é fantasma.
 
-## Capuz, emboscada e alimentação
+## Capuz e alimentação
 
 Pressione **`H`** para levantar ou abaixar o capuz. O jogo salva a posição escolhida. Nas opções do mod, **Tecla do capuz** permite trocar ou desativar o atalho e **Capuz inicial** define a posição ao começar uma partida.
 
@@ -85,17 +230,19 @@ Pressione **`H`** para levantar ou abaixar o capuz. O jogo salva a posição esc
 
 Na versão 1.8.8, a borda creme vai até a gola. O capuz esconde o laço e as mechas laterais, e a franja continua cobrindo os olhos. [Ver os três ângulos](tools/yuna_capuz_gola.png) · [Ver a corrida, a meditação e o ataque](tools/yuna_hood.png)
 
-| Como Yuna está equipada | Proteção do capuz contra chuva | Caça Furtiva |
-| --- | ---: | --- |
-| Capuz levantado, sem chapéu | 70% | Disponível quando as partículas vermelhas aparecem |
-| Capuz abaixado | 0% | Desativada |
-| Com chapéu | 0% | Desativada |
+| Como Yuna está equipada | Proteção do capuz contra chuva |
+| --- | ---: |
+| Capuz levantado, sem chapéu | 70% |
+| Capuz abaixado | 0% |
+| Com chapéu | 0% |
+
+**Sensibilidade à umidade.** A partir de 35 de umidade, o corpo da Yuna drena 50% mais sanidade, até 5 pontos por minuto com a barra cheia. A perda dos itens molhados segue as regras do DST e se soma à do corpo.
 
 Com chapéu equipado, `H` fica bloqueado. Se você equipar um chapéu durante o gesto, a animação é cancelada. O chapéu mantém os próprios efeitos. Se você tirar o chapéu com o capuz ainda levantado, a proteção do capuz volta automaticamente.
 
-**Caça Furtiva.** Ao entardecer, à noite ou nas cavernas, fique 8 s fora de combate. Quando surgirem as partículas vermelhas, o primeiro golpe com as garras ou uma arma contra uma criatura elegível recebe um bônus de 75% do dano do golpe, arredondado ao inteiro mais próximo, com mínimo de 15. Por exemplo, um golpe de 40 ganha mais 30. A recarga é de 10 s. Ataques contra estruturas não ativam a emboscada.
+**Dieta carnívora.** Yuna pode comer carnes, peixes e receitas que o jogo classifica como carne, como almôndegas e ovos com bacon. Frutas, legumes e pratos vegetarianos ficam fora da dieta. Carne aumenta em **15% os ganhos positivos de vida, fome e sanidade**. Pratos de peixe e frutos do mar dão **25% de cura no total**. Uma porção que curaria 40 passa a curar 50.
 
-**Pratos de peixe.** Pratos preparados com peixe ou frutos do mar dão 25% a mais de cura positiva. Uma porção que curaria 40 passa a curar 50. O bônus independe do capuz. Fome, sanidade e penalidades alimentares seguem os valores normais.
+**Carne de monstro.** Carne de monstro crua, cozida ou seca e pratos com a mesma propriedade, como lasanha de monstro, alimentam a Yuna sem o dano e a perda de sanidade próprios desses alimentos. Peixe e pratos de peixe dão +3 de sanidade por porção. Carne crua não reduz sanidade. Frescor e as demais penalidades de alimentos comuns continuam valendo. A dieta funciona com ou sem capuz.
 
 ## Mana, meditação e esquiva
 
@@ -119,13 +266,16 @@ Com chapéu equipado, `H` fica bloqueado. Se você equipar um chapéu durante o 
 - **Controle do hospedeiro.** `WASD` move, `Shift` acelera e `Espaço` aciona um especial disponível. Clique com o botão esquerdo para fixar um inimigo a até 24 unidades. A criatura possuída não pode fixar estruturas como alvo. A criatura segue o alvo e repete os ataques com sua recarga normal. `F` busca ameaças próximas enquanto estiver pressionado. Use `WASD` para cancelar uma ordem ou o botão direito para soltar o hospedeiro. A possessão termina se a mana zerar.
 - **Sinal da possessão.** Uma alminha azulada flutua acima do hospedeiro e indica aos jogadores próximos que a Yuna está lá. Ela acompanha os movimentos e some ao terminar a possessão.
 - **Ataques de outros jogadores.** Criaturas que normalmente podem ser atacadas continuam vulneráveis mesmo com PvP desligado. O alcance e as proteções do animal seguem as regras do jogo. Se o animal morrer, vale a regra de choque espiritual abaixo.
+- **Hospedeiro removido.** Se a criatura desaparecer sem morrer, Yuna volta à forma espiritual na última posição dela, sem choque espiritual. Se Yuna já estiver morta, volta como fantasma.
 - **Armadilhas.** Aves possuídas podem ser capturadas andando ou pousando em armadilhas de pássaros. Voar por cima é seguro. Coelhos, aranhas, sapos e outras presas compatíveis ativam a armadilha de chão. A captura libera o espírito ou o fantasma da Yuna sem choque espiritual. O conteúdo da armadilha segue as regras do DST para a espécie.
 - **Gingerbread Pig.** Durante a Festa de Inverno, Yuna pode possuir o porquinho de pão de gengibre como espírito ou fantasma. Ele é pacífico. A reação à proximidade de jogadores fica pausada durante a posse e volta quando Yuna o solta.
 - **NPCs de outros mods.** A Yuna reconhece criaturas móveis com vida, lógica de NPC e registro no DST, mesmo com etiquetas próprias. A barra oferece movimento, corrida, Blink e saída. Se o hospedeiro aceitar o ataque padrão do jogo, também aparecem a mira e o ataque. Espaço aparece quando existe um especial compatível. Chefes, jogadores e companheiros protegidos continuam fora da seleção.
-- **Especiais e HUD.** A barra exibe os comandos de cada hospedeiro, com ícones, teclas e contagem de recarga em décimos para ataque, especial e Blink. O Blink escurece abaixo de 10 de mana. No guaxinim, o ícone de Espaço mostra o bote com alvo ou a bola de pelo sem alvo. As aves comuns começam andando aos pulinhos no chão e só decolam ou pousam pelo comando de Espaço ou F. No ar, as aves alternam entre voo quase horizontal em movimento e voo pairado. A tela também mostra a vida do hospedeiro. Outros especiais incluem casco defensivo, isca do verme, salto de aranha, cuspe e investida. A toupeira cava no ritmo nativo. Shift acelera o deslocamento dela e Espaço ou F alterna entre a superfície e o subterrâneo. O guaxinim faz o bote durante a posse e pula o chiado que travaria os comandos.
+- **Especiais e HUD.** A barra exibe os comandos de cada hospedeiro, com ícones, teclas e contagem de recarga em décimos para ataque, especial e Blink. O Blink escurece abaixo de 10 de mana. No guaxinim, o ícone de Espaço mostra o bote com alvo ou a bola de pelo sem alvo. A bola de pelo deixa o presente no chão e tem recarga de 6 minutos compartilhada entre os Catcoons que a Yuna possuir. As aves comuns começam andando aos pulinhos no chão e só decolam ou pousam pelo comando de Espaço ou F. No ar, as aves alternam entre voo quase horizontal em movimento e voo pairado. A tela também mostra a vida do hospedeiro. Outros especiais incluem casco defensivo, isca do verme, salto de aranha, cuspe e investida. A toupeira cava no ritmo nativo. Shift acelera o deslocamento dela e Espaço ou F alterna entre a superfície e o subterrâneo. O guaxinim faz o bote durante a posse e pula o chiado que travaria os comandos. A tinta da lula, a cura da aranha, o sopro do ácaro, o lança-chamas do urubu mutante e a invocação do Molebat seguem as recargas nativas. O Molebat só invoca sem aliado e com um alvo. O golpe triplo exige um Guarda Merm com o bônus do tridente.
 - **Duração com 100 de mana.** Cerca de 50 s em uma criatura sem ataque ou 28,6 s em uma criatura de combate, sem gastar mana em Blink.
 - **Choque espiritual.** Se o hospedeiro morrer durante a possessão e o corpo da Yuna ainda estiver vivo, ela recebe metade da vida efetivamente perdida pelo animal desde o início da possessão. O total de perdas é limitado à vida máxima do animal na entrada. Em um animal com 100 de vida máxima, possuído já com 40 e que morreu sem curar, Yuna recebe 20 de dano. Soltar antes da morte ou possuir como fantasma evita o choque.
 - **Fantasma.** Yuna ainda pode possuir criaturas com o guizo vazio ou durante a exaustão. A drenagem no hospedeiro é a mesma. Os 3 de mana/s se aplicam enquanto ela estiver livre.
+
+**Sombras de sanidade.** Ao terminar a possessão, Crawling Horrors, Terrorbeaks e outras sombras de sanidade soltam o hospedeiro. Golpes pendentes entre eles são cancelados e o animal volta à sua IA. Jogadores com sanidade baixa continuam sujeitos às regras do DST.
 
 ## Guizo Espiritual
 
@@ -153,6 +303,8 @@ A exaustão e a carga ficam salvas. Recarga e ressurreição com uma carga norma
 | `Shift + V` | Carregar o guizo |
 | Botão do meio | Usar Blink no próprio corpo ou na posse |
 | Botão direito na toca, tronco ou saída | Entrar ou voltar à superfície |
+| Botão direito no chão com a Bolinha de Palha equipada | Arremessar a bolinha para o Catcoon |
+| Botão direito no Kit de Mudança colocado | Estabelecer um lar para o companheiro ou para sua alma |
 | Shift + botão direito na entrada | Abrir a passagem para visitantes por 10 segundos |
 | Botão direito | Possuir como fantasma ou espírito, soltar o hospedeiro ou reviver nos próprios ossos |
 | Botão esquerdo | Selecionar na projeção ou fixar alvo no combate |

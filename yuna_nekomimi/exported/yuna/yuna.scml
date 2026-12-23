@@ -2,9 +2,9 @@
 <spriter_data scml_version="1.0" generator="BrashMonkey Spriter" generator_version="b10">
     <folder id="0" name="face">
         <file id="0" name="face/face-0.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9244444" />
-        <file id="1" name="face/face-1.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9022222" />
+        <file id="1" name="face/face-1.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9244444" />
         <file id="2" name="face/face-2.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9244444" />
-        <file id="3" name="face/face-3.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9022222" />
+        <file id="3" name="face/face-3.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9244444" />
         <file id="4" name="face/face-4.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
         <file id="5" name="face/face-5.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
         <file id="6" name="face/face-6.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
@@ -36,6 +36,10 @@
         <file id="32" name="face/face-32.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9244444" />
         <file id="40" name="face/face-40.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
         <file id="41" name="face/face-41.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
+        <file id="42" name="face/face-42.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9022222" />
+        <file id="43" name="face/face-43.png" width="90" height="90" pivot_x="0.5383333" pivot_y="0.9244444" />
+        <file id="44" name="face/face-44.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
+        <file id="45" name="face/face-45.png" width="90" height="90" pivot_x="0.3983333" pivot_y="0.9133333" />
     </folder>
     <folder id="1" name="headbase">
         <file id="0" name="headbase/headbase-0.png" width="228" height="222" pivot_x="0.5" pivot_y="0.13963963963963966" />
@@ -363,6 +367,83 @@
         <file id="21" name="yuna_sweep/yuna_sweep-21.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
         <file id="22" name="yuna_sweep/yuna_sweep-22.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
         <file id="23" name="yuna_sweep/yuna_sweep-23.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
+    </folder>
+    <folder id="36" name="arm_lower_cuff">
+        <file id="0" name="arm_lower_cuff/arm_lower_cuff-0.png" width="46" height="32" pivot_x="0.5000000" pivot_y="0.5000000" />
+    </folder>
+    <folder id="37" name="yuna_bare_arm_lower">
+        <file id="0" name="yuna_bare_arm_lower/yuna_bare_arm_lower-0.png" width="50" height="50" pivot_x="0.5159890" pivot_y="0.8330000" />
+        <file id="1" name="yuna_bare_arm_lower/yuna_bare_arm_lower-1.png" width="50" height="80" pivot_x="0.5239890" pivot_y="0.7959400" />
+        <file id="2" name="yuna_bare_arm_lower/yuna_bare_arm_lower-2.png" width="80" height="50" pivot_x="0.7093680" pivot_y="0.6530100" />
+        <file id="3" name="yuna_bare_arm_lower/yuna_bare_arm_lower-3.png" width="50" height="50" pivot_x="0.5159890" pivot_y="0.8330000" />
+        <file id="4" name="yuna_bare_arm_lower/yuna_bare_arm_lower-4.png" width="50" height="80" pivot_x="0.5239890" pivot_y="0.7959400" />
+        <file id="5" name="yuna_bare_arm_lower/yuna_bare_arm_lower-5.png" width="60" height="60" pivot_x="0.5070750" pivot_y="0.7208410" />
+        <file id="6" name="yuna_bare_arm_lower/yuna_bare_arm_lower-6.png" width="80" height="50" pivot_x="0.7093680" pivot_y="0.6530100" />
+    </folder>
+    <folder id="38" name="yuna_bare_arm_upper">
+        <file id="0" name="yuna_bare_arm_upper/yuna_bare_arm_upper-0.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
+        <file id="1" name="yuna_bare_arm_upper/yuna_bare_arm_upper-1.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
+        <file id="2" name="yuna_bare_arm_upper/yuna_bare_arm_upper-2.png" width="80" height="80" pivot_x="0.5037430" pivot_y="0.7106310" />
+        <file id="3" name="yuna_bare_arm_upper/yuna_bare_arm_upper-3.png" width="80" height="80" pivot_x="0.5246810" pivot_y="0.7312560" />
+        <file id="4" name="yuna_bare_arm_upper/yuna_bare_arm_upper-4.png" width="80" height="80" pivot_x="0.4956190" pivot_y="0.6059430" />
+        <file id="5" name="yuna_bare_arm_upper/yuna_bare_arm_upper-5.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
+        <file id="6" name="yuna_bare_arm_upper/yuna_bare_arm_upper-6.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
+    </folder>
+    <folder id="39" name="yuna_bare_arm_upper_skin">
+        <file id="0" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-0.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
+        <file id="1" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-1.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
+        <file id="2" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-2.png" width="80" height="80" pivot_x="0.5037430" pivot_y="0.7106310" />
+    </folder>
+    <folder id="40" name="yuna_feral_torso">
+        <file id="0" name="yuna_feral_torso/yuna_feral_torso-0.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="1" name="yuna_feral_torso/yuna_feral_torso-1.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="2" name="yuna_feral_torso/yuna_feral_torso-2.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="3" name="yuna_feral_torso/yuna_feral_torso-3.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="4" name="yuna_feral_torso/yuna_feral_torso-4.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="5" name="yuna_feral_torso/yuna_feral_torso-5.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="6" name="yuna_feral_torso/yuna_feral_torso-6.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="7" name="yuna_feral_torso/yuna_feral_torso-7.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="8" name="yuna_feral_torso/yuna_feral_torso-8.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="9" name="yuna_feral_torso/yuna_feral_torso-9.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="10" name="yuna_feral_torso/yuna_feral_torso-10.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="11" name="yuna_feral_torso/yuna_feral_torso-11.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="12" name="yuna_feral_torso/yuna_feral_torso-12.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="13" name="yuna_feral_torso/yuna_feral_torso-13.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="14" name="yuna_feral_torso/yuna_feral_torso-14.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="15" name="yuna_feral_torso/yuna_feral_torso-15.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="16" name="yuna_feral_torso/yuna_feral_torso-16.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="17" name="yuna_feral_torso/yuna_feral_torso-17.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="18" name="yuna_feral_torso/yuna_feral_torso-18.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="19" name="yuna_feral_torso/yuna_feral_torso-19.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="20" name="yuna_feral_torso/yuna_feral_torso-20.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="21" name="yuna_feral_torso/yuna_feral_torso-21.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+    </folder>
+    <folder id="41" name="yuna_hood_feral_torso">
+        <file id="0" name="yuna_hood_feral_torso/yuna_hood_feral_torso-0.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="1" name="yuna_hood_feral_torso/yuna_hood_feral_torso-1.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="2" name="yuna_hood_feral_torso/yuna_hood_feral_torso-2.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="3" name="yuna_hood_feral_torso/yuna_hood_feral_torso-3.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="4" name="yuna_hood_feral_torso/yuna_hood_feral_torso-4.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="5" name="yuna_hood_feral_torso/yuna_hood_feral_torso-5.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="6" name="yuna_hood_feral_torso/yuna_hood_feral_torso-6.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="7" name="yuna_hood_feral_torso/yuna_hood_feral_torso-7.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="8" name="yuna_hood_feral_torso/yuna_hood_feral_torso-8.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="9" name="yuna_hood_feral_torso/yuna_hood_feral_torso-9.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="10" name="yuna_hood_feral_torso/yuna_hood_feral_torso-10.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="11" name="yuna_hood_feral_torso/yuna_hood_feral_torso-11.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="12" name="yuna_hood_feral_torso/yuna_hood_feral_torso-12.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="13" name="yuna_hood_feral_torso/yuna_hood_feral_torso-13.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="14" name="yuna_hood_feral_torso/yuna_hood_feral_torso-14.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="15" name="yuna_hood_feral_torso/yuna_hood_feral_torso-15.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="16" name="yuna_hood_feral_torso/yuna_hood_feral_torso-16.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="17" name="yuna_hood_feral_torso/yuna_hood_feral_torso-17.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="18" name="yuna_hood_feral_torso/yuna_hood_feral_torso-18.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="19" name="yuna_hood_feral_torso/yuna_hood_feral_torso-19.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="20" name="yuna_hood_feral_torso/yuna_hood_feral_torso-20.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+        <file id="21" name="yuna_hood_feral_torso/yuna_hood_feral_torso-21.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
+    </folder>
+    <folder id="42" name="yuna_tail_seam">
+        <file id="0" name="yuna_tail_seam/yuna_tail_seam-0.png" width="44" height="42" pivot_x="0.5000000" pivot_y="0.2380952" />
     </folder>
     <entity id="0" name="Yuna">
         <animation id="0" name="Frente" length="14500" looping="true">

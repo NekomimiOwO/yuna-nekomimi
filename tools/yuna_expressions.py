@@ -3,7 +3,7 @@
 from yuna_ink import INK, Ink
 
 
-SIDE = {4, 5, 6, 7, 40, 41}
+SIDE = {4, 5, 6, 7, 40, 41, 44, 45}
 
 # Extra translation of the native face anchor, in head-local pixels (Y down).
 # Some frames serve several actions. Frame 10 splits the difference between
@@ -245,18 +245,24 @@ _ART = {
     ),
 }
 
+# Preserve the original windup and snarl for the custom claw gesture.
+_CLAW = {42: 1, 43: 2, 44: 5, 45: 6}
 FACE_OFFSETS = {index: _DRIFT.get(index, (0, 0)) for index in _ART}
+FACE_OFFSETS.update({index: _DRIFT.get(source, (0, 0)) for index, source in _CLAW.items()})
 
 
 def expression(index):
     """Render a mouth, returning the image and its top-left-based pixel pivot."""
     face = Ink(90, 90)
-    for color, contour in _ART[index]:
+    # The native idle uses one- and two-frame blinks. Keep the mouth closed
+    # across those frames, including the equivalent side-facing blink.
+    pose = {1: 0, 2: 0, 3: 0, 5: 4, 6: 4}.get(index, index)
+    for color, contour in _ART[_CLAW.get(pose, pose)]:
         face.path(contour, fill=color, stroke=None)
 
     # The native anchor is (5.45, -63.2) from the front and (43.85, -63.2)
     # from the side. The mouth belongs at (2, -25) and (53, -26), respectively.
-    dx, dy = FACE_OFFSETS[index]
+    dx, dy = FACE_OFFSETS[pose]
     if index in SIDE:
         return face.finish(), 45 + 43.85 - 53 + dx, 45 - 63.2 + 26 + dy
     return face.finish(), 45 + 5.45 - 2 + dx, 45 - 63.2 + 25 + dy

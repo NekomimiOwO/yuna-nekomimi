@@ -107,6 +107,37 @@ def transition(index, body):
     return a.finish().resize((w,h), Image.Resampling.LANCZOS), (w//2,h-offset)
 
 
+def revival_effect(index, size):
+    """Stretch a pale spirit flame, then let its wisps curl away."""
+    width, height = size
+    if index <= 30:
+        phase = (index - 20) / 10
+        sway = round(34 * math.sin(phase * math.tau))
+        flame = Ink(260, 350)
+        flame.path(f"M130 342 Q24 328 14 199 Q54 235 46 145 "
+                   f"L29 115 Q84 125 82 53 L107 78 Q{130+sway} 49 {126+sway} 8 "
+                   "Q184 57 181 119 L209 78 Q198 169 222 176 L244 148 "
+                   "Q267 296 130 342 Z", IVORY, INK, 7)
+        flame.path(f"M128 324 Q64 282 64 220 L100 245 Q88 185 {133+sway} 116 "
+                   "Q125 203 161 215 L195 180 Q199 292 128 324 Z",
+                   "#9ecbcd", None)
+        flame.path("M128 310 Q93 278 126 220 Q138 257 159 256 Q150 290 128 310 Z",
+                   IVORY, None)
+        image = flame.finish()
+    elif index <= 33:
+        spark = Ink(48, 194)
+        spark.path("M24 4 Q14 84 5 113 Q19 132 22 190 Q27 144 43 105 Q29 74 24 4 Z",
+                   IVORY, INK, 4)
+        image = spark.finish()
+    else:
+        wisp = Ink(220, 124)
+        wisp.path("M8 98 Q104 109 166 49 L145 56 Q177 32 210 8 "
+                  "Q199 90 121 97 L142 84 Q73 129 8 98 Z", IVORY, INK, 5)
+        wisp.path("M69 98 Q135 89 176 55 Q155 87 69 98 Z", "#9ecbcd", None)
+        image = wisp.finish()
+    return image.resize((width, height), Image.Resampling.LANCZOS)
+
+
 def cutouts():
     tree = ET.parse(SCML)
     root = tree.getroot()
@@ -126,6 +157,12 @@ def cutouts():
     put("ghost_body", 0, base, (132, 116))  # hit uses an origin near the face
     for i in range(19):
         put("ghost_FX", i, *transition(i, base))
+    # Match the offsets expected by the game's revive animation.
+    for entry in folders["ghost_FX"].findall("file"):
+        index = int(entry.get("id"))
+        if index >= 20:
+            size = int(entry.get("width")), int(entry.get("height"))
+            revival_effect(index, size).save(RIG / entry.get("name"))
     for ref in root.iter("object_ref"):
         entry = folders[ref.get("name")].find("file")
         for axis in ("pivot_x", "pivot_y"):

@@ -10,7 +10,7 @@ from yuna_expressions import FACE_OFFSETS, expression
 from yuna_head import SIZE, NECK, head_parts, joint, DEEP, HAIR
 from yuna_ink import Ink, paper
 from yuna_limbs import limb
-from yuna_outfit import sleeve, torso, tail
+from yuna_outfit import bare_arm, sleeve, sleeve_cuff, torso, tail
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_DIR = ROOT.parent / "dummy_template"
@@ -92,6 +92,23 @@ def add_folder(root, name, count):
     for frame in range(count):
         ET.SubElement(folder, "file", id=str(frame), name=f"{name}/{name}-{frame}.png")
     return folder
+
+
+def add_clothing_arms(root):
+    cuff = add_folder(root, "arm_lower_cuff", 1)
+    write_frame(cuff[0], *sleeve_cuff())
+    for symbol in ("arm_lower", "arm_upper", "arm_upper_skin"):
+        folder = add_folder(root, f"yuna_bare_{symbol}", 0)
+        source = "arm_upper" if symbol == "arm_upper_skin" else symbol
+        for node in root.find(f"folder[@name='{source}']").findall("file"):
+            index = int(node.get("id"))
+            if symbol == "arm_upper_skin" and index > 2:
+                continue
+            name = folder.get("name")
+            frame = ET.SubElement(folder, "file", id=str(index), name=f"{name}/{name}-{index}.png")
+            size = int(node.get("width")), int(node.get("height"))
+            pivot = float(node.get("pivot_x")) * size[0], (1 - float(node.get("pivot_y"))) * size[1]
+            write_frame(frame, bare_arm(source, index, size, pivot), *pivot)
 
 
 def add_run_frames(root):
@@ -204,6 +221,7 @@ def build_all_yuna_sprites():
             else:
                 write_frame(node, empty, 1, 1)
 
+    add_clothing_arms(root)
     add_run_frames(root)
     add_studio(root, FACE_OFFSETS)
     bake_heads(root, EXPORTED_YUNA)

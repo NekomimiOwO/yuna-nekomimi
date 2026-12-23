@@ -23,23 +23,108 @@ local EXCLUDED = {
     "epic", "smallepic", "boss", "raidboss", "miniboss", "rabbitking", "lordfruitfly",
     "player", "playerghost", "ghost", "structure", "wall", "mech", "INLIMBO",
     "chess", "shadowthrall", "crabking_claw", "bigbernie", "eyeofterror",
-    "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece",
+    "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece", "shadowcreature",
 }
-local HOST_EVENTS = { "onremove", "enterlimbo", "riderchanged" }
+local HOST_EVENTS = { "enterlimbo", "riderchanged" }
+local released_hosts = setmetatable({}, { __mode = "k" })
+local sanity_shadows = setmetatable({}, { __mode = "k" })
+
+local function ProtectCombatPair(combat, blocked_target)
+    local should_aggro = combat.ShouldAggro
+    function combat:ShouldAggro(target, ...)
+        if target ~= nil and blocked_target(target) then return false end
+        return should_aggro(self, target, ...)
+    end
+
+    local can_hit = combat.CanHitTarget
+    function combat:CanHitTarget(target, ...)
+        if target ~= nil and blocked_target(target) then return false end
+        return can_hit(self, target, ...)
+    end
+end
+
+function Spirit.ConfigureShadowCombat(combat)
+    local shadow = combat.inst
+    if shadow:HasTag("shadowcreature") then
+        sanity_shadows[shadow] = true
+        ProtectCombatPair(combat, function(target) return released_hosts[target] end)
+    end
+end
+
+local function DropShadowTarget(attacker, target)
+    local combat = attacker.components.combat
+    if combat == nil then return end
+    if combat.target == target then combat:DropTarget() end
+    if combat.lasttargetGUID == target.GUID then combat:SetLastTarget(nil) end
+    local brain = attacker.brain
+    if brain ~= nil then
+        if brain.mytarget == target and brain.SetTarget ~= nil then brain:SetTarget(combat.target) end
+        if brain._harasstarget == target then brain._harasstarget = nil end
+    end
+    local sg = attacker.sg
+    if sg ~= nil and sg.statemem ~= nil and sg.statemem.target == target and sg:HasStateTag("attack") then
+        sg:GoToState("idle")
+    end
+end
+
+local function ReleaseShadowAggro(animal, combat)
+    released_hosts[animal] = true
+    if combat ~= nil and not combat._yuna_shadow_filter then
+        combat._yuna_shadow_filter = true
+        ProtectCombatPair(combat, function(target)
+            return released_hosts[animal] and target:HasTag("shadowcreature")
+        end)
+    end
+    for shadow in pairs(sanity_shadows) do
+        if shadow:IsValid() then
+            DropShadowTarget(shadow, animal)
+            DropShadowTarget(animal, shadow)
+        end
+    end
+end
+
+local function IsCatcoonItemPlay(state)
+    return state == "pawgroundaction" or state == "pounceplayaction"
+end
 
 function Spirit.ConfigureCatcoon(sg)
-    local hiss = sg.states.hiss
-    if hiss == nil or hiss.onenter == nil then return end
-
-    local enter = hiss.onenter
-    hiss.onenter = function(inst, ...)
-        -- The prefab requests this taunt on attacked, even with its brain paused.
-        if inst._yuna_pilot ~= nil then
-            inst.hiss = false
-            inst.sg:GoToState("idle")
-            return
+    for _, name in ipairs({ "hiss", "pawgroundaction", "pounceplayaction" }) do
+        local state = sg.states[name]
+        if state ~= nil and state.onenter ~= nil then
+            local enter = state.onenter
+            state.onenter = function(inst, ...)
+                if inst._yuna_pilot ~= nil then
+                    if name == "hiss" then inst.hiss = false end
+                    inst:ClearBufferedAction()
+                    inst.sg:GoToState("idle")
+                    return
+                end
+                return enter(inst, ...)
+            end
         end
-        return enter(inst, ...)
+    end
+
+    local hairball = sg.states.hairball
+    if hairball == nil then return end
+    local enter = hairball.onenter
+    hairball.onenter = function(inst, ...)
+        if inst._yuna_pilot == nil then return enter(inst, ...) end
+
+        -- The vanilla timeline spawns the gift, then may remove it during
+        -- the optional play animation. Keep the gift and skip that animation.
+        inst.Physics:Stop()
+        inst.AnimState:PushAnimation("furball", false)
+        inst.hairballfollowup = false
+        inst.sg.statemem.yuna_keep_hairball_gift = true
+    end
+    local queueover = hairball.events.animqueueover
+    local finish = queueover.fn
+    queueover.fn = function(inst, ...)
+        if inst.sg.statemem.yuna_keep_hairball_gift then
+            inst.sg:GoToState("idle")
+        else
+            return finish(inst, ...)
+        end
     end
 end
 
@@ -88,7 +173,10 @@ local function IsEntity(target)
         and target.Transform ~= nil and target.components ~= nil
 end
 
+local Bond = require("yuna_catcoon_bond")
+
 local function IsProtected(player, target)
+    if target.prefab == "catcoon" and Bond.IsOtherOwner(target, player) then return true end
     if target.isplayer or target:HasAnyTag("player", "playerghost") or (target._yuna_pilot ~= nil and target._yuna_pilot ~= player) then
         return true
     end
@@ -266,7 +354,7 @@ local function TrackAnimalLoss(session, animal)
     session.last_hp = current
     return session.hp_lost
 end
-local function ReleaseAnimal(player)
+local function ReleaseAnimal(player, removed)
     local session = player._projection
     local animal = session.animal
     if animal == nil then
@@ -293,6 +381,7 @@ local function ReleaseAnimal(player)
     for _, event in ipairs(HOST_EVENTS) do
         player:RemoveEventCallback(event, session.lostanimal, animal)
     end
+    player:RemoveEventCallback("onremove", session.animalremoved, animal)
     if session.animaldied ~= nil then
         player:RemoveEventCallback("death", session.animaldied, animal)
     end
@@ -300,12 +389,14 @@ local function ReleaseAnimal(player)
     player:RemoveEventCallback("ontrapped", session.oncapture, animal)
     session.trap, session.ontrap, session.oncapture = nil, nil, nil
     animal._yuna_pilot = nil
-    if not animal:IsValid() then
+    session.host_x, session.host_z = nil, nil
+    if removed or not animal:IsValid() then
         session.retarget = nil
         session.sleeptest = nil
         return
     end
     animal:RemoveTag("yuna_possessed")
+    if animal._yuna_show_name then animal:PushEvent("yuna_pilot_changed") end
     if added_character_tag then
         animal:RemoveTag("character")
     end
@@ -320,6 +411,7 @@ local function ReleaseAnimal(player)
     end
     session.sleeptest = nil
     local combat = animal.components.combat
+    ReleaseShadowAggro(animal, combat)
     if combat ~= nil and session.lastattack ~= nil and combat.target == session.lastattack then
         combat:DropTarget()
     end
@@ -341,14 +433,7 @@ local function ReleaseAnimal(player)
     animal:RestartBrain(BRAIN_REASON)
 end
 
-local function FloatFree(player)
-    local session = player._projection
-    local origin = session.animal
-    if not IsEntity(origin) or origin:IsInLimbo() then
-        origin = player
-    end
-    local x, _, z = origin.Transform:GetWorldPosition()
-    ReleaseAnimal(player)
+local function FloatFree(player, x, z)
     local spirit = SpawnPrefab("yuna_spirit")
     spirit.Physics:Teleport(x, 0, z)
     SetVessel(player, spirit)
@@ -427,6 +512,29 @@ function Spirit.Return(player, animate)
         player.sg:GoToState("idle")
     else
         EndProjection(player)
+    end
+end
+
+local function RememberHostPosition(session, animal)
+    if not animal:IsInLimbo() then
+        local x, _, z = animal.Transform:GetWorldPosition()
+        session.host_x, session.host_z = x, z
+    end
+end
+
+local function LeaveHost(player, animal, removed)
+    local session = player._projection
+    if session == nil or session.animal ~= animal then return end
+    if IsEntity(animal) then
+        RememberHostPosition(session, animal)
+    end
+    local x, z = session.host_x, session.host_z
+    ReleaseAnimal(player, removed)
+    if session.ghost_mode then
+        if x ~= nil then player.Transform:SetPosition(x, 0, z) end
+        Spirit.Return(player, true)
+    else
+        FloatFree(player, x, z)
     end
 end
 
@@ -511,6 +619,7 @@ local function MakeStateSpecial(icon, cd, state_name, opts)
         icon = icon,
         state = state_name,
         cd = cd,
+        cooldown_remaining = opts.cooldown_remaining,
         range = opts.range,
         need_target = opts.need_target,
         run = function(animal, target, sg, session)
@@ -544,7 +653,42 @@ local HOWL_SPEC = MakeStateSpecial("howl", 4.0, "howl", { arg = { count = 1 } })
 local SIMPLE_HOWL_SPEC = MakeStateSpecial("howl", 4.0, "howl")
 local BELLOW_SPEC = MakeStateSpecial("bellow", 3.0, "bellow")
 local WARRIOR_SPEC = MakeStateSpecial("leap", 2.0, "warrior_attack", { range = 10, need_target = true, arg = "target" })
-local TRI_ATTACK_SPEC = MakeStateSpecial("combo", 2.5, "tri_attack", { range = 6, need_target = true })
+local TRI_ATTACK_SPEC = {
+    icon = "combo",
+    state = "tri_attack",
+    cd = 2.5,
+    range = 6,
+    need_target = true,
+    run = function(animal, target, sg, session)
+        if animal:CanTripleAttack() then
+            FaceAndSetTarget(animal, target, session)
+            sg:GoToState("tri_attack")
+        end
+        -- A failed roll also spends the input cooldown, so it cannot be rerolled by spamming.
+        return true
+    end,
+}
+
+local function NativeTimerRemaining(animal, timer)
+    local component = animal.components.timer
+    return component ~= nil and component:GetTimeLeft(timer) or 0
+end
+
+local function NativeTimestampRemaining(last_used, interval, now)
+    return last_used ~= nil and last_used + interval - now or 0
+end
+local function AnotherBuzzardIsStartingFlames(animal, target)
+    local x, y, z = animal.Transform:GetWorldPosition()
+    for _, other in ipairs(TheSim:FindEntities(x, y, z, 10, { "buzzard", "gestaltmutant" }, { "NOCLICK" })) do
+        if other ~= animal and other.sg ~= nil and other.sg.currentstate ~= nil
+            and other.sg.currentstate.name == "flamethrower_pre"
+            and other.components.combat ~= nil and other.components.combat.target == target then
+            return true
+        end
+    end
+    return false
+end
+
 local MUTANT_BIRD_SPEC = MakeStateSpecial("acid", 2.5, "shoot", {
     range = 12,
     need_target = true,
@@ -569,20 +713,15 @@ local CREATURE_SPECIALS = {
         cd = 2.5,
         range = 10,
         run = function(animal, target, sg, session)
-            if target ~= nil and sg.sg.states.pounceattack ~= nil then
-                FaceAndSetTarget(animal, target, session)
-                sg:GoToState("pounceattack", target)
-                return true
-            elseif sg.sg.states.hairball_hack ~= nil then
-                sg:GoToState("hairball_hack")
-                return true
-            end
-            return false
+            if target == nil or sg.sg.states.pounceattack == nil then return false end
+            FaceAndSetTarget(animal, target, session)
+            sg:GoToState("pounceattack", target)
+            return true
         end,
     },
     squid = {
         icon = "ink",
-        cd = 4.0,
+        cooldown_remaining = function(animal) return NativeTimerRemaining(animal, "ink_cooldown") end,
         range = 12,
         need_target = true,
         run = function(animal, target, _, session)
@@ -622,8 +761,12 @@ local CREATURE_SPECIALS = {
         icon = "flame",
         cd = 4.0,
         range = 10,
+        cooldown_remaining = function(animal, _, icon)
+            if icon == "flame" then return NativeTimerRemaining(animal, "flamethrower_cd") end
+        end,
         run = function(animal, target, sg, session)
             if animal.canflamethrower and target ~= nil and sg.sg.states.flamethrower_pre ~= nil then
+                if AnotherBuzzardIsStartingFlames(animal, target) then return false end
                 FaceAndSetTarget(animal, target, session)
                 sg:GoToState("flamethrower_pre", target)
                 return true
@@ -642,13 +785,15 @@ local CREATURE_SPECIALS = {
         weapon_item = "thrower",
         guard = function(animal) return animal.HasAmmo ~= nil and animal:HasAmmo() end,
     }),
-    merm = TRI_ATTACK_SPEC,
-    mermguard = TRI_ATTACK_SPEC,
-
     -- Self / AoE / no-target specials
-    spider_healer = MakeStateSpecial("heal", 4.0, "heal", {
-        arg = "self",
+    spider_healer = MakeStateSpecial("heal", nil, "heal", {
+        range = 10,
+        need_target = true,
+        arg = "target",
         guard = function(animal) return animal.DoHeal ~= nil end,
+        cooldown_remaining = function(animal, now)
+            return NativeTimestampRemaining(animal.healtime, TUNING.SPIDER_HEALING_COOLDOWN, now)
+        end,
     }),
     mossling = MakeStateSpecial("spin", 4.0, "spin_pre", { range = 10 }),
     mushgnome = MakeStateSpecial("spores", 3.5, "attack_pre", { range = 10, arg = "target" }),
@@ -689,9 +834,28 @@ local CREATURE_SPECIALS = {
             return false
         end,
     },
-    cave_vent_mite = MakeStateSpecial("wind", 3.0, "blow_attack"),
+    cave_vent_mite = MakeStateSpecial("wind", nil, "blow_attack", {
+        range = 10,
+        need_target = true,
+        cooldown_remaining = function(animal, now)
+            return NativeTimestampRemaining(animal.blowtime, TUNING.CAVE_MITE_BLOW_COOLDOWN, now)
+        end,
+    }),
     archive_centipede = MakeStateSpecial("roll", 3.5, "roll_start"),
-    molebat = MakeStateSpecial("summon", 6.0, "summon_ally"),
+    molebat = {
+        icon = "summon",
+        state = "summon_ally",
+        range = 10,
+        need_target = true,
+        cooldown_remaining = function(animal) return NativeTimerRemaining(animal, "resetallysummon") end,
+        run = function(animal, target, _, session)
+            if animal.ShouldSummonAllies == nil or not animal:ShouldSummonAllies() then return false end
+            FaceAndSetTarget(animal, target, session)
+            -- The native event starts both the animation and the ally timer.
+            animal:PushEvent("summon")
+            return true
+        end,
+    },
     grassgator = MakeStateSpecial("dive", 4.0, "dive"),
     beefalo = BELLOW_SPEC,
     koalefant_summer = BELLOW_SPEC,
@@ -702,6 +866,10 @@ local CREATURE_SPECIALS = {
 local function GetSpecialSpec(animal)
     local graph = animal.sg.sg
     local spec = CREATURE_SPECIALS[animal.prefab] or CREATURE_SPECIALS[graph.name]
+    local debuffable = animal.components.debuffable
+    if animal.CanTripleAttack ~= nil and debuffable ~= nil and debuffable:HasDebuff("mermkingtridentbuff") then
+        spec = TRI_ATTACK_SPEC
+    end
     if spec ~= nil and spec.state ~= nil and (graph.states == nil or graph.states[spec.state] == nil) then
         return nil
     end
@@ -736,8 +904,8 @@ local function SpecialIcon(player, animal, session)
 end
 
 -- Replicate remaining tenths, so clients need no shared clock or guessed attack period.
-local function SetCooldown(netvar, seconds)
-    local ticks = math.clamp(math.ceil(seconds * 10), 0, 255)
+local function SetCooldown(netvar, seconds, limit)
+    local ticks = math.clamp(math.ceil(seconds * 10), 0, limit or 255)
     if netvar:value() ~= ticks then netvar:set(ticks) end
 end
 
@@ -752,7 +920,6 @@ SyncActions = function(player, session, now)
     end
     local combat = animal.components.combat
     SetCooldown(player._yuna_attack_time, combat ~= nil and combat:GetCooldown() or 0)
-    SetCooldown(player._yuna_special_time, session.special_cd - now)
     SetCooldown(player._yuna_blink_time, (player._yuna_dodge_cd or 0) - now)
     -- Limit proximity searches for contextual specials to five per second.
     if now >= (session.next_action_check or 0) then
@@ -762,6 +929,17 @@ SyncActions = function(player, session, now)
             player._yuna_special_icon:set(icon)
         end
     end
+    local icon = player._yuna_special_icon:value()
+    local spec = GetSpecialSpec(animal)
+    local remaining
+    if icon == "hairball" then
+        remaining = (player._yuna_hairball_ready_at or 0) - now
+    elseif spec ~= nil and spec.cooldown_remaining ~= nil then
+        remaining = spec.cooldown_remaining(animal, now, icon)
+    end
+    remaining = remaining or (session.special_cd - now)
+    -- Use whole seconds for long waits to avoid replicating ten updates per second.
+    SetCooldown(player._yuna_special_time, remaining > 25 and math.ceil(remaining) or remaining, 65535)
 end
 
 local function StopAttackChase(session)
@@ -1033,8 +1211,16 @@ local function UpdateProjection(player)
     local session = player._projection
     local vessel = session.vessel
     if not IsEntity(vessel) then
-        Spirit.Return(player, false)
+        -- A mod can invalidate the host without delivering the usual onremove event.
+        if session.animal ~= nil then
+            LeaveHost(player, session.animal, true)
+        else
+            Spirit.Return(player, false)
+        end
         return
+    end
+    if session.animal ~= nil then
+        RememberHostPosition(session, vessel)
     end
     if not session.ghost_mode and player:GetDistanceSqToInst(vessel) > TETHER * TETHER then
         Spirit.Return(player, true)
@@ -1055,8 +1241,7 @@ local function UpdateProjection(player)
     if session.animal ~= nil then
         if IsAnimal(vessel, player) and not IsProtected(player, vessel) then
             if session.ghost_mode then
-                local ax, _, az = vessel.Transform:GetWorldPosition()
-                player.Transform:SetPosition(ax, 0, az)
+                player.Transform:SetPosition(session.host_x, 0, session.host_z)
             end
             if CheckTraps(session) then return end
             local now = GetTime()
@@ -1065,7 +1250,7 @@ local function UpdateProjection(player)
                 local ax, _, az = vessel.Transform:GetWorldPosition()
                 for _, other in ipairs(TheSim:FindEntities(ax, 0, az, 12, { "_combat" })) do
                     if other ~= vessel and other ~= player and not other.isplayer
-                        and not other:HasAnyTag("player", "playerghost", "companion")
+                        and not other:HasAnyTag("player", "playerghost", "companion", "shadowcreature")
                         and other.components.combat ~= nil
                         and (other.components.health == nil or not other.components.health:IsDead())
                         and not (other.components.sleeper ~= nil and other.components.sleeper:IsAsleep()) then
@@ -1088,10 +1273,8 @@ local function UpdateProjection(player)
             if player._projection == session and session.animal == vessel then
                 SyncActions(player, session, now)
             end
-        elseif session.ghost_mode then
-            Spirit.Return(player, true)
         else
-            FloatFree(player)
+            LeaveHost(player, vessel)
         end
     else
         local direction = session.direction
@@ -1139,11 +1322,6 @@ local function StartProjection(player)
         controller:Enable(false)
         session.disabledcontroller = true
     end
-    session.lostanimal = function(animal)
-        if session.animal == animal then
-            FloatFree(player)
-        end
-    end
     session.animaldied = function(animal)
         if session.animal ~= animal then
             return
@@ -1173,7 +1351,8 @@ local function StartProjection(player)
     player:ListenForEvent("attacked", session.onattacked)
     player:ListenForEvent("death", EndProjection)
     player:ListenForEvent("onremove", EndProjection)
-    FloatFree(player)
+    local x, _, z = player.Transform:GetWorldPosition()
+    FloatFree(player, x, z)
 end
 
 Spirit.state = State {
@@ -1342,11 +1521,13 @@ Spirit.bird_fly_state = State {
 AttachAnimal = function(player, target)
     local session = player._projection
     session.animal = target
+    RememberHostPosition(session, target)
     local health = target.components.health
     session.last_hp = health ~= nil and health.currenthealth or nil
     session.hp_cap = health ~= nil and health.maxhealth or 0
     session.hp_lost = 0
     target._yuna_pilot = player
+    released_hosts[target] = nil
     target:StopBrain(BRAIN_REASON)
     -- This hunt can replace the fleeing pig with crumbs independently of its brain.
     if target.prefab == "gingerbreadpig" then
@@ -1379,6 +1560,7 @@ AttachAnimal = function(player, target)
         end
     end
     target:AddTag("yuna_possessed")
+    if target._yuna_show_name then target:PushEvent("yuna_pilot_changed") end
     local marker = SpawnPrefab("yuna_possession_marker")
     if marker ~= nil then
         marker:AttachToHost(target)
@@ -1390,9 +1572,12 @@ AttachAnimal = function(player, target)
     else
         session.added_character_tag = false
     end
+    session.lostanimal = function(animal) LeaveHost(player, animal) end
+    session.animalremoved = function(animal) LeaveHost(player, animal, true) end
     for _, event in ipairs(HOST_EVENTS) do
         player:ListenForEvent(event, session.lostanimal, target)
     end
+    player:ListenForEvent("onremove", session.animalremoved, target)
     player:ListenForEvent("death", session.animaldied, target)
     session.ontrap = function(animal, data)
         if session.animal == animal and data ~= nil and data.trap ~= nil then
@@ -1414,9 +1599,16 @@ AttachAnimal = function(player, target)
     player:ListenForEvent("healthdelta", session.animalhealthdelta, target)
     SyncAnimalHealth(player, target, true)
     SetVessel(player, target)
-    if target.prefab == "catcoon" and target.sg.currentstate ~= nil and target.sg.currentstate.name == "hiss" then
-        target.hiss = false
-        target.sg:GoToState("idle")
+    if target.prefab == "catcoon" and target.sg.currentstate ~= nil then
+        local state = target.sg.currentstate.name
+        if state == "hiss" or IsCatcoonItemPlay(state) then
+            if state == "hiss" then target.hiss = false end
+            target.sg:GoToState("idle")
+        elseif state == "hairball" then
+            -- Possession can begin while a natural hairball is in progress.
+            target.hairballfollowup = false
+            target.sg.statemem.yuna_keep_hairball_gift = true
+        end
     end
 end
 
@@ -1455,11 +1647,6 @@ Spirit.ghost_state = State {
                 inst:Hide()
             end
         end)
-        session.lostanimal = function(animal)
-            if session.animal == animal then
-                Spirit.Return(player, true)
-            end
-        end
         session.animaldied = function(animal)
             if session.animal == animal then
                 Spirit.Return(player, true)
@@ -1531,7 +1718,7 @@ function Spirit.Possess(player, seq, target, click_x, click_z, nearest)
     local vessel = session.vessel
     if seq ~= session.seq or not IsEntity(vessel) then return end
     if session.animal ~= nil then
-        if session.ghost_mode then Spirit.Return(player, true) else FloatFree(player) end
+        LeaveHost(player, session.animal)
         return
     end
 
@@ -1639,10 +1826,16 @@ function Spirit.Special(player, seq)
         return
     end
     local now = GetTime()
-    if now < (session.special_cd or 0) then
+    local target = GetSpecialTarget(player, animal, session, spec.range)
+    local hairball = spec.fallback == "hairball" and target == nil
+    local icon = spec.fallback ~= nil and target == nil and spec.fallback or spec.icon
+    if spec == CREATURE_SPECIALS.buzzard and not animal.canflamethrower then icon = "taunt" end
+    local natural_remaining = spec.cooldown_remaining ~= nil and spec.cooldown_remaining(animal, now, icon) or nil
+    local remaining = hairball and (player._yuna_hairball_ready_at or 0) - now
+        or natural_remaining or (session.special_cd or 0) - now
+    if remaining > 0 or (hairball and sg.sg.states.hairball_hack == nil) then
         return
     end
-    local target = GetSpecialTarget(player, animal, session, spec.range)
     if spec.need_target and target == nil then
         if player.components.talker ~= nil then
             player.components.talker:Say(L.no_target)
@@ -1654,7 +1847,11 @@ function Spirit.Special(player, seq)
         animal.components.locomotor:Stop()
         session.moving = false
     end
-    if spec.run(animal, target, sg, session) then
+    if hairball then
+        local interval = (TUNING.MIN_HAIRBALL_NEUTRAL_INTERVAL + TUNING.MAX_HAIRBALL_NEUTRAL_INTERVAL) / 2
+        player._yuna_hairball_ready_at = now + interval
+        sg:GoToState("hairball_hack")
+    elseif spec.run(animal, target, sg, session) and natural_remaining == nil then
         session.special_cd = now + (spec.cd or 2.5)
     end
 end

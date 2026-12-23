@@ -3,9 +3,12 @@ PrefabFiles = {
     "yuna_none",
     "yuna_spirit",
     "yuna_meditate_fx",
-    "yuna_ambush_fx",
     "yuna_blink_fx",
     "yuna_spirit_bell",
+    "yuna_strawball",
+    "yuna_catcoon_kit",
+    "yuna_catcoon_collar",
+    "yuna_catcoon_soul",
     "yuna_burrow_exit",
 }
 
@@ -55,6 +58,8 @@ Assets = {
 AddMinimapAtlas("images/map_icons/yuna.xml")
 
 local require = GLOBAL.require
+require("yuna_clothing")()
+
 local STRINGS = GLOBAL.STRINGS
 local TUNING = GLOBAL.TUNING
 local BELL_SLOT = "yuna_spirit_bell"
@@ -106,13 +111,14 @@ L.SetLanguage(GetModConfigData("YUNA_LANGUAGE"))
 -- Character Select Screen Strings
 STRINGS.CHARACTER_TITLES.yuna = L.title
 STRINGS.CHARACTER_NAMES.yuna = "Yuna"
+STRINGS.CHARACTER_ABOUTME.yuna = L.about
 STRINGS.CHARACTER_DESCRIPTIONS.yuna = GLOBAL.table.concat({
     L.trait_spirit,
+    L.trait_catcoon,
     L.trait_feral,
-    L.trait_risk,
-    L.trait_meditate,
     L.trait_bell,
-    L.trait_hood,
+    L.trait_diet,
+    L.trait_accuracy,
 }, "\n")
 STRINGS.CHARACTER_QUOTES.yuna = L.quote
 STRINGS.CHARACTER_SURVIVABILITY.yuna = L.survival
@@ -139,11 +145,147 @@ modimport("scripts/yuna_feral.lua")
 
 local Burrow = require("yuna_burrow")
 Burrow.Register()
+Burrow.BlockRecipePlacement(GLOBAL.Map)
+AddComponentPostInit("builder", Burrow.BlockBuilding)
+AddComponentPostInit("deployable", Burrow.BlockDeploying)
+AddClassPostConstruct("components/inventoryitem_replica", Burrow.BlockDeploying)
 AddComponentPostInit("birdspawner", Burrow.FilterBirdSpawns)
 AddComponentPostInit("frograin", Burrow.FilterFrogRain)
 AddBrainPostInit("rabbitbrain", Burrow.ConfigureRabbitBrain)
 AddBrainPostInit("molebrain", Burrow.ConfigureMoleBrain)
-AddBrainPostInit("catcoonbrain", Burrow.ConfigureCatcoonBrain)
+local Bond = require("yuna_catcoon_bond")
+local pet_catcoon = AddAction("YUNA_PET_CATCOON", L.bond_pet, Bond.Pet)
+pet_catcoon.rmb = true
+pet_catcoon.distance = 2
+pet_catcoon.priority = 2
+pet_catcoon.invalid_hold_action = true
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(pet_catcoon, "doshortaction"))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(pet_catcoon, "doshortaction"))
+
+local Companion = require("yuna_catcoon_companion")
+Bond.OnActivity = Companion.Activity
+Bond.OnCollarChanged = Companion.Refresh
+Bond.OnGoingHome = Companion.GoingHome
+Bond.MayFollow = Companion.MayFollow
+Bond.IsGift = Companion.IsGift
+Bond.OnGift = Companion.GivenGift
+
+local function CatcoonAction(id, label, fn)
+    local action = AddAction(id, label, fn)
+    action.rmb = true
+    action.distance = 2
+    action.priority = 3
+    action.invalid_hold_action = true
+    AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(action, "doshortaction"))
+    AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(action, "doshortaction"))
+end
+
+CatcoonAction("YUNA_FIT_COLLAR", L.collar_fit, Companion.Fit)
+CatcoonAction("YUNA_CATCOON_MENU", L.collar_menu, Companion.Menu)
+AddComponentAction("SCENE", "trader", function(inst, doer, actions, right)
+    Bond.Collect(inst, doer, actions, right)
+    Companion.CollectMenu(inst, doer, actions, right)
+end)
+AddModRPCHandler("yuna_catcoon", "command", Companion.Command)
+AddClientModRPCHandler("yuna_catcoon", "menu", function(...)
+    if GLOBAL.ThePlayer and GLOBAL.ThePlayer.prefab == "yuna" then
+        local Panel = require("widgets/yuna_catcoon_panel")
+        GLOBAL.TheFrontEnd:PushScreen(Panel(...))
+    end
+end)
+AddPrefabPostInit("yuna", function(player)
+    if GLOBAL.TheWorld.ismastersim then Companion.Track(player) end
+end)
+
+STRINGS.NAMES.YUNA_CATCOON_COLLAR = L.collar_item
+STRINGS.RECIPE_DESC.YUNA_CATCOON_COLLAR = L.collar_recipe
+RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_collar.xml", "yuna_catcoon_collar.tex")
+AddMinimapAtlas("images/inventoryimages/yuna_catcoon_collar.xml")
+AddCharacterRecipe("yuna_catcoon_collar", {
+    Ingredient("rope", 2), Ingredient("goldnugget", 1),
+    Ingredient("petals", 2),
+}, GLOBAL.TECH.NONE, {
+    builder_tag = "yuna_catcoon_owner",
+    atlas = "images/inventoryimages/yuna_catcoon_collar.xml",
+    image = "yuna_catcoon_collar.tex",
+}, { "TOOLS" })
+
+local Home = require("yuna_catcoon_home")
+local Fragment = require("yuna_catcoon_fragment")
+CatcoonAction("YUNA_APPLY_CATCOON_FRAGMENT", L.fragment_apply, Home.UseFragment)
+AddComponentAction("USEITEM", "inventoryitem", function(item, player, target, actions, right)
+    Companion.CollectFit(item, player, target, actions, right)
+    Home.CollectFragment(item, player, target, actions, right)
+end)
+STRINGS.NAMES.YUNA_CATCOON_FRAGMENT = L.fragment_name
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_FRAGMENT = L.fragment_inspect
+RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_fragment.xml", "yuna_catcoon_fragment.tex")
+Bond.OnDeath = Home.CatDied
+Bond.OnStumpLost = Home.StumpLost
+Bond.LivesLeft = Home.LivesLeft
+local catcoon_rite = AddAction("YUNA_CATCOON_RITE", L.spirit_rite, Home.Rite)
+catcoon_rite.rmb = true
+catcoon_rite.distance = 2
+catcoon_rite.priority = 4
+catcoon_rite.invalid_hold_action = true
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(catcoon_rite, "dolongaction"))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(catcoon_rite, "dolongaction"))
+local relocate = AddAction("YUNA_MOVE_HOME", L.move_home, Home.Start)
+relocate.rmb = true
+relocate.priority = 2
+relocate.distance = 2
+relocate.invalid_hold_action = true
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(relocate, "doshortaction"))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(relocate, "doshortaction"))
+AddComponentAction("SCENE", "workable", function(inst, doer, actions, right)
+    Home.Collect(inst, doer, actions, right)
+    Home.CollectRite(inst, doer, actions, right)
+end)
+local settle = AddAction("YUNA_SETTLE_HOME", L.move_home, Home.Settle)
+settle.distance = 1.5
+AddStategraphActionHandler("catcoon", GLOBAL.ActionHandler(settle, "gohome"))
+
+STRINGS.NAMES.YUNA_CATCOON_KIT = L.move_kit
+STRINGS.RECIPE_DESC.YUNA_CATCOON_KIT = L.move_recipe
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_KIT = L.move_inspect
+STRINGS.NAMES.YUNA_ABANDONED_STUMP = L.move_old
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_ABANDONED_STUMP = L.move_abandoned
+RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_kit.xml", "yuna_catcoon_kit.tex")
+AddCharacterRecipe("yuna_catcoon_kit", {
+    Ingredient("boards", 4), Ingredient("rope", 2),
+    Ingredient("cutgrass", 6), Ingredient("honey", 1),
+}, GLOBAL.TECH.NONE, {
+    builder_tag = "yuna",
+    atlas = "images/inventoryimages/yuna_catcoon_kit.xml",
+    image = "yuna_catcoon_kit.tex",
+    placer = "yuna_catcoon_kit_placer",
+    min_spacing = 3,
+    no_deconstruction = true,
+    testfn = Home.CanPlace,
+}, { "STRUCTURES" })
+
+local Fetch = require("yuna_fetch")
+AddBrainPostInit("catcoonbrain", function(brain)
+    Burrow.ConfigureCatcoonBrain(brain)
+    Fetch.ConfigureBrain(brain)
+    Bond.ConfigureBrain(brain)
+    Home.ConfigureBrain(brain)
+    Companion.ConfigureBrain(brain)
+end)
+AddPrefabPostInit("catcoon", function(cat)
+    Companion.InitNameplate(cat)
+    Fetch.AttachCatcoon(cat)
+    if GLOBAL.TheWorld.ismastersim then
+        Companion.Attach(cat)
+        Fragment.Attach(cat)
+        cat:ListenForEvent("attacked", Home.Cancel)
+        cat:ListenForEvent("onremove", Home.Cancel)
+    end
+end)
+AddPrefabPostInit("catcoonden", function(den)
+    Fetch.AttachStump(den)
+    Home.AttachStump(den)
+end)
 STRINGS.NAMES.YUNA_BURROW_EXIT = L.den_exit
 STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_BURROW_EXIT = L.den_inspect
 STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_BURROW_EXIT = L.den_inspect
@@ -193,6 +335,7 @@ AddStategraphPostInit("bird", function(sg)
 end)
 AddStategraphPostInit("catcoon", Spirit.ConfigureCatcoon)
 AddStategraphPostInit("gingerbreadpig", Spirit.ConfigureGingerbreadPig)
+AddComponentPostInit("combat", Spirit.ConfigureShadowCombat)
 AddModRPCHandler("yuna", "project", Spirit.Toggle)
 AddModRPCHandler("yuna", "possess", Spirit.Possess)
 AddModRPCHandler("yuna", "drive", Spirit.Drive)
@@ -225,6 +368,24 @@ AddCharacterRecipe("yuna_spirit_bell", {
     canbuild = Bell.CanCraft,
 }, { "MAGIC" })
 
+STRINGS.NAMES.YUNA_STRAWBALL = L.strawball
+STRINGS.RECIPE_DESC.YUNA_STRAWBALL = L.strawball_recipe
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_STRAWBALL = L.strawball_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_STRAWBALL = L.strawball_yuna
+AddCharacterRecipe("yuna_strawball", { Ingredient("cutgrass", 3) }, GLOBAL.TECH.NONE, {
+    builder_tag = "yuna",
+    atlas = "images/inventoryimages/yuna_strawball.xml",
+    image = "yuna_strawball.tex",
+}, { "TOOLS" })
+local throw_ball = AddAction("YUNA_THROW_STRAWBALL", L.throw_strawball, Fetch.Throw)
+throw_ball.rmb = true
+throw_ball.distance = Fetch.THROW_RANGE
+throw_ball.customarrivecheck = function() return true end
+throw_ball.invalid_hold_action = true
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(throw_ball, Fetch.ThrowState))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(throw_ball, Fetch.ThrowState))
+AddComponentAction("POINT", "inventoryitem", Fetch.CollectThrow)
+
 AddPrefabPostInit("skeleton_player", Bell.HookSkeleton)
 AddPrefabPostInit("shallow_grave_player", Bell.HookSkeleton)
 
@@ -237,6 +398,17 @@ AddComponentPostInit("playercontroller", function(self)
             return nil
         end
         return old_GetRightMouseAction(pc, ...)
+    end
+end)
+
+AddClassPostConstruct("widgets/skinspuppet", function(self)
+    local change_emote = self.DoChangeEmote
+    function self:DoChangeEmote(...)
+        if self.prefabname == "yuna" and self.queued_change_slot == "hand" then
+            self.queued_change_slot = ""
+            return
+        end
+        return change_emote(self, ...)
     end
 end)
 

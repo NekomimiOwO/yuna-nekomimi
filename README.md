@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Mod de personagem para *Don't Starve Together*. Yuna pode correr de quatro, atacar com as garras, projetar o espírito e tomar o controle de animais. O capuz protege da chuva.
+Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com as garras e projeta o espírito para possuir animais. Ela também pode criar um vínculo com um Catcoon, cuidar dele e preparar um lar para seu espírito.
 
 ![Yuna de frente, de perfil e de costas, com e sem capuz](tools/yuna_corpo.png)
 
@@ -8,20 +8,24 @@ Mod de personagem para *Don't Starve Together*. Yuna pode correr de quatro, atac
 
 O idioma padrão dentro do mundo é inglês. No menu do DST em português, procure **Yuna - Gata Espiritual**. No menu em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
 
-## Instalação da versão 1.9.15
+## Instalação da versão 1.9.63
 
-1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.15.zip).
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.63.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
 4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. O menu de configuração segue o idioma do DST. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
 
-O ZIP da versão contém os 67 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
+O ZIP da versão contém os 90 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
 
 ## Ficha da Yuna
 
+O Catcoon pode chegar ao nível 20, com 455 de vida e 44 de dano base. A [tabela de níveis e XP](FICHA_YUNA.md#nível-do-catcoon) mostra os requisitos de cada nível.
+
 De quatro, Yuna ganha velocidade, dano e visão noturna. A postura consome estamina mesmo parada e faz Yuna receber 15% a mais de dano de golpes. Nas cavernas, a visão usa o horário do relógio da caverna.
 
-Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva e permite a Caça Furtiva. [Ver o capuz da versão 1.8.8](FICHA_YUNA.md#capuz-emboscada-e-alimentação) · [Hood and ambush in English](YUNA_GUIDE.md#hood-and-food)
+Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva. [Ver o capuz](FICHA_YUNA.md#capuz-e-alimentação) · [Hood guide in English](YUNA_GUIDE.md#hood-and-food)
+
+Yuna é carnívora. Carnes dão 15% a mais nos ganhos de vida, fome e sanidade, e pratos de peixe curam 25% a mais. A carne de monstro alimenta sem causar dano ou perda de sanidade.
 
 A [ficha completa da personagem](FICHA_YUNA.md) reúne os atributos, passivas, habilidades, atalhos e custos.
 
@@ -33,6 +37,14 @@ A [ficha completa da personagem](FICHA_YUNA.md) reúne os atributos, passivas, h
 - Para testar pelo console, use `c_spawn("rabbithole")`, `c_spawn("molehill")` ou `c_spawn("catcoonden")`.
 
 [Regras das tocas, visitantes e moradores](FICHA_YUNA.md#tocas-e-visitantes)
+
+## Companheiro Catcoon
+
+Brinque de buscar com a **Bolinha de Palha** e conquiste a confiança de um Catcoon selvagem com brincadeiras, comida e carinho. Ao chegar a 100 de confiança, Yuna pode ter um companheiro. A **Coleira do Vínculo** permite dar um nome, consultar a personalidade e pedir para seguir, ficar, passear livremente ou voltar ao tronco. No modo Livre, ele alterna passeios e descanso conforme a confiança e a satisfação. O nome aparece acima do companheiro e ele aceita ordens mesmo com fome.
+
+Quando o Catcoon morre, seu espírito aparece onde ele caiu e depois repousa no ninho. Se ele ficar sem casa, use um **Kit de Mudança**. A alma chega ao novo ninho em **30 segundos de jogo**. No tronco esgotado, um **Fragmento de Alma** recupera uma vida, e o ritual completo restaura nove. [Vidas espirituais e retorno](FICHA_YUNA.md#vidas-espirituais-do-catcoon)
+
+![Fragmento de Alma e espírito do Catcoon](tools/sprites_catcoon/sprites.png)
 
 ## Guizo espiritual
 
@@ -55,7 +67,11 @@ A barra de possessão mostra os comandos da criatura, os atalhos e a recarga do 
 - [Código e recursos do mod](yuna_nekomimi/) · [Histórico e controles](CHANGELOG_YUNA.md)
 - [Yuna no Spriter](yuna_nekomimi/exported/yuna/yuna.scml) · [Fantasma no Spriter](yuna_nekomimi/exported/ghost_yuna_build/ghost_yuna_build.scml)
 - [Folha de peças](tools/yuna_pecas.png) · [PNG transparente](tools/yuna_pecas_transparente.png) · [Mapa de recortes](tools/yuna_pecas.json)
-- [Corrida selvagem](tools/yuna_feral.gif) · [Golpe de garra](tools/yuna_claws.gif) · [Animação do capuz](tools/yuna_hood.gif)
+- [Corrida, repouso e saída da postura selvagem](tools/yuna_feral.gif) · [Golpe de garra](tools/yuna_claws.gif) · [Animação do capuz](tools/yuna_hood.gif)
+
+## Créditos
+
+Yuna é uma personagem de fã baseada nos esboços originais do projeto, com apoio de IA no desenvolvimento. O projeto usa o [Extended Sample Character DST de Dragon Wolf Leo](https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether) como base de trabalho no Spriter. O mod [MangEM (芒伊木)](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043) inspirou a postura selvagem e a projeção. O DST e suas ferramentas são da Klei Entertainment. [Créditos para a Workshop](CREDITOS_WORKSHOP.txt)
 
 ## Desenvolvimento
 

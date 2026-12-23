@@ -3,7 +3,7 @@ import math
 import xml.etree.ElementTree as ET
 from PIL import Image
 from yuna_ink import Ink, INK, paper
-from yuna_head import SKIN, RED
+from yuna_head import SKIN
 from yuna_limbs import SHADOW, CREASE
 from generate_yuna_sprites import calibrate_dst_gamma
 from yuna_hood import key, FACING
@@ -37,8 +37,6 @@ def claw_hand(extended):
         a.path("M33 24 L54 24 L57 31 Q50 29 45 32 L34 30 L26 41 L27 35 Z", SHADOW, None)
         a.path("M56 42 Q53 32 43 34", None, CREASE, 2)
         a.path("M32 40 Q37 38 42 39", None, CREASE, 1.7)
-    a.path("M29 16 L58 16 L59 25 Q44 29 28 24 Z", "#542631", INK, 3)
-    a.path("M32 19 L55 20", None, RED, 2.6)
     return calibrate_dst_gamma(paper(a.finish()))
 
 
@@ -172,7 +170,12 @@ def pose(view, tick):
                         ("swap_hat","HAT",-2.20)):
         put(sym,view,nx,ny,z,theta,flip,sy,layer)
     if not back:
-        idx = (5 if side else 1) if 3<=tick<7 else ((6 if side else 2) if 7<=tick<=12 else (4 if side else 0))
+        if 3 <= tick < 7:
+            idx = 44 if side else 42
+        elif 7 <= tick <= 12:
+            idx = 45 if side else 43
+        else:
+            idx = 4 if side else 0
         fx,fy = (44 if side else 5.5), -63*sy
         put("face",idx,nx+fx*math.cos(theta)-fy*math.sin(theta),
             ny+fx*math.sin(theta)+fy*math.cos(theta),-1.77,theta,1,sy,"yuna_mouth")
@@ -182,6 +185,11 @@ def pose(view, tick):
         put(symbol,0,x0,y0,z,math.atan2(-dx,dy),flip,max(.63,math.hypot(dx,dy)/length),
             "yuna_sleeve")
 
+    def cuff(x0,y0,x1,y1,z,flip):
+        dx,dy=x1-x0,y1-y0
+        put("arm_lower_cuff",0,x1-.08*dx,y1-.08*dy,z,math.atan2(-dx,dy),flip*.86,.86,
+            "arm_lower_cuff")
+
     # Counterbalance the strike with the opposite arm.
     ox = 1 if side else -1
     bx = tx+ox*(23 if side else 32+13*wind+18*strike)
@@ -189,16 +197,21 @@ def pose(view, tick):
     gx = bx+ox*(6 if side else 8+9*wind+17*strike)
     gy = by+28-14*wind-6*strike
     z = 3.12 if side else 1.46
-    segment("arm_upper",tx+ox*20,-109+12*bend,bx,by,z, -ox,33)
+    segment("arm_upper",tx+ox*20,-109+12*bend,bx,by,z,-ox,33)
+    segment("arm_upper_skin",tx+ox*20,-109+12*bend,bx,by,z+.04,-ox,33)
     segment("arm_lower",bx,by,gx,gy,z-.18,-ox,30)
+    cuff(bx,by,gx,gy,z-.26,-ox)
     put("hand",3 if side else 0,gx,gy,z-.36,-ox*(.22*wind+.6*strike),-ox,1,"yuna_grip")
 
     active = 3<=tick<=15
     sx = (tx-12+23*strike) if side else tx+21
     ay = -109+12*bend
     depth = 1.54 if back else (-2.75 if side else -.55)
-    segment("arm_upper",sx,ay,ex,ey,depth,-1 if not side else 1,36)
-    segment("arm_lower",ex,ey,wx,wy,1 if back else -3.0,-1 if not side else 1,35)
+    flip_arm = 1 if side else -1
+    segment("arm_upper",sx,ay,ex,ey,depth,flip_arm,36)
+    segment("arm_upper_skin",sx,ay,ex,ey,depth+.04,flip_arm,36)
+    segment("arm_lower",ex,ey,wx,wy,1 if back else -3.0,flip_arm,35)
+    cuff(ex,ey,wx,wy,.85 if back else -3.18,flip_arm)
     if active:
         put("yuna_claw",int(5<=tick<=12),wx,wy,-.5 if back else -3.3,turn,.84,.86,"yuna_grip")
     else:

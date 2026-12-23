@@ -4,11 +4,296 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.15](versoes/yuna_nekomimi-1.9.15.zip)
+> **Pacote atual** — [Yuna 1.9.63](versoes/yuna_nekomimi-1.9.63.zip)
 >
-> **Estado atual** — 67/67 arquivos do mod idênticos no projeto, no ZIP e na instalação da Steam. Os 29 scripts Lua passaram na validação de sintaxe e o pacote passou em `tools/verify_mod.py`.
+> **Validação** — 90 arquivos de execução, 41 scripts Lua e 203 textos em cada idioma.
 
 ---
+
+## 1.9.63 — Progressão do Catcoon até o nível 20
+
+- A progressão inicial mantém os valores da versão anterior. Depois do nível 10, o custo sobe para 160 XP no nível 11 e cresce 24 XP por etapa.
+- No nível 19 ele chega a 420 de vida e pode aceitar um duelo com uma Aranha Guerreira isolada de 400 HP. O teto do nível 20 é 455 de vida e 44 de dano base. A regra de matilha e o recuo continuam valendo. A [ficha](FICHA_YUNA.md#nível-do-catcoon) lista o XP acumulado e o número de presas por nível.
+
+## 1.9.62 — Níveis e combate do Catcoon
+
+- O companheiro ganha 8 XP ao abater uma presa comum ou 20 XP ao dar o último golpe em um inimigo que enfrenta ao ajudar Yuna. O painel mostra nível, XP e vida. Cada nível sobe 5 de vida máxima e 1 de dano, até o nível 10. A morte custa um nível, com mínimo 1.
+- Em Caçar, ele só enfrenta inimigos fora da caça comum ao ajudar a dona e com vantagem de vida atual. Soma a vida e considera o dano de ameaças próximas quando há uma matilha. Recua ao perder a vantagem ou alcançar 40% da própria vida.
+- O tronco guarda a vida atual do morador vivo, inclusive quando ele fica armazenado até sair de novo.
+
+## 1.9.61 — Falas ocasionais e fuga para o tronco
+
+- Yuna pode dizer “Como está você, gatinho~” ou comentar como ele é fofo dormindo. As falas especiais de exame e cuidado têm chance de ocorrer e um intervalo compartilhado de 18 segundos.
+- Caçar agora usa a mesma marca de criatura pequena que o Catcoon selvagem procura, respeitando as exclusões do companheiro.
+- O companheiro pausa a caça ou a brincadeira ao ver a dona enfrentar um inimigo perigoso nas proximidades. Corre até um tronco seguro, aguarda pelo menos 30 segundos e mantém as ordens anteriores.
+
+## 1.9.60 — Rotina e falas do companheiro
+
+- O painel da coleira mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens. Ao examinar o companheiro com coleira, Yuna comenta sobre o sono, a fome ou o vínculo. Também há falas para comida, carinho, brincadeiras, companhia e renomeação. Antes da coleira, Examinar ainda mostra o progresso.
+- Salvar nome aceita Enter ou o botão, até 32 caracteres. O alcance de confirmação aumentou para 24 unidades no mesmo ambiente. Um pedido antigo não é aplicado à alma nem ao animal que voltou. As outras ordens continuam com alcance 4.
+- A satisfação cai 10 pontos percentuais por dia ativo da dona. Comida, carinho, brincadeira e cochilos recuperam pontos. O primeiro cálculo converte o medidor dos saves antigos. A fome não bloqueia comandos.
+- Livre alterna passeios e descanso. Voltar para casa termina em Livre. As seis faixas de confiança influenciam a rotina. O prazo de descanso acompanha o vínculo quando a sala abre ou fecha. O Catcoon ganha uma única Bolinha de Palha, guardada no tronco ou no próprio inventário.
+- Abaixo de 20 de confiança, o companheiro deixa de oferecer presentes espontâneos. Com 100, controlar o próprio companheiro gasta 25% menos mana. Se ele morrer nesse nível, a dona viva no mesmo mundo perde 5 de sanidade.
+- [Testes da versão](TESTES_CATCOON_YUNA.md) cobrem o painel, a rotina, a bolinha e a renomeação antes e depois da morte.
+
+## 1.9.59 — Volta ao tronco durante a visita
+
+- A simulação de retorno de um Catcoon com a IA suspensa reconhece Voltar para casa mesmo sem chuva e com espaço no inventário. Mantém os limites de distância e os testes de caminho e armadilhas. Uma ordem em andamento é retomada ao carregar o companheiro.
+- Ao chegar a um tronco visitado, o companheiro conclui a viagem uma vez. Ficar dentro impede a saída automática durante a visita. As coordenadas da sala temporária são descartadas quando ela fecha. Na superfície, o passeio do jogo foi preservado.
+- O servidor exige que dona e companheiro estejam no mesmo ambiente ao abrir o painel e executar a ordem. Um comando recebido do outro lado ou para uma entidade removida é descartado.
+- Testes em servidor isolado cobriram a entrada com IA suspensa simulada, o retorno com IA ativa, a travessia nos dois sentidos e o identificador antigo. O vínculo foi conferido com confiança 74 e 0. [Resultados da rodada](TESTES_CATCOON_YUNA.md#retorno-e-ordens-na-1959).
+
+## 1.9.58 — Nome e ordens do Catcoon
+
+- O nome escolhido na Coleira do Vínculo aparece acima do companheiro. O guizo deixou de cobrir focinho e costas. Durante a possessão, o nome dá lugar à alma. Apagar o nome oculta o texto. O ícone da coleira continua no inventário e no mapa da dona.
+- O campo do painel agora mostra o nome salvo ao abrir. A dica aparece com o campo vazio e fora de edição.
+- A fome deixou de bloquear o menu, interromper a lealdade ou forçar uma volta ao lar. A satisfação e a perda de 2 pontos de confiança por dia a partir do quarto dia ativo sem comida foram mantidas.
+- O Kit de Mudança ganhou [um ícone próprio de tronco oco](tools/sprites_catcoon/kit.png) na fabricação. O custo e o modelo de colocação foram mantidos.
+- O [roteiro de testes](TESTES_CATCOON_YUNA.md) reúne as observações das versões 1.9.56 e 1.9.57, incluindo os limites dos saltos de tempo, a cura parcial no sono e os problemas visuais.
+- Testes offline nos dois idiomas cobriram as ordens após cinco dias sem comida, a autorização da dona, o nome em cliente simulado, a possessão e a receita. A sobreposição foi reproduzida e a correção verificada com as funções de texto do DST em Lua. O posicionamento do nome e o ícone ainda precisam de conferência no cliente.
+
+## 1.9.57 — Visibilidade da alma no ninho
+
+- A alma do Catcoon no ninho ficou 50% maior. A aparição no local da morte, a animação e os tempos de retorno mantêm os valores anteriores.
+- No teste em jogo da versão anterior, a Yuna permaneceu dentro enquanto o Teste voltava após o salto de um dia. Ele reapareceu com 7 vidas, nome e menu da coleira. A duração natural e a visão simultânea de um jogador na superfície ficaram sem conferência.
+
+## 1.9.56 — Aviso do Kit de Mudança
+
+- Se o espírito já está abrigado, inclusive no tronco original reaberto, a Yuna indica que deve examinar o tronco. O kit permanece intacto.
+- O kit de outra pessoa tem um aviso próprio ao tentar acolher uma alma sem lar.
+- O teste de regressão cobre uma alma sem tronco, a reconstrução após dois dias, a espera de 30 segundos e o aviso quando o espírito ocupa o tronco original.
+
+## 1.9.55 — Perfil e ficha da Yuna
+
+- A biografia e a seleção da Yuna destacam o vínculo com o Catcoon em português e inglês.
+- A ficha e o guia reúnem domesticação, coleira, mudança de tronco, descanso, vidas espirituais, custos e espera pela alma. O perfil do projeto inclui a prévia dos sprites.
+
+## 1.9.54 — Novo lar para a alma sem toca
+
+- A alma sem nenhum tronco continua ligada à Yuna e ocupa a vaga do seu único companheiro. Use um Kit de Mudança para construir outro lar.
+- A alma leva 30 segundos de jogo para chegar ao ninho do novo lar. A construção preserva nome, coleira, personalidade e vidas restantes. Se estiver sem vidas, o ritual e o Fragmento de Alma ficam disponíveis depois que ela chegar.
+
+## 1.9.53 — Aparição e repouso do espírito do Catcoon
+
+- A alma aparece no local da morte, some em 1,6 segundo e flutua no ponto de descanso da toca enquanto espera pelo retorno, pelo ritual ou pelo Fragmento de Alma.
+- Sem o lar atual, o espírito pode ocupar o tronco original se ele ainda estiver de pé. A morte é definitiva quando os dois lares estão indisponíveis.
+- O vínculo com o tronco original passa a ser gravado nas mudanças feitas nesta versão. Mudanças de versões anteriores não identificavam de qual companheiro era o tronco abandonado.
+
+## 1.9.52 — Fragmento de Alma e cochilo restaurador
+
+- O ritual completo recupera nove vidas. Oferecer um Fragmento de Alma ao tronco esgotado do companheiro recupera uma vida. O retorno ainda leva um dia do mundo.
+- O fragmento tem 20% de chance de aparecer quando um Catcoon selvagem perde uma vida e Yuna dá o golpe final ou causa dano nos 20 segundos anteriores. Qualquer personagem pode recolher. Só a Yuna dona do companheiro pode usá-lo para trazê-lo de volta.
+- O companheiro regenera 1 HP a cada 5 segundos de cochilo natural. Sono induzido, despertar e possessão interrompem a cura.
+- O fragmento e o espírito usam sprites originais. Os PNGs e a prancha estão em `tools/sprites_catcoon`.
+- Em servidor dedicado, o drop exigiu dano recente e gastou somente a vida descontada pelo jogo. Wilson recolheu o item e Yuna o usou. Foram conferidos os retornos de uma e de nove vidas e o fim da cura ao acordar.
+
+## 1.9.51 — Vidas espirituais do Catcoon
+
+- Cada morte custa uma vida do tronco e 10 pontos de confiança. O companheiro reaparece pelo tronco após um dia do mundo, com vida cheia e o mesmo nome, coleira e personalidade.
+- A dona pode recuperar uma vida no tronco esgotado com 40 de mana, 2 Combustíveis do Pesadelo e uma Gema Roxa. O ritual inicia a mesma espera de um dia.
+- Se o Catcoon morreu sem tronco ou perdeu o lar enquanto descansava, a Yuna pode acolher o espírito em outro Kit de Mudança. A casa reservada continua sem gerar Catcoons selvagens.
+- A Coleira do Vínculo agora custa 2 cordas, 1 pepita de ouro e 2 pétalas.
+- Em servidor dedicado, o retorno foi conferido após recarregar o tronco e reconstruí-lo. O ritual consumiu os materiais uma vez, e a morte durante a possessão usou uma vida do mesmo tronco.
+
+## 1.9.50 — Coleira do Vínculo do Catcoon
+
+- Yuna pode fabricar uma coleira após domesticar seu companheiro. O menu permite nomeá-lo, consultar confiança, satisfação e personalidade, e dar comandos. O mapa da dona identifica o companheiro ou o tronco que abriga o morador.
+- O Catcoon pode seguir Yuna, ficar por perto, voltar ao tronco ou alternar entre caça a pequenas presas e comportamento pacífico. Depois de dois dias sem alimento, precisa comer para voltar a aceitar ordens.
+- Os hábitos determinam a personalidade predominante, com bônus para brincadeiras, caça, cochilos ou variedade de presentes. Nome, hábitos e preferências são salvos com o vínculo.
+- O servidor dedicado confirmou a fabricação, o uso da coleira, o bloqueio a outro jogador, a ação de menu, a criação do marcador e o retorno autônomo ao tronco. Nome e personalidade persistiram ao recarregar o tronco.
+
+## 1.9.49 — Kit de Mudança do Catcoon
+
+- Yuna pode construir o kit com 4 tábuas, 2 cordas, 6 gramas cortadas e 1 mel. A ação de estabelecer o lar se completa quando o companheiro entra no novo tronco.
+- A mudança mantém o interior, os itens, a saúde, as vidas e a confiança. Visitantes, convite aberto ou depósito sem espaço impedem a transferência. Um Catcoon sem tronco pode ocupar uma casa com uma vida.
+- O tronco antigo fica abandonado e rende 2 toras com o martelo. O kit e o tronco abandonado não possuem gerador de criaturas. O novo lar só permite a saída do morador vinculado e permanece vazio após a morte dele.
+
+## 1.9.48 — Domesticação do Catcoon
+
+- Cada Yuna ganha até 10 pontos de confiança por dia com cada Catcoon. Buscar a bolinha, receber comida, fazer carinho e passar tempo juntos aumentam a confiança. Examine o animal para ver o total e os pontos de hoje.
+- Aos 40 pontos o Catcoon aceita carinho com o botão direito. Aos 100 ele cria um vínculo exclusivo com Yuna na superfície. A confiança e o vínculo acompanham o morador ao entrar e sair do tronco.
+- A comida mantém a companhia. Ataques da dona e períodos prolongados sem alimentação reduzem a confiança. A morte libera o vínculo. Os presentes automáticos do companheiro que segue Yuna têm intervalo de um dia.
+
+## 1.9.47 — Amizade brincando de buscar
+
+- O alcance do arremesso passou de 6 para 9 unidades. A bolinha equipada chama um Catcoon em um raio de 10 unidades e mantém a atenção dele enquanto Yuna está por perto.
+- Depois do bote, o Catcoon dá uma patada, apanha a bolinha e caminha até Yuna antes de soltá-la. Se for interrompido, deixa o brinquedo no chão sem ganhar confiança.
+- Catcoons selvagens podem buscar a Bolinha de Palha. Três devoluções completas com o mesmo Catcoon fazem ele seguir Yuna por cerca de dois minutos, com os presentes da amizade normal do DST.
+- Um Catcoon que já segue Yuna tem prioridade. O progresso é individual por Yuna e acompanha o morador quando ele volta ao tronco.
+
+- Testes no servidor dedicado offline confirmaram a devolução após Yuna mudar de posição e a interrupção quando o Catcoon foi atacado. Dois pássaros vermelhos e um corvo pousaram perto dele durante a espera, a busca e o retorno. Ele terminou a rodada sem mirar nem atacar os pássaros.
+
+## 1.9.46 — Bolinha de Palha
+
+- Yuna pode fabricar a bolinha com 3 gramas cortadas, sem estação de ciência. Com a bolinha equipada, o botão direito num ponto de terra firme próximo faz um arremesso em arco.
+- Um Catcoon amigo presta atenção na bolinha, pode largar a perseguição de uma presa e devolve a mesma bolinha com a pata. Se a brincadeira for interrompida, a bolinha fica no chão.
+
+## 1.9.45 — Facções no modo selvagem
+
+- A postura selvagem deixa de atribuir a tag `monster` à Yuna. Criaturas voltam a usar as mesmas regras de facção nas duas posturas.
+
+## 1.9.44 — Postura selvagem e facções
+
+- A postura selvagem dá à Yuna a tag `monster` até ela voltar à postura normal. Homens-porcos podem escolhê-la como alvo de acordo com as regras do DST.
+- Aranhas continuam reconhecendo a Yuna como jogadora. A troca de postura não impede a escolha do alvo nem interrompe uma perseguição.
+
+## 1.9.43 — Sensibilidade à umidade
+
+- A partir de 35 de umidade, Yuna perde 50% mais sanidade pela umidade do corpo. Com a barra cheia, a perda do corpo chega a 5 pontos por minuto.
+- Itens encharcados e ferramentas escorregadias conservam o custo normal de sanidade e podem somar à perda do corpo.
+
+## 1.9.42 — Alcance das garras
+
+- As garras têm alcance de 2 unidades em pé e 3 unidades de quatro. Armas equipadas usam o alcance normal do DST.
+
+## 1.9.41 — Sanidade ao entardecer
+
+- Yuna fica imune à perda de sanidade pela luz durante o entardecer. O efeito vale em qualquer lugar e segue o relógio da superfície ou das cavernas.
+- Auras, umidade e outras fontes de perda de sanidade continuam valendo.
+
+## 1.9.40 — Desaparecimento de hospedeiros
+
+- Se um hospedeiro for removido do mundo sem morrer, Yuna recupera o controle na sua última posição. Ela volta ao espírito projetado se estiver viva, ou ao fantasma se já estiver morta.
+- O servidor detecta a remoção mesmo sem receber o evento normal. A remoção não gera choque espiritual.
+
+## 1.9.39 — Remoção da Caça Furtiva
+
+- O capuz deixa de dar dano extra ao entardecer, à noite e nas cavernas. Foram retiradas as partículas vermelhas e a fala da Caça Furtiva.
+- Garras Sangrentas conserva o corte do terceiro golpe e os respingos no alvo a cada pulso de sangramento.
+
+## 1.9.38 — Precisão corpo a corpo
+
+- A chance de erro corpo a corpo da Yuna cai de 20% para 15%. A precisão de ataques à distância e de criaturas possuídas permanece a do DST.
+
+## 1.9.37 — Sanidade da dieta e precisão corpo a corpo
+
+- Peixe e pratos de peixe dão +3 de sanidade por porção, somados ao bônus que o alimento já concedia. Carne crua deixa de retirar sanidade.
+- Ataques corpo a corpo da Yuna que acertariam têm 20% de chance de errar, com **Errou!** em português e **Miss!** em inglês. Um erro causa zero dano e não aplica efeitos de acerto. A regra vale para os ataques da Yuna em pé e de quatro.
+
+## 1.9.36 — Recargas naturais na possessão
+
+- Os especiais usam os temporizadores do DST para tinta da lula (10–13 s), cura da aranha (8 s), sopro do ácaro (8 s), lança-chamas do urubu mutante (7–9 s) e invocação do Molebat (16–32 min após invocar).
+- O Molebat precisa de um alvo e só invoca quando está sem aliado. O urubu usa a checagem nativa para evitar que dois urubus iniciem as chamas contra o mesmo alvo ao mesmo tempo.
+- O golpe triplo do Merm exige um guarda com o bônus do tridente e respeita a rolagem nativa. A proteção dos seguidores de outros jogadores continua valendo durante a possessão.
+
+## 1.9.35 — Cabeça mais baixa na corrida frontal
+
+- A cabeça desce mais seis pixels durante a corrida de quatro para baixo, totalizando 12 pixels em relação à versão 1.9.33.
+
+## 1.9.34 — Altura da cabeça na corrida frontal
+
+- A cabeça da Yuna fica seis pixels mais baixa durante a corrida de quatro para baixo. O rosto e o capuz acompanham o ajuste.
+
+## 1.9.33 — Presentes do Catcoon possuído
+
+- Após a bola de pelo durante a possessão, o presente fica no chão para ser recolhido. O Catcoon também deixa de iniciar ações autônomas de brincar com itens enquanto está sob controle da Yuna.
+
+- A bola de pelo tem recarga compartilhada por todos os Catcoons que a mesma Yuna possuir. O intervalo é a média do Catcoon neutro do jogo (6 minutos). O contador aparece na barra, a recarga é salva e o bote tem seu próprio tempo.
+
+## 1.9.32 — Ida e volta do Catcoon
+
+- O Catcoon que está no tronco durante uma visita pode andar até a saída e voltar à superfície após o intervalo normal do tronco. A chuva impede a saída nas condições em que o próprio DST a bloquearia.
+- Se o Catcoon voltar ao tronco por chuva ou para guardar itens, o mesmo morador aparece na sala. Quando sua IA está suspensa na superfície, a visita pode simular a caminhada de volta se o caminho direto estiver livre.
+
+## 1.9.31 — Camadas restauradas na corrida frontal
+
+- O cabelo volta a ser desenhado por cima dos braços na corrida de quatro para baixo.
+
+## 1.9.30 — Cabelo e braços durante a corrida frontal
+
+- Na corrida de quatro para baixo, os antebraços e as mãos passam sobre o cabelo. A mão esquerda da tela volta ao movimento da versão 1.9.28.
+
+## 1.9.29 — Passada frontal mais equilibrada
+
+- Na corrida de quatro para baixo, a cabeça fica mais centrada e inclina menos para os lados. A mão esquerda da tela descreve um arco maior entre os apoios.
+
+## 1.9.28 — Encaixe da cabeça na corrida para baixo
+
+- A cabeça oscila menos durante a corrida de quatro para baixo. A gola acompanha a passada com mais sobreposição, com ou sem capuz.
+
+## 1.9.27 — Capuz mais solto
+
+- A borda do capuz abre mais junto às têmporas e cai em dobras sobre a gola. De perfil, o tecido se afasta da bochecha. Nas costas, a dobra acompanha a nuca.
+- A franja continua cobrindo os olhos. O laço fica escondido sob o capuz e o guizo permanece à vista. O tecido cobre as frestas durante o gesto de colocar e tirar o capuz.
+- A mudança é visual. A corrida, os tempos das animações e a proteção contra chuva permanecem iguais.
+
+## 1.9.26 — Corrida de quatro e ativação imediata
+
+- De frente e de costas, Yuna apoia uma mão após a outra, recolhe as pernas e usa os pés para impulsionar o corpo. A passada acompanha os sons originais do jogo. A corrida lateral mantém os quadros anteriores.
+- Com pelo menos 15 de estamina, Z ativa a postura de quatro diretamente, em repouso ou em movimento. Se Yuna precisar guardar um item, ele ainda precisa caber no inventário. A saída mantém a animação de 0,4 s.
+- Os testes conferem o apoio de cada mão e pé, o movimento do quadril e da cabeça, a entrada sem animação intermediária e a recusa com estamina insuficiente. O servidor local confirmou a troca com 15 de estamina e a recusa com 14, a entrada correndo e o armazenamento de um machado ao entrar em repouso.
+
+## 1.9.25 — Cabelo sobre a gola na vista de costas
+
+- Na postura feral de costas, as pontas do cabelo ficam sobre a gola e sob a cauda. Com o capuz levantado, a borda dele também cobre a gola.
+- A cabeça desce um pouco menos durante a corrida de costas para manter a base da cauda visível. O balanço do tronco, a posição das mãos e dos pés e as animações de frente e de lado permanecem iguais.
+
+## 1.9.24 — Curvatura do moletom na postura feral
+
+- A inclinação entre a nuca e o quadril determina o desenho do moletom de frente e de costas. O bolso encurta, a barra acompanha o quadril e o capuz dobrado se acomoda sobre as costas. Uma costura cobre a base da cauda.
+- A mudança vale para o moletom da Yuna no repouso feral, na corrida, na aterrissagem e nas transições. Os trajes do guarda-roupa usam os quadros originais de cada roupa. A corrida lateral, os golpes e o gesto de ajustar o capuz foram preservados.
+- A verificação das 368 combinações de pose, vista e capuz confirmou contato da roupa com a cabeça e as duas mangas. O servidor local sem interface carregou a postura feral, testou seis direções com e sem capuz, trocou um traje e voltou à postura normal. A prévia visual foi feita com os sprites do projeto e os movimentos compilados.
+
+## 1.9.23 — Profundidade e encaixe do moletom
+
+- A postura feral ganhou perspectiva de frente e de costas. As peças mais próximas da câmera ficam um pouco maiores e as mais distantes, menores. A diferença de escala desaparece quando Yuna se levanta.
+- A amplitude de inclinação do tronco na corrida caiu de 18,1° para 14,2° de frente e 12,2° de costas. Os ombros acompanham a rotação do moletom e a gola cobre a junção com a cabeça durante o impulso.
+- A verificação dos quadros compilados confirmou a sobreposição da gola e das mangas em 368 combinações de pose, vista e capuz. O servidor local carregou a corrida nas seis direções, a parada e a saída com Z.
+- [Prévia da postura feral](tools/yuna_feral.gif)
+
+## 1.9.22 — Saída do modo feral e balanço da corrida
+
+- Corrige o travamento ao apertar Z depois de carregar a Yuna de quatro. Durante a pausa da previsão de movimento, o cliente podia continuar vendo o último quadro da postura e entrar em repouso repetidamente.
+- A corrida alterna extensão, apoio nas mãos e impulso dos pés. O tronco se inclina, o quadril avança e a cauda acompanha a passada. Cabeça, mãos e pés conservam a escala. Em repouso, a Yuna desloca o peso mantendo os quatro apoios.
+- A simulação com o código nativo do cliente reproduziu o ciclo em seis casos da versão anterior. A correção passou pelos seis com uma única entrada em repouso por caso.
+- No servidor local, o teste carregou a postura salva, acionou o comando de Z, confirmou o retorno à postura em pé e verificou a reativação, a corrida, a interrupção por golpe e a saída por estamina zerada.
+- [Prévia da animação](tools/yuna_feral.gif)
+
+## 1.9.21 — Postura e corrida felinas
+
+- A Yuna se abaixa ao entrar no modo selvagem. Quando para de correr, ela amortece a passada e continua de quatro, com respiração e movimento de cauda.
+- A corrida própria usa passadas curtas e apoios alternados. Cabeça, mãos e pés mantêm a mesma escala nas três vistas.
+- Ao sair com a tecla Z, ela recolhe os pés e se ergue em 12 quadros (0,4 s). O fim da estamina também usa a transição quando ela está livre para se levantar.
+- O servidor de teste confirmou a pose de quatro em 80 amostras ao longo de oito segundos, após a corrida e com sanidade baixa. A saída levou 0,4 s e pôde ser interrompida por um golpe.
+- [Prévia da sequência](tools/yuna_feral.gif)
+
+## 1.9.20 — Mangas e mãos no provador
+
+- Separa o punho do moletom do desenho da mão. Pulseiras e luvas usam as camadas de vestuário do jogo.
+- Roupas cosméticas passam a usar os braços descobertos da Yuna onde não trazem uma manga própria. O punho do moletom volta ao remover a roupa.
+- A animação de capuz e a patada usam a mesma camada de punho das animações do jogo.
+- Validação no servidor local com blusa de manga curta e pulseira, roupa sem manga e retorno ao moletom. As prévias usaram os quadros de idle e do gesto de mãos.
+
+## 1.9.19 — Chegada do Blink, sombras e provador
+
+- Durante os 0,2 s após o Blink, o servidor descarta posições previstas do lado da partida e aceita posições próximas à chegada. O cliente local recebe a direção confirmada, limpa o caminho antigo e corrige a rotação na atualização após a simulação.
+- Quando Yuna solta um hospedeiro, as sombras de sanidade perdem os alvos de combate e perseguição associados ao animal. Os golpes pendentes entre eles são interrompidos. O fantasma também deixa de transferir aggro de sombras para o hospedeiro.
+- No provador, a Yuna fica em repouso ao experimentar acessórios de mão. Os acessórios continuam sendo aplicados ao modelo.
+
+- Os testes simularam mensagens de movimento atrasadas e reproduziram a troca de acessório com a rotina nativa do provador. No servidor do DST, com a sanidade da Yuna a 3%, Crawling Horror e Terrorbeak soltaram o cão e mantiveram a Yuna como alvo elegível. A figura no cliente gráfico ainda precisa de confirmação visual.
+
+## 1.9.18 — Provador, repouso, luz e construção nas tocas
+
+- O título em inglês é **Yuna - The Nekomimi**.
+- As duas poses de mão aberta do provador têm palmas menores e punhos que se encaixam nas mangas. Em repouso, os quadros de piscada mantêm a boca `:3`.
+- A luz da toca independe da visão felina ao alternar o modo selvagem. A visão volta a funcionar fora da toca quando a noite e a postura permitem.
+- O Blink cancela o destino anterior antes de deslocar a Yuna e sincroniza a previsão do cliente na chegada.
+- A prévia e o servidor bloqueiam estruturas e colocação de itens nas tocas, inclusive para convidados. A fabricação de itens de inventário continua disponível.
+
+- A simulação usou Yuna e Wilson em uma toca de toupeira à noite. Verificou as regras de visão, o bloqueio da fogueira e do muro, a fabricação do machado, a saída e a rotação do Blink por 0,2 s após a chegada. As prévias usam os quadros do gesto nativo do provador e do repouso. A confirmação visual no cliente gráfico continua pendente.
+
+## 1.9.17 — Pacote para a Workshop
+
+- O jogo fornece as falas genéricas em tempo de execução. Yuna tem uma tabela independente para as próprias falas e as adaptações em português.
+- O retrato ganhou uma moldura com lua e guizo. O ícone, a textura das letras e os 21 quadros finais de efeito do fantasma usam desenhos próprios gerados por código.
+- A descrição do mod usa hífens simples e credita Dragon Wolf Leo pelo Extended Sample Character DST. Os [créditos para a página da Workshop](CREDITOS_WORKSHOP.txt) incluem as referências do projeto e o uso de IA.
+
+- O ZIP extraído passou na suíte Lua e no servidor dedicado local em inglês e português. Yuna e Wilson simulados compartilharam a toca. O teste conferiu dieta, inspeções, entrada, saída, possessão de coelho e retorno ao corpo. A primeira execução em inglês perdeu a projeção antes da possessão. A causa ficou indeterminada. A falha não reapareceu nas duas execuções finais nem em quatro ciclos consecutivos de entrada, saída e possessão. A validação com clientes gráficos remotos continua pendente.
+
+## 1.9.16 — Dieta carnívora
+
+- Yuna come carnes, peixes e pratos classificados como carne pelo DST. Carne dá 15% a mais nos ganhos de vida, fome e sanidade. A cura de pratos de peixe continua em 25% acima do valor original.
+- Carne de monstro crua, cozida, seca e pratos com a mesma propriedade perdem as penalidades próprias de vida e sanidade para a Yuna. A dieta é a mesma em pé e no modo selvagem.
 
 ## 1.9.15 — Yuna em primeiro na seleção
 

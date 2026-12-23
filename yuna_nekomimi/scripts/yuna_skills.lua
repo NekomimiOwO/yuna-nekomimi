@@ -108,12 +108,16 @@ local function BlinkBody(player, angle)
         locomotor:Clear()
     end
     player:ClearBufferedAction()
-    if player.components.playercontroller ~= nil then
-        -- Refresh the remote position without pausing the local movement animation.
-        player.components.playercontroller:RemotePausePrediction(0)
+    local controller = player.components.playercontroller
+    if controller ~= nil then
+        -- Discard the old predicted destination before moving the server body.
+        Blink.ResetWalking(controller, landing)
     end
-
     Blink.Move(player, landing)
+    if controller ~= nil then
+        controller:RemotePausePrediction(2)
+    end
+    Blink.SendArrivalFacing(player, landing.direction)
     player._yuna_blink_protection = player._yuna_blink_protection or {}
     Blink.GrantImmunity(player, player._yuna_blink_protection)
     return true
@@ -317,65 +321,8 @@ function Skills.AttachClawActions(picker, inst)
 end
 
 function Skills.AttachCombatPassives(inst)
-    inst._yuna_last_combat_time = -100
     inst._yuna_claw_combo = 0
     inst._yuna_claw_combo_time = 0
-    inst._yuna_ambush_cd = 0
-
-    local function IsAmbushReady(player)
-        if player == nil or not player:IsValid() or player:HasTag("playerghost") or player._projection ~= nil then
-            return false
-        end
-        if player.components.health ~= nil and player.components.health:IsDead() then
-            return false
-        end
-        local has_hat = player.components.inventory ~= nil and player.components.inventory:GetEquippedItem(EQUIPSLOTS.HEAD) ~= nil
-        local is_dark = TheWorld:HasTag("cave") or not TheWorld.state.isday
-        local now = GetTime()
-        return player._yuna_hood_up and not has_hat and is_dark
-            and (now - (player._yuna_last_combat_time or -100)) >= 8
-            and now >= (player._yuna_ambush_cd or 0)
-    end
-
-    local function RefreshAmbushFX(player)
-        if IsAmbushReady(player) then
-            if player._yuna_ambush_fx == nil or not player._yuna_ambush_fx:IsValid() then
-                local fx = SpawnPrefab("yuna_ambush_fx")
-                if fx ~= nil then
-                    fx.entity:SetParent(player.entity)
-                    fx.Transform:SetPosition(0, 0.35, 0)
-                    player._yuna_ambush_fx = fx
-                end
-            end
-        elseif player._yuna_ambush_fx ~= nil then
-            if player._yuna_ambush_fx:IsValid() then
-                player._yuna_ambush_fx:Remove()
-            end
-            player._yuna_ambush_fx = nil
-        end
-    end
-
-    inst._yuna_ambush_fx_task = inst:DoPeriodicTask(0.4, RefreshAmbushFX)
-    inst:ListenForEvent("equip", RefreshAmbushFX)
-    inst:ListenForEvent("unequip", RefreshAmbushFX)
-    inst:ListenForEvent("ms_becameghost", RefreshAmbushFX)
-    inst:ListenForEvent("onremove", function(player)
-        if player._yuna_ambush_fx_task ~= nil then
-            player._yuna_ambush_fx_task:Cancel()
-            player._yuna_ambush_fx_task = nil
-        end
-        if player._yuna_ambush_fx ~= nil then
-            if player._yuna_ambush_fx:IsValid() then
-                player._yuna_ambush_fx:Remove()
-            end
-            player._yuna_ambush_fx = nil
-        end
-    end)
-
-    inst:ListenForEvent("attacked", function(player)
-        player._yuna_last_combat_time = GetTime()
-        RefreshAmbushFX(player)
-    end)
 
     inst:ListenForEvent("onhitother", function(player, data)
         if player._yuna_proc_guard or data == nil then
@@ -388,36 +335,9 @@ function Skills.AttachCombatPassives(inst)
         end
 
         local now = GetTime()
-        local out_of_combat = (now - (player._yuna_last_combat_time or -100)) >= 8
-        player._yuna_last_combat_time = now
-
-        -- Passive A: Hood Night Ambush Strike
-        local has_hat = player.components.inventory ~= nil and player.components.inventory:GetEquippedItem(EQUIPSLOTS.HEAD) ~= nil
-        local is_dark = TheWorld:HasTag("cave") or not TheWorld.state.isday
-        if out_of_combat and now >= (player._yuna_ambush_cd or 0) and player._yuna_hood_up and not has_hat and is_dark then
-            player._yuna_ambush_cd = now + 10
-            local bonus = math.max(15, math.floor((data.damageresolved or data.damage or 34) * 0.75 + 0.5))
-            player._yuna_proc_guard = true
-            target.components.health:DoDelta(-bonus, false, "yuna_ambush", nil, player)
-            player._yuna_proc_guard = nil
-            local fx = SpawnPrefab("shadowstrike_slash2_fx")
-            if fx ~= nil then
-                fx.Transform:SetPosition(target.Transform:GetWorldPosition())
-            end
-            if player.SoundEmitter ~= nil then
-                player.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")
-            end
-            if player.components.talker ~= nil then
-                player.components.talker:Say(L.ambush)
-            end
-        end
-        RefreshAmbushFX(player)
-
-        -- Passive B: Feral 3-Hit Claw Bleed Combo
         if player:HasTag("yuna_quadruped") and not player:HasTag("playerghost")
             and player._projection == nil and data.from_doattack and data.weapon == nil and not data.redirected
-            and player.components.inventory:GetEquippedItem(EQUIPSLOTS.HANDS) == nil
-            and target:IsValid() and target.components.health ~= nil and not target.components.health:IsDead() then
+            and player.components.inventory:GetEquippedItem(EQUIPSLOTS.HANDS) == nil then
             if (now - (player._yuna_claw_combo_time or 0)) > 3.5 then
                 player._yuna_claw_combo = 0
             end

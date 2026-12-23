@@ -4,6 +4,8 @@ local Spirit = require "yuna_projection"
 local SpiritControls = require "yuna_spirit_controls"
 local Skills = require "yuna_skills"
 local Bell = require "yuna_bell"
+local Blink = require("yuna_blink")
+local easing = require("easing")
 
 local assets = {
     Asset("SCRIPT", "scripts/prefabs/player_common.lua"),
@@ -30,7 +32,6 @@ prefabs[#prefabs + 1] = "yuna_spirit"
 prefabs[#prefabs + 1] = "yuna_possession_marker"
 prefabs[#prefabs + 1] = "yuna_spirit_bell"
 prefabs[#prefabs + 1] = "yuna_meditate_fx"
-prefabs[#prefabs + 1] = "yuna_ambush_fx"
 prefabs[#prefabs + 1] = "yuna_blink_fx"
 prefabs[#prefabs + 1] = "lavaarena_player_revive_from_corpse_fx"
 prefabs[#prefabs + 1] = "shadowstrike_slash_fx"
@@ -90,6 +91,9 @@ TUNING.YUNA_MAX_MANA = TUNING.YUNA_MAX_MANA or 100
 TUNING.YUNA_MAX_STAMINA = TUNING.YUNA_MAX_STAMINA or 100
 local MIN_FERAL_STAMINA = 15
 local FERAL_DAMAGE_TAKEN_MULT = 1.15
+local FERAL_CLAW_RANGE = 3
+local FISH_SANITY_BONUS = 3
+local MELEE_MISS_CHANCE = .15
 
 local FELINE_VISION_SOURCE = "yuna_feline_vision"
 local FELINE_VISION_AMBIENT = {
@@ -110,6 +114,7 @@ local function UpdateYunaNightVision(inst)
             and phase == "night"
             and (in_caves or world.state.moonphase ~= "full")
             and inst._yuna_quad:value() == true
+            and inst._yuna_den_exit:value() == nil
             and not inst:HasTag("playerghost")
             and not vision:HasGhostVision()
         if inst._yuna_night_vision:value() ~= enable then
@@ -118,6 +123,7 @@ local function UpdateYunaNightVision(inst)
     end
 
     local enable = inst._yuna_night_vision:value() == true
+        and inst._yuna_den_exit:value() == nil
         and not inst:HasTag("playerghost") and not vision:HasGhostVision()
     if enable == inst._yuna_feline_vision then
         return
@@ -139,6 +145,7 @@ local function ApplyHoodVisuals(inst)
     local has_body = inst.components.inventory ~= nil and inst.components.inventory:GetEquippedItem(EQUIPSLOTS.BODY) ~= nil
     local hood_visible = inst._yuna_hood_up and not has_hat
     if hood_visible then
+        inst.AnimState:OverrideSymbol("yuna_feral_torso", "yuna", "yuna_hood_feral_torso")
         inst.AnimState:OverrideSymbol("headbase", "yuna", "yuna_hood_headbase")
         inst.AnimState:OverrideSymbol("hair", "yuna", "yuna_hood_hair")
         inst.AnimState:OverrideSymbol("hairpigtails", "yuna", "yuna_hood_pigtails")
@@ -146,6 +153,7 @@ local function ApplyHoodVisuals(inst)
             inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")
         end
     else
+        inst.AnimState:ClearOverrideSymbol("yuna_feral_torso")
         inst.AnimState:ClearOverrideSymbol("headbase")
         inst.AnimState:ClearOverrideSymbol("hair")
         inst.AnimState:ClearOverrideSymbol("hairpigtails")
@@ -154,7 +162,9 @@ local function ApplyHoodVisuals(inst)
         end
     end
 
-    if not has_body then
+    local skinner = inst.components.skinner
+    local costume = skinner ~= nil and CLOTHING[skinner:GetClothing().body] ~= nil
+    if not has_body and not costume then
         if hood_visible then
             inst.AnimState:OverrideSymbol("torso", "yuna", "yuna_hood_torso")
         else
@@ -163,7 +173,7 @@ local function ApplyHoodVisuals(inst)
     end
 end
 
--- Update claw damage, attack speed and combat vulnerability.
+-- Update claw damage, reach, attack speed and combat vulnerability.
 local function UpdateYunaCombat(inst)
     if inst.components.combat == nil then
         return
@@ -172,6 +182,7 @@ local function UpdateYunaCombat(inst)
     local is_quad = inst:HasTag("yuna_quadruped")
 
     local combat = inst.components.combat
+    combat:SetRange(is_quad and weapon == nil and FERAL_CLAW_RANGE or TUNING.DEFAULT_ATTACK_RANGE)
     if is_quad then
         combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")
         combat.externaldamagetakenmultipliers:SetModifier(inst, FERAL_DAMAGE_TAKEN_MULT, "yuna_quad_vulnerability")
@@ -227,10 +238,21 @@ local function StowHandItem(inst)
     return true
 end
 
--- State changes run on the server and on the local predicting client.
--- Only replace an ordinary ground run, after DST has checked the terrain,
--- equipment and special movement states.
-local function SyncFeralRun(inst, data)
+-- The client keeps its previous animation while the server suspends prediction.
+-- Never use that stale frame to re-enter idle from a newstate event.
+local function CanCrouch(inst)
+    if inst:HasTag("playerghost") then
+        return false
+    end
+    if not TheWorld.ismastersim then
+        return inst.AnimState:IsCurrentAnimation("idle_loop")
+    end
+    local sg = inst.sg
+    return sg.statemem.ignoresandstorm == false and not sg.statemem.sandstorm
+        and not sg:HasStateTag("teetering")
+end
+
+local function SyncFeralPose(inst, data)
     local sg = inst.sg
     if sg == nil or sg.stopped or sg.currentstate == nil then
         return
@@ -239,17 +261,37 @@ local function SyncFeralRun(inst, data)
     if data ~= nil and data.statename ~= state then
         return
     end
-    if inst._yuna_quad:value() then
-        if (state == "run_start" or state == "run") and sg.statemem.normal then
-            sg:GoToState("yuna_feral_run")
+    if not TheWorld.ismastersim and inst:HasAnyTag("pausepredict", "nopredict") then
+        return
+    end
+
+    local anim = inst.AnimState
+    if not inst._yuna_quad:value() then
+        if state == "yuna_feral_run" then
+            sg:GoToState("run")
+        elseif data == nil and TheWorld.ismastersim and (state == "idle" or state == "run_stop")
+            and (anim:IsCurrentAnimation("yuna_feral_idle") or anim:IsCurrentAnimation("yuna_feral_land")) then
+            -- Only a direct, unanimated stance change needs a fresh server idle.
+            sg:GoToState("idle")
         end
-    elseif state == "yuna_feral_run" then
-        sg:GoToState("run")
+        return
+    end
+
+    if (state == "run_start" or state == "run") and sg.statemem.normal then
+        sg:GoToState("yuna_feral_run")
+    elseif state == "run_stop" and anim:IsCurrentAnimation("run_pst") then
+        anim:PlayAnimation("yuna_feral_land")
+    elseif state == "idle" and CanCrouch(inst) then
+        -- Keep movement events and skip the standing funnyidle.
+        if TheWorld.ismastersim then
+            sg:SetTimeout(nil)
+        end
+        anim:PlayAnimation("yuna_feral_idle", true)
     end
 end
 
 local function OnStanceChanged(inst)
-    SyncFeralRun(inst)
+    SyncFeralPose(inst)
     UpdateYunaNightVision(inst)
 end
 
@@ -275,6 +317,12 @@ local function SetYunaQuadruped(inst, enable, animate)
         if not StowHandItem(inst) then
             return
         end
+        -- Unequipping a tool at rest starts DST's item_in gesture. Only
+        -- finish it after the inventory has accepted the whole stack.
+        if animate and inst.sg ~= nil and inst.sg.currentstate ~= nil
+            and inst.sg.currentstate.name == "item_in" then
+            inst.sg:GoToState("idle")
+        end
         inst:AddTag("yuna_quadruped")
         inst.components.locomotor:SetExternalSpeedMultiplier(inst, "yuna_quad_speed", TUNING.YUNA_QUAD_SPEED_MULT)
         inst.components.hunger.burnratemodifiers:SetModifier(inst, TUNING.YUNA_QUAD_HUNGER_MULT, "yuna_quad_hunger")
@@ -288,8 +336,10 @@ local function SetYunaQuadruped(inst, enable, animate)
     inst._yuna_quad_up = enable
     inst._yuna_quad:set(enable)
     UpdateYunaCombat(inst)
-    if animate and inst.sg ~= nil then
-        inst.sg:GoToState(enable and "powerup" or "powerdown")
+    -- Entry follows the current idle or run immediately, without stopping input.
+    if not enable and animate and inst.sg ~= nil
+        and not inst.sg:HasStateTag("busy") and not inst.sg:HasStateTag("attack") then
+        inst.sg:GoToState("yuna_feral_rise")
     end
     OnStanceChanged(inst)
 end
@@ -389,6 +439,10 @@ local function UpdateYunaMana(inst)
             rate, code = -3.5, 4
         else
             rate, code = -2, 3
+        end
+        local bond = animal._yuna_bond
+        if bond and bond.owner and bond.owner == inst.userid and bond.players[bond.owner].trust == 100 then
+            rate = rate * .75
         end
     elseif inst:HasTag("playerghost") then
         rate, code = 3, 5
@@ -496,6 +550,10 @@ local function OnSave(inst, data)
     data.yuna_quad_up = inst._yuna_quad_up or false
     data.yuna_mana = inst._yuna_mana_val
     data.yuna_stamina = inst._yuna_stamina_val
+    local hairball_remaining = (inst._yuna_hairball_ready_at or 0) - GetTime()
+    if hairball_remaining > 0 then
+        data.yuna_hairball_remaining = hairball_remaining
+    end
 end
 
 local function OnLoad(inst, data)
@@ -505,6 +563,9 @@ local function OnLoad(inst, data)
     inst:ListenForEvent("ms_becameghost", onbecameghost)
 
     if data ~= nil then
+        if type(data.yuna_hairball_remaining) == "number" and data.yuna_hairball_remaining > 0 then
+            inst._yuna_hairball_ready_at = GetTime() + data.yuna_hairball_remaining
+        end
         if data.yuna_hood_up ~= nil then
             SetYunaHood(inst, data.yuna_hood_up, true)
         end
@@ -536,10 +597,13 @@ end
 local common_postinit = function(inst)
     inst:AddTag("yuna")
     inst:AddTag("nekomimi")
+    inst:AddTag(FOODTYPE.MEAT .. "_eater")
+    inst:AddTag("strongstomach")
 
     inst.MiniMapEntity:SetIcon("yuna.tex")
 
     inst._yuna_quad = net_bool(inst.GUID, "yuna._yuna_quad", "yuna_quaddirty")
+    Blink.AttachFacing(inst)
     inst._yuna_night_vision = net_bool(inst.GUID, "yuna.night_vision", "yuna_nightvisiondirty")
     inst._yuna_hood = net_bool(inst.GUID, "yuna._yuna_hood", "yuna_hooddirty")
 
@@ -547,7 +611,7 @@ local common_postinit = function(inst)
     inst._yuna_vessel = net_entity(inst.GUID, "yuna.vessel", "yuna_vesseldirty")
     inst._yuna_special_icon = net_string(inst.GUID, "yuna.special_icon")
     inst._yuna_attack_time = net_byte(inst.GUID, "yuna.attack_time")
-    inst._yuna_special_time = net_byte(inst.GUID, "yuna.special_time")
+    inst._yuna_special_time = net_ushortint(inst.GUID, "yuna.special_time")
     inst._yuna_blink_time = net_byte(inst.GUID, "yuna.blink_time")
     inst._yuna_spirit_target = net_entity(inst.GUID, "yuna.spirit_target")
     inst._yuna_vessel_seq = net_ushortint(inst.GUID, "yuna.vessel_seq", "yuna_vessel_seqdirty")
@@ -564,8 +628,9 @@ local common_postinit = function(inst)
     burrow.AttachMapIcon(inst)
     if not TheNet:IsDedicated() then burrow.AttachView(inst) end
 
-    inst:ListenForEvent("newstate", SyncFeralRun)
+    inst:ListenForEvent("newstate", SyncFeralPose)
     inst:ListenForEvent("yuna_nightvisiondirty", UpdateYunaNightVision)
+    inst:ListenForEvent("yunadenviewdirty", UpdateYunaNightVision)
     inst:ListenForEvent("yuna_quaddirty", OnStanceChanged)
     inst:ListenForEvent("playeractivated", UpdateYunaNightVision)
     inst:ListenForEvent("ghostvision", UpdateYunaNightVision)
@@ -576,28 +641,107 @@ local common_postinit = function(inst)
 end
 
 -- Server-only initialization
+local function IsMeleeWeapon(weapon)
+    if weapon == nil then return true end
+    local components = weapon.components
+    return components.weapon ~= nil and not components.weapon:CanRangedAttack()
+        and components.projectile == nil
+        and (components.complexprojectile == nil or components.complexprojectile.ismeleeweapon)
+end
+
+local function AttachMeleeAccuracy(inst)
+    local combat = inst.components.combat
+    local doattack = combat.DoAttack
+    combat.DoAttack = function(self, target, weapon, projectile, stimuli, damage_mult, range, attack_pos)
+        local victim = target or self.target
+        if victim ~= nil and victim.components.combat ~= nil and projectile == nil
+            and inst._projection == nil and not inst:HasTag("playerghost") then
+            local equipped = weapon or self:GetWeapon()
+            if IsMeleeWeapon(equipped) and math.random() < MELEE_MISS_CHANCE then
+                -- Use the same temporary reach and origin as the native hit check.
+                local old_range, old_pos = self.temprange, self.temppos
+                self.temprange, self.temppos = range or old_range, attack_pos or old_pos
+                local would_hit = self:CanHitTarget(victim, equipped)
+                self.temprange, self.temppos = old_range, old_pos
+                if would_hit then
+                    inst:PushEvent("onmissother", { target = victim, weapon = equipped })
+                    self:ClearAttackTemps()
+                    if inst.components.talker ~= nil then
+                        inst.components.talker:Say(L.melee_miss)
+                    end
+                    return
+                end
+            end
+        end
+        return doattack(self, target, weapon, projectile, stimuli, damage_mult, range, attack_pos)
+    end
+end
+
+local function GetExtraWetnessSanityDrain(inst)
+    local moisture = inst.components.moisture
+    if moisture == nil or inst.components.sanity.no_moisture_penalty then return 0 end
+    local wetness = moisture:GetMoisture()
+    if wetness < TUNING.MOISTURE_WET_THRESHOLD then return 0 end
+    -- Add half of DST's body wetness penalty without multiplying wet gear.
+    return 0.5 * easing.inSine(wetness, 0, TUNING.MOISTURE_SANITY_PENALTY_MAX, moisture:GetMaxMoisture())
+end
+
+local function UpdateDuskSanity(inst, phase)
+    inst.components.sanity:SetLightDrainImmune(phase == "dusk", "yuna_dusk")
+end
+
 local master_postinit = function(inst)
+    inst._yuna_is_fish = IsFishFood
+    -- Before the first skin update only the default hoodie should be visible.
+    inst.AnimState:Hide("yuna_feral_shirt")
     inst.starting_inventory = start_inv[TheNet:GetServerGameMode()] or start_inv.default
 
     inst.soundsname = "willow"
 
     inst.components.health:SetMaxHealth(TUNING.YUNA_HEALTH or 150)
     inst.components.hunger:SetMax(TUNING.YUNA_HUNGER or 150)
-    inst.components.sanity:SetMax(TUNING.YUNA_SANITY or 150)
+    local sanity = inst.components.sanity
+    sanity:SetMax(TUNING.YUNA_SANITY or 150)
+    local previous_sanity_rate = sanity.custom_rate_fn
+    sanity.custom_rate_fn = function(player, dt)
+        local rate = previous_sanity_rate ~= nil and previous_sanity_rate(player, dt) or 0
+        return rate + GetExtraWetnessSanityDrain(player)
+    end
+    local phase = TheWorld:HasTag("cave") and "cavephase" or "phase"
+    inst:WatchWorldState(phase, UpdateDuskSanity)
+    UpdateDuskSanity(inst, TheWorld.state[phase])
     Bell.AttachLimits(inst)
 
     inst.components.combat.damagemultiplier = 1.0
+    AttachMeleeAccuracy(inst)
     inst.components.hunger.hungerrate = 1.0 * TUNING.WILSON_HUNGER_RATE
 
-    -- Only prepared fish dishes with positive healing get the bonus.
     if inst.components.eater ~= nil then
+        inst.components.eater:SetDiet({ FOODTYPE.MEAT })
+        inst.components.eater:SetStrongStomach(true)
+
         local old_custom_stats = inst.components.eater.custom_stats_mod_fn
         inst.components.eater.custom_stats_mod_fn = function(inst_eater, health_delta, hunger_delta, sanity_delta, food, feeder)
             if old_custom_stats ~= nil then
                 health_delta, hunger_delta, sanity_delta = old_custom_stats(inst_eater, health_delta, hunger_delta, sanity_delta, food, feeder)
             end
-            if IsFishFood(food) and food:HasTag("preparedfood") and health_delta > 0 then
-                health_delta = health_delta * 1.25
+            if food:HasTag("edible_" .. FOODTYPE.MEAT) then
+                local fish = IsFishFood(food)
+                if health_delta > 0 then
+                    local fish_dish = fish and food:HasTag("preparedfood")
+                    health_delta = health_delta * (fish_dish and 1.25 or 1.15)
+                end
+                if hunger_delta > 0 then
+                    hunger_delta = hunger_delta * 1.15
+                end
+                if sanity_delta > 0 then
+                    sanity_delta = sanity_delta * 1.15
+                elseif food:HasTag("rawmeat") then
+                    sanity_delta = 0
+                end
+                if fish then
+                    sanity_delta = math.max(0, sanity_delta) + FISH_SANITY_BONUS
+                end
             end
             return health_delta, hunger_delta, sanity_delta
         end

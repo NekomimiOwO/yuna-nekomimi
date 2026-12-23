@@ -1,11 +1,10 @@
--- player_common already loads the six-facing run. Only its motion and
--- footsteps are shared. Yuna's prefab owns the speed and hunger modifiers.
+-- The stride lasts twelve frames. Keep DST's ground checks, step timing
+-- and predicted directions, with Yuna's own hand and wrist transforms.
 local function EnterRun(inst)
     inst.Transform:SetPredictedSixFaced()
     inst.components.locomotor:RunForward()
-    if not inst.AnimState:IsCurrentAnimation("run_monkey_loop") then
-        inst.AnimState:OverrideSymbol("hand", "yuna", "yuna_run_hand")
-        inst.AnimState:PlayAnimation("run_monkey_loop", true)
+    if not inst.AnimState:IsCurrentAnimation("yuna_feral_run") then
+        inst.AnimState:PlayAnimation("yuna_feral_run", true)
     end
     inst.sg:SetTimeout(inst.AnimState:GetCurrentAnimationLength())
 end
@@ -20,14 +19,12 @@ end
 
 local function ExitRun(inst, nextstate)
     if nextstate ~= "yuna_feral_run" then
-        inst.AnimState:ClearOverrideSymbol("hand")
         inst.Transform:ClearPredictedFacingModel()
     end
 end
 
 local function AddYunaRun(sg)
-    -- The monkey tag selects the matching recovery in the game's run_stop.
-    local tags = { "moving", "running", "canrotate", "monkey" }
+    local tags = { "moving", "running", "canrotate" }
     if sg.name == "wilson" then
         tags[#tags + 1] = "autopredict"
     end
@@ -47,6 +44,34 @@ end
 
 AddStategraphPostInit("wilson", AddYunaRun)
 AddStategraphPostInit("wilson_client", AddYunaRun)
+
+local function FinishRise(inst)
+    inst.sg:GoToState("idle")
+end
+
+-- The server signals the short recovery to the predicting client. Interruptions
+-- leave the stance disabled and discard the timeout along with the state.
+AddStategraphState("wilson", GLOBAL.State {
+    name = "yuna_feral_rise",
+    tags = { "busy", "pausepredict", "nomorph", "nodangle" },
+    onenter = function(inst)
+        inst.components.locomotor:Stop()
+        inst.Physics:Stop()
+        if inst.components.playercontroller ~= nil then
+            inst.components.playercontroller:RemotePausePrediction()
+        end
+        inst.AnimState:PlayAnimation("yuna_feral_rise")
+        inst.sg:SetTimeout(inst.AnimState:GetCurrentAnimationLength() + 2 * GLOBAL.FRAMES)
+    end,
+    events = {
+        GLOBAL.EventHandler("animover", function(inst)
+            if inst.AnimState:AnimDone() then
+                FinishRise(inst)
+            end
+        end),
+    },
+    ontimeout = FinishRise,
+})
 
 -- Preserve DST's buffered attack, hit frame, cooldown and interruption logic.
 -- Clients predict the same motion. The built-in punch and swipe both last 31 frames.

@@ -17,7 +17,7 @@ local EXCLUDED_TAGS = {
     "epic", "smallepic", "boss", "raidboss", "miniboss", "rabbitking", "lordfruitfly",
     "player", "playerghost", "ghost", "structure", "wall", "mech", "INLIMBO",
     "chess", "shadowthrall", "crabking_claw", "bigbernie", "eyeofterror",
-    "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece",
+    "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece", "shadowcreature",
 }
 
 local function GetAxis(pos_ctrl, neg_ctrl)

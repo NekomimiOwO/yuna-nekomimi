@@ -19,7 +19,7 @@ Yuna/
 │   ├── bigportraits\, images\, modicon.{tex,xml}
 │   ├── exported\yuna\              # PNGs intermediários + yuna.scml (não vão para a Steam)
 │   └── scripts\
-│       ├── prefabs\                # yuna.lua, yuna_none.lua, yuna_spirit.lua, yuna_spirit_bell.lua e efeitos de meditação, emboscada e Blink
+│       ├── prefabs\                # yuna.lua, yuna_none.lua, yuna_spirit.lua, yuna_spirit_bell.lua e efeitos de meditação e Blink
 │       ├── widgets\                # yuna_mana_badge.lua, yuna_stamina_badge.lua, yuna_animal_health_badge.lua, yuna_action_bar.lua
 │       ├── yuna_strings.lua        # Textos da Yuna em inglês e pt-BR
 │       ├── speech_yuna.lua         # Falas e inspeções
@@ -42,9 +42,9 @@ Execute os comandos abaixo na raiz do repositório. As ferramentas de arte usam 
 
 ### Idiomas e ficha da personagem
 
-A [ficha em português](FICHA_YUNA.md) e o [guia em inglês](YUNA_GUIDE.md) descrevem a versão 1.9.15. O menu inicial lê `locale` em `modinfo.lua` e exibe **Yuna - Gata Espiritual** em português ou **Yuna - The Nekomimi** em inglês. Quando o mundo abre, `modmain.lua` lê `YUNA_LANGUAGE` e chama `L.SetLanguage` antes de carregar as falas e os componentes. Use `en` para inglês ou `pt_BR` para português brasileiro. O servidor define uma opção comum para que mensagens de combate e textos locais coincidam. A seleção usa a arte do nome **Yuna** e o título de `STRINGS.CHARACTER_TITLES.yuna`. Como o lobby também usa o título no campo de nome, os títulos começam por **Yuna** nos dois idiomas.
+A [ficha em português](FICHA_YUNA.md) e o [guia em inglês](YUNA_GUIDE.md) descrevem a versão 1.9.19. O menu inicial lê `locale` em `modinfo.lua` e exibe **Yuna - Gata Espiritual** em português ou **Yuna - The Nekomimi** em inglês. Quando o mundo abre, `modmain.lua` lê `YUNA_LANGUAGE` e chama `L.SetLanguage` antes de carregar as falas e os componentes. Use `en` para inglês ou `pt_BR` para português brasileiro. O servidor define uma opção comum para que mensagens de combate e textos locais coincidam. A seleção usa a arte do nome **Yuna** e o título de `STRINGS.CHARACTER_TITLES.yuna`. Como o lobby também usa o título no campo de nome, os títulos começam por **Yuna** nos dois idiomas.
 
-Inclua as duas traduções na mesma linha de `scripts/yuna_strings.lua`. Preserve os marcadores como `%s` e use chaves estáveis para ícones, estados e RPCs. Em português, `speech_yuna.lua` consulta o catálogo do próprio DST e dá prioridade às falas específicas da Yuna. A tabela global de idiomas do jogo permanece intacta.
+Inclua as duas traduções na mesma linha de `scripts/yuna_strings.lua`. Preserve os marcadores como `%s` e use chaves estáveis para ícones, estados e RPCs. O arquivo `speech_yuna.lua` copia a tabela de `require("speech_wilson")` em memória e aplica as falas de Yuna. Para português, consulta o catálogo instalado do DST. Quando o jogo divide uma inspeção em vários estados, a adaptação anterior vale para `GENERIC` ou, no caso de Abigail, `LEVEL1`. A tabela global de idiomas do jogo permanece intacta.
 
 Para testar os dois idiomas com Lua 5.1, execute na raiz do projeto:
 
@@ -170,6 +170,11 @@ def calibrate_dst_gamma(im: Image.Image, gamma: float = 1.30, gain: float = 0.74
 
 ---
 
+
+### Camadas de roupa e mãos
+
+O provador e o componente `skinner` chamam `SetSkinsOnAnim`. Uma roupa pode trocar só o torso e o símbolo `arm_upper`, deixando o antebraço da personagem como base. A Yuna usa o braço descoberto nas roupas cosméticas que deixam a pele à mostra. Pulseiras, luvas e mangas podem substituir a peça de punho `arm_lower_cuff`. Os gestos de capuz e de garras também incluem esse símbolo. Ao retirar a roupa, o jogo restaura as peças do moletom.
+
 ## 4. Stategraphs Customizados (`wilson`, `wilson_client`, `wilsonghost`, `bird`)
 
 ```lua
@@ -185,7 +190,10 @@ AddStategraphState("bird", Spirit.bird_fly_state)
 - **Blink instantâneo.** O código usa a mesma busca de destino, efeito e temporizador em `yuna_blink.lua` para o corpo da Yuna e a criatura. `BlinkBody` verifica o bloqueio do piso e as regras nativas de teleporte. `Spirit.BlinkAnimal` usa as restrições da espécie e o alcance da projeção.
 - **Janela de invulnerabilidade.** Preserve o valor de `health.invincible` e restaure-o ao fim dos 0,4 s ou ao soltar o animal. `health:IsInvincible()` também considera tags temporárias de outros estados.
 - **Limpeza garantida:** cancele tasks periódicas, remova FX parentados e restaure `Physics`/`locomotor` sempre no `onexit`.
-- **Reaproveitar animações nativas:** `yuna_feral.lua` usa `run_monkey_loop` + `SetPredictedSixFaced()`, `yuna_projection.lua` usa `death2`/`death2_idle`/`corpse_revive` e `yuna_skills.lua` usa `emote_pre_sit2`/`emote_loop_sit2`.
+- **Postura selvagem**. O gerador `tools/yuna_feral.py` monta a corrida em seis direções e os gestos em quatro. O stategraph usa os eventos de terreno e os tempos de passos de `run_monkey`. As pistas `TOWARD` e `AWAY` separam a trajetória da nuca e a do quadril. As mãos apoiam nos quadros 4 e 5 e os pés nos quadros 10 e 11, contando do zero. O Z seleciona o repouso ou a corrida sem passar por `powerup`. A animação de saída continua em `yuna_feral_rise`. O repouso mantém o estado `idle` para aceitar movimento e ataque enquanto o clipe `yuna_feral_idle` se repete.
+- **Moletom em perspectiva**. O gerador `tools/yuna_feral_outfit.py` cria 11 graus de inclinação por vista para as duas posições do capuz. A função `cloth_frame` usa a distância vertical da nuca ao quadril. A camada `yuna_feral_torso` inclui o moletom e a costura diante da cauda. A camada alternativa `yuna_feral_shirt` serve aos trajes do guarda-roupa com os quadros 0 e 6 do símbolo `torso`. O arquivo `scripts/yuna_clothing.lua` alterna as duas camadas. Para recompilar o atlas e os movimentos, execute `python -B tools/build_quad_anims.py` e confira `tools/yuna_feral.gif`.
+- **Previsão de movimento**. No cliente, a entrada em `idle` com `pausepredict` ou `nopredict` pode conservar a animação anterior. O evento `newstate` é síncrono. Pedir outro `GoToState("idle")` nesse evento com base no último quadro pode gerar recursão. Teste a mudança de postura durante uma pausa da previsão e após carregar uma postura salva.
+- **Outras animações**. A projeção usa `death2`, `death2_idle` e `corpse_revive`. A meditação usa `emote_pre_sit2` e `emote_loop_sit2`.
 
 ---
 
@@ -251,9 +259,9 @@ Badge._ctor(self, nil, owner, TINT, iconbuild, false, nil, true)
 
 Evite usar `colouradder:PushColour` contínuo como indicador de estado em personagens claros — ele soma brilho em todo o sprite e causa estouro de gamma.
 
-Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), usados em `yuna_meditate_fx.lua` (azul) e `yuna_ambush_fx.lua` (vermelho):
+Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), como `yuna_meditate_fx.lua`:
 - Reutilizam assets nativos do jogo: `"fx/sparkle.tex"` + `"shaders/vfx_particle_add.ksh"`.
-- **Nomes de envelopes devem ser únicos por prefab** (ex.: `"yuna_meditate_colourenvelope"`, `"yuna_ambush_colourenvelope"`).
+- **Nomes de envelopes devem ser únicos por prefab**.
 - Retorno antecipado em servidor dedicado: `if TheNet:IsDedicated() then return inst end`.
 - **Registrar o prefab** em 3 lugares: `PrefabFiles` em `modmain.lua`, tabela `prefabs` em `yuna.lua` e `required_files` em `tools/verify_mod.py`.
 - Parentar na entidade (`fx.entity:SetParent(player.entity)`) e remover ao sair do estado ou em `onremove`.
@@ -264,8 +272,8 @@ Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), usados e
 
 - **Dano multiplicador:** use `combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")` em vez de sobrescrever `damagemultiplier` diretamente (não quebra outros mods/buffs).
 - **Proteção contra chuva.** Em `ApplyHoodVisuals`, o servidor aplica `inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")` com o capuz levantado e a cabeça livre. Ao abaixar o capuz ou equipar um chapéu, `RemoveModifier(inst, "yuna_hood")` remove o bônus, e o torso volta à gola abaixada se o espaço do corpo estiver livre. Ao tirar o chapéu, o jogo reavalia a proteção.
-- **Dieta (`eater.custom_stats_mod_fn`):** sempre encadeie `old_custom_stats` se já existir; preserve `oneatfn` anterior.
-- **Anti-recursão em `onhitother`:** ao causar dano extra (ex.: Caça Furtiva ou combo de sangramento), use `health:DoDelta(...)` protegido por flag `player._yuna_proc_guard` para nunca gerar loops infinitos de eventos de combate.
+- **Dieta.** O prefab registra `MEAT_eater` e `strongstomach` na inicialização comum para o cliente reconhecer o comando de comer. O servidor usa `eater:SetDiet({ FOODTYPE.MEAT })` e `SetStrongStomach(true)`. O motor trata as penalidades de alimentos marcados com `monstermeat`. O gancho `custom_stats_mod_fn` encadeia o modificador anterior e aumenta os ganhos positivos. O gancho `oneatfn` mantém o callback anterior.
+- **Anti-recursão em `onhitother`:** ao causar dano extra (como no combo de sangramento), use `health:DoDelta(...)` protegido por flag `player._yuna_proc_guard` para nunca gerar loops infinitos de eventos de combate.
 - **Persistência (`OnSave`/`OnLoad`):** salve `yuna_hood_up`, `yuna_quad_up`, `yuna_mana` e `yuna_stamina`. No `OnLoad`, restaure `yuna_stamina` **antes** de `SetYunaQuadruped` (pois entrar em modo selvagem exige estamina mínima).
 
 ---
@@ -326,7 +334,7 @@ O gancho da IA em `rabbitbrain` deixa o pânico e a esquiva de curto alcance com
 
 O tronco usa o mesmo alocador das tocas e pinta uma planta de sete ladrilhos. Execute `python tools/draw_catcoon_den.py` para recompilar a madeira, o musgo e as folhas nas quatro orientações. O teste de recursos compara as rotações do desenho com as da planta.
 
-O `ChildSpawner` nativo guarda um contador quando o Catcoon está dentro. `yuna_catcoon_burrow.lua` consome essa vaga para mostrar o morador na sala e mantém o vínculo com o tronco. Uma volta durante a visita move a mesma entidade para dentro. Ao fechar um tronco intacto, o sistema nativo volta a guardar o morador. O depósito usa as mesmas entidades reais da toca da toupeira.
+O `ChildSpawner` nativo guarda um contador quando o Catcoon está dentro. `yuna_catcoon_burrow.lua` consome essa vaga para mostrar o morador na sala e mantém o vínculo com o tronco. A visita mantém o mesmo morador nas travessias. O Catcoon começa a caminhar para a saída após o intervalo de liberação do tronco quando o filtro de chuva nativo permite. Se a IA estiver suspensa na superfície, o mod estima a volta quando o morador procura abrigo ou está com o inventário cheio e verifica o caminho até a borda do tronco. Ao fechar um tronco intacto, o sistema nativo volta a guardar o morador. O depósito usa as mesmas entidades reais da toca da toupeira.
 
 A entrada do tronco tem ação própria com prioridade superior à de `ACTIVATE` no botão direito. O DST oferece `ACTIVATE` nos dois botões do tronco e esconde a ação secundária quando ela é igual à primária. A ação `YUNA_ENTER_STUMP` mantém **Entrar no tronco** no botão direito e deixa **Vasculhar** no esquerdo.
 
@@ -339,3 +347,11 @@ A entrada do tronco tem ação própria com prioridade superior à de `ACTIVATE`
 O servidor mantém o prazo de entrada e valida o personagem no início do salto. A saída continua disponível para quem já está na sala. O interesse e a identidade da sala chegam pela referência replicada `_yuna_den_exit`. O fundo, a iluminação e o áudio seguem essa referência no cliente local.
 
 Em caso de desconexão, `GetSaveRecord` grava a posição na superfície para quem estava dentro. Os testes de convite simularam personagens em um servidor dedicado local. A entrega sob perda de pacotes induzida e a renderização em dois clientes gráficos ficaram pendentes de validação.
+
+## Nome do Catcoon e dica do campo
+
+Na versão 1.9.58, a coleira usa o componente nativo `named` no servidor. Cada cliente mostra o nome com `GetBasicDisplayName()` para respeitar o filtro de texto. O indicador de visibilidade é um `net_bool` registrado tanto no cliente quanto no servidor. O texto usa uma entidade local com `Label`, filha do Catcoon, sem símbolo preso à cabeça. O cliente espera a atualização de `namedirty` e `authordirty` e atualiza a etiqueta no próximo quadro. No host a atualização é direta.
+
+O modelo `StandardSingleLineTextEntry` cria o campo e depois adiciona a dica. Ao abrir um campo com nome salvo, crie a entrada vazia, configure o limite e então chame `field.textbox:SetString(nome)`. Essa ordem faz o próprio `TextEdit` atualizar a visibilidade da dica. Para reproduzir, compare campo vazio, nome salvo, edição e reabertura.
+
+O gerador `python -B tools/draw_yuna_catcoon_collar.py` desenha a coleira e o ícone do kit, compila os dois atlas de inventário e a animação da coleira no chão. Confira a [prévia](tools/sprites_catcoon/coleira.png).
