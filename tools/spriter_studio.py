@@ -63,13 +63,12 @@ def _studio_layers(layers, view, hood, folders):
     """Exchange the baked game head for the individual illustrated parts."""
     for name, symbol, attrs in layers:
         if symbol == "headbase":
-            parts = ("yuna_ear_left", "yuna_ear_right")
-            if view != 2:
-                parts += ("yuna_skin", "yuna_blush")
-            parts += ("yuna_bob", "yuna_fringe")
-            if hood:
-                parts += ("yuna_cowl",)
-            parts += ("yuna_ribbon",)
+            parts = yuna_head.head_order(view, hood)
+            if view == 2:
+                parts.remove("yuna_skin")
+                parts.remove("yuna_blush")
+            if not hood:
+                parts.remove("yuna_cowl")
             frame = str(view + (3 if hood else 0))
             for part in parts:
                 px, py = yuna_head.joint(part, view)
@@ -188,6 +187,11 @@ def bake_heads(root, export):
             for frame in ((0, 3) if view == 0 else (view,)):
                 write("yuna_hood_headbase" if hood else "headbase", frame, image)
                 if not hood:
-                    hat = image.copy()
+                    # The near ear now overlaps hair below the hat cut line.
+                    if view == 1:
+                        under_hat = [e for e in elements if e["symbol"] != "yuna_ear_left"]
+                        hat = render_anim_frame_preview({"elements": under_hat}, symbols, yuna_head.SIZE, yuna_head.NECK)
+                    else:
+                        hat = image.copy()
                     hat.paste((0, 0, 0, 0), (0, 0, image.width, 60))
                     write("headbase_hat", frame, hat)

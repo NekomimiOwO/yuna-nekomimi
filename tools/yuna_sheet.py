@@ -45,6 +45,9 @@ def contact_sheet(parts):
         group("yuna_skin", "yuna_fringe", "yuna_cowl", "yuna_ribbon"),
         group("hair") + ears + group("hair_hat", "yuna_blush"),
         group("torso", "yuna_hood_torso"),
+        group("yuna_feral_torso"),
+        group("yuna_hood_feral_torso"),
+        group("yuna_bare_arm_upper", "yuna_bare_arm_upper_skin", "yuna_bare_arm_lower", "arm_lower_cuff", "yuna_tail_seam"),
         group("arm_upper", "arm_lower", "leg", "foot"),
         group("hand", "yuna_run_hand", "yuna_claw"),
         group("face", "face_sail"),
@@ -79,7 +82,9 @@ def contact_sheet(parts):
     y = row(fx[:19], y + 10, height=148)
     y = row(fx[19:], y + 8, height=165)
     assert placed.keys() == parts.keys(), parts.keys() - placed.keys()
-    w, h = (WIDTH + 2*MARGIN)*2, (y + 2*MARGIN)*2
+    # Keep the GitHub preview lightweight. The transparent atlas is full-size.
+    zoom = 1.7
+    w, h = round((WIDTH + 2*MARGIN)*zoom), round((y + 2*MARGIN)*zoom)
     tile = Image.new("RGB", (32, 32), "#ffffff")
     draw = ImageDraw.Draw(tile)
     draw.rectangle((0, 0, 15, 15), "#e5e5e5")
@@ -90,9 +95,9 @@ def contact_sheet(parts):
             canvas.paste(tile, (px, py))
     for key, (x, y, scale) in placed.items():
         im = parts[key][0]
-        cut = im.resize((round(2*scale*im.width), round(2*scale*im.height)),
+        cut = im.resize((round(zoom*scale*im.width), round(zoom*scale*im.height)),
                         Image.Resampling.LANCZOS)
-        canvas.paste(cut, (round(x*2), round(y*2)), cut)
+        canvas.paste(cut, (round(x*zoom), round(y*zoom)), cut)
     return canvas, list(placed)
 
 

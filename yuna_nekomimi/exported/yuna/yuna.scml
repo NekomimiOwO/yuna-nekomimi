@@ -241,18 +241,18 @@
     </folder>
     <folder id="24" name="yuna_ear_left">
         <file id="0" name="yuna_ear_left/yuna_ear_left-0.png" width="228" height="222" pivot_x="0.2412281" pivot_y="0.7297297" />
-        <file id="1" name="yuna_ear_left/yuna_ear_left-1.png" width="228" height="222" pivot_x="0.3859649" pivot_y="0.7297297" />
+        <file id="1" name="yuna_ear_left/yuna_ear_left-1.png" width="228" height="222" pivot_x="0.4561404" pivot_y="0.7342342" />
         <file id="2" name="yuna_ear_left/yuna_ear_left-2.png" width="228" height="222" pivot_x="0.2412281" pivot_y="0.7297297" />
         <file id="3" name="yuna_ear_left/yuna_ear_left-3.png" width="228" height="222" pivot_x="0.2412281" pivot_y="0.7297297" />
-        <file id="4" name="yuna_ear_left/yuna_ear_left-4.png" width="228" height="222" pivot_x="0.3859649" pivot_y="0.7297297" />
+        <file id="4" name="yuna_ear_left/yuna_ear_left-4.png" width="228" height="222" pivot_x="0.4561404" pivot_y="0.7342342" />
         <file id="5" name="yuna_ear_left/yuna_ear_left-5.png" width="228" height="222" pivot_x="0.2412281" pivot_y="0.7297297" />
     </folder>
     <folder id="25" name="yuna_ear_right">
         <file id="0" name="yuna_ear_right/yuna_ear_right-0.png" width="228" height="222" pivot_x="0.7587719" pivot_y="0.7117117" />
-        <file id="1" name="yuna_ear_right/yuna_ear_right-1.png" width="228" height="222" pivot_x="0.6578947" pivot_y="0.6531532" />
+        <file id="1" name="yuna_ear_right/yuna_ear_right-1.png" width="228" height="222" pivot_x="0.6403509" pivot_y="0.6531532" />
         <file id="2" name="yuna_ear_right/yuna_ear_right-2.png" width="228" height="222" pivot_x="0.7587719" pivot_y="0.7117117" />
         <file id="3" name="yuna_ear_right/yuna_ear_right-3.png" width="228" height="222" pivot_x="0.7587719" pivot_y="0.7117117" />
-        <file id="4" name="yuna_ear_right/yuna_ear_right-4.png" width="228" height="222" pivot_x="0.6578947" pivot_y="0.6531532" />
+        <file id="4" name="yuna_ear_right/yuna_ear_right-4.png" width="228" height="222" pivot_x="0.6403509" pivot_y="0.6531532" />
         <file id="5" name="yuna_ear_right/yuna_ear_right-5.png" width="228" height="222" pivot_x="0.7587719" pivot_y="0.7117117" />
     </folder>
     <folder id="26" name="yuna_skin">
@@ -303,13 +303,39 @@
         <file id="4" name="yuna_ribbon/yuna_ribbon-4.png" width="228" height="222" pivot_x="0.3771930" pivot_y="0.5405405" />
         <file id="5" name="yuna_ribbon/yuna_ribbon-5.png" width="228" height="222" pivot_x="0.7763158" pivot_y="0.5225225" />
     </folder>
-    <folder id="32" name="yuna_run_hand">
+    <folder id="32" name="arm_lower_cuff">
+        <file id="0" name="arm_lower_cuff/arm_lower_cuff-0.png" width="46" height="32" pivot_x="0.5000000" pivot_y="0.5000000" />
+    </folder>
+    <folder id="33" name="yuna_bare_arm_lower">
+        <file id="0" name="yuna_bare_arm_lower/yuna_bare_arm_lower-0.png" width="50" height="50" pivot_x="0.5159890" pivot_y="0.8330000" />
+        <file id="1" name="yuna_bare_arm_lower/yuna_bare_arm_lower-1.png" width="50" height="80" pivot_x="0.5239890" pivot_y="0.7959400" />
+        <file id="2" name="yuna_bare_arm_lower/yuna_bare_arm_lower-2.png" width="80" height="50" pivot_x="0.7093680" pivot_y="0.6530100" />
+        <file id="3" name="yuna_bare_arm_lower/yuna_bare_arm_lower-3.png" width="50" height="50" pivot_x="0.5159890" pivot_y="0.8330000" />
+        <file id="4" name="yuna_bare_arm_lower/yuna_bare_arm_lower-4.png" width="50" height="80" pivot_x="0.5239890" pivot_y="0.7959400" />
+        <file id="5" name="yuna_bare_arm_lower/yuna_bare_arm_lower-5.png" width="60" height="60" pivot_x="0.5070750" pivot_y="0.7208410" />
+        <file id="6" name="yuna_bare_arm_lower/yuna_bare_arm_lower-6.png" width="80" height="50" pivot_x="0.7093680" pivot_y="0.6530100" />
+    </folder>
+    <folder id="34" name="yuna_bare_arm_upper">
+        <file id="0" name="yuna_bare_arm_upper/yuna_bare_arm_upper-0.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
+        <file id="1" name="yuna_bare_arm_upper/yuna_bare_arm_upper-1.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
+        <file id="2" name="yuna_bare_arm_upper/yuna_bare_arm_upper-2.png" width="80" height="80" pivot_x="0.5037430" pivot_y="0.7106310" />
+        <file id="3" name="yuna_bare_arm_upper/yuna_bare_arm_upper-3.png" width="80" height="80" pivot_x="0.5246810" pivot_y="0.7312560" />
+        <file id="4" name="yuna_bare_arm_upper/yuna_bare_arm_upper-4.png" width="80" height="80" pivot_x="0.4956190" pivot_y="0.6059430" />
+        <file id="5" name="yuna_bare_arm_upper/yuna_bare_arm_upper-5.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
+        <file id="6" name="yuna_bare_arm_upper/yuna_bare_arm_upper-6.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
+    </folder>
+    <folder id="35" name="yuna_bare_arm_upper_skin">
+        <file id="0" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-0.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
+        <file id="1" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-1.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
+        <file id="2" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-2.png" width="80" height="80" pivot_x="0.5037430" pivot_y="0.7106310" />
+    </folder>
+    <folder id="36" name="yuna_run_hand">
         <file id="4" name="yuna_run_hand/yuna_run_hand-4.png" width="54" height="51" pivot_x="0.4026884" pivot_y="0.5491079" />
         <file id="5" name="yuna_run_hand/yuna_run_hand-5.png" width="54" height="54" pivot_x="0.5177450" pivot_y="0.6175225" />
         <file id="22" name="yuna_run_hand/yuna_run_hand-22.png" width="110" height="105" pivot_x="0.5109258" pivot_y="0.5736350" />
         <file id="23" name="yuna_run_hand/yuna_run_hand-23.png" width="105" height="100" pivot_x="0.5132440" pivot_y="0.6145040" />
     </folder>
-    <folder id="33" name="yuna_hood_pull">
+    <folder id="37" name="yuna_hood_pull">
         <file id="0" name="yuna_hood_pull/yuna_hood_pull-0.png" width="228" height="222" pivot_x="0.5" pivot_y="0.13963963963963966" />
         <file id="1" name="yuna_hood_pull/yuna_hood_pull-1.png" width="228" height="222" pivot_x="0.5" pivot_y="0.13963963963963966" />
         <file id="2" name="yuna_hood_pull/yuna_hood_pull-2.png" width="228" height="222" pivot_x="0.5" pivot_y="0.13963963963963966" />
@@ -338,11 +364,11 @@
         <file id="25" name="yuna_hood_pull/yuna_hood_pull-25.png" width="228" height="222" pivot_x="0.5" pivot_y="0.13963963963963966" />
         <file id="26" name="yuna_hood_pull/yuna_hood_pull-26.png" width="228" height="222" pivot_x="0.5" pivot_y="0.13963963963963966" />
     </folder>
-    <folder id="34" name="yuna_claw">
+    <folder id="38" name="yuna_claw">
         <file id="0" name="yuna_claw/yuna_claw-0.png" width="88" height="92" pivot_x="0.5" pivot_y="0.75" />
         <file id="1" name="yuna_claw/yuna_claw-1.png" width="88" height="92" pivot_x="0.5" pivot_y="0.75" />
     </folder>
-    <folder id="35" name="yuna_sweep">
+    <folder id="39" name="yuna_sweep">
         <file id="0" name="yuna_sweep/yuna_sweep-0.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
         <file id="1" name="yuna_sweep/yuna_sweep-1.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
         <file id="2" name="yuna_sweep/yuna_sweep-2.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
@@ -367,32 +393,6 @@
         <file id="21" name="yuna_sweep/yuna_sweep-21.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
         <file id="22" name="yuna_sweep/yuna_sweep-22.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
         <file id="23" name="yuna_sweep/yuna_sweep-23.png" width="256" height="230" pivot_x="0.5" pivot_y="0.5" />
-    </folder>
-    <folder id="36" name="arm_lower_cuff">
-        <file id="0" name="arm_lower_cuff/arm_lower_cuff-0.png" width="46" height="32" pivot_x="0.5000000" pivot_y="0.5000000" />
-    </folder>
-    <folder id="37" name="yuna_bare_arm_lower">
-        <file id="0" name="yuna_bare_arm_lower/yuna_bare_arm_lower-0.png" width="50" height="50" pivot_x="0.5159890" pivot_y="0.8330000" />
-        <file id="1" name="yuna_bare_arm_lower/yuna_bare_arm_lower-1.png" width="50" height="80" pivot_x="0.5239890" pivot_y="0.7959400" />
-        <file id="2" name="yuna_bare_arm_lower/yuna_bare_arm_lower-2.png" width="80" height="50" pivot_x="0.7093680" pivot_y="0.6530100" />
-        <file id="3" name="yuna_bare_arm_lower/yuna_bare_arm_lower-3.png" width="50" height="50" pivot_x="0.5159890" pivot_y="0.8330000" />
-        <file id="4" name="yuna_bare_arm_lower/yuna_bare_arm_lower-4.png" width="50" height="80" pivot_x="0.5239890" pivot_y="0.7959400" />
-        <file id="5" name="yuna_bare_arm_lower/yuna_bare_arm_lower-5.png" width="60" height="60" pivot_x="0.5070750" pivot_y="0.7208410" />
-        <file id="6" name="yuna_bare_arm_lower/yuna_bare_arm_lower-6.png" width="80" height="50" pivot_x="0.7093680" pivot_y="0.6530100" />
-    </folder>
-    <folder id="38" name="yuna_bare_arm_upper">
-        <file id="0" name="yuna_bare_arm_upper/yuna_bare_arm_upper-0.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
-        <file id="1" name="yuna_bare_arm_upper/yuna_bare_arm_upper-1.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
-        <file id="2" name="yuna_bare_arm_upper/yuna_bare_arm_upper-2.png" width="80" height="80" pivot_x="0.5037430" pivot_y="0.7106310" />
-        <file id="3" name="yuna_bare_arm_upper/yuna_bare_arm_upper-3.png" width="80" height="80" pivot_x="0.5246810" pivot_y="0.7312560" />
-        <file id="4" name="yuna_bare_arm_upper/yuna_bare_arm_upper-4.png" width="80" height="80" pivot_x="0.4956190" pivot_y="0.6059430" />
-        <file id="5" name="yuna_bare_arm_upper/yuna_bare_arm_upper-5.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
-        <file id="6" name="yuna_bare_arm_upper/yuna_bare_arm_upper-6.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
-    </folder>
-    <folder id="39" name="yuna_bare_arm_upper_skin">
-        <file id="0" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-0.png" width="80" height="80" pivot_x="0.5124930" pivot_y="0.7325060" />
-        <file id="1" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-1.png" width="80" height="80" pivot_x="0.5321810" pivot_y="0.7396930" />
-        <file id="2" name="yuna_bare_arm_upper_skin/yuna_bare_arm_upper_skin-2.png" width="80" height="80" pivot_x="0.5037430" pivot_y="0.7106310" />
     </folder>
     <folder id="40" name="yuna_feral_torso">
         <file id="0" name="yuna_feral_torso/yuna_feral_torso-0.png" width="104" height="116" pivot_x="0.5000000" pivot_y="0.2586207" />
@@ -1827,34 +1827,34 @@
                     <object folder="2" file="1" x="-36.299" y="208.399" angle="0" />
                 </key>
             </timeline>
-            <timeline id="20" name="yuna_ear_left">
+            <timeline id="20" name="yuna_ear_right">
                 <key id="0" time="0" spin="0" curve_type="instant">
-                    <object folder="24" file="1" x="-26.0" y="251.699" angle="0" />
+                    <object folder="25" file="1" x="32.0" y="234.699" angle="0" />
                 </key>
             </timeline>
-            <timeline id="21" name="yuna_ear_right">
-                <key id="0" time="0" spin="0" curve_type="instant">
-                    <object folder="25" file="1" x="36.0" y="234.699" angle="0" />
-                </key>
-            </timeline>
-            <timeline id="22" name="yuna_skin">
+            <timeline id="21" name="yuna_skin">
                 <key id="0" time="0" spin="0" curve_type="instant">
                     <object folder="26" file="1" x="0.0" y="120.699" angle="0" />
                 </key>
             </timeline>
-            <timeline id="23" name="yuna_blush">
+            <timeline id="22" name="yuna_blush">
                 <key id="0" time="0" spin="0" curve_type="instant">
                     <object folder="27" file="1" x="0.0" y="120.699" angle="0" />
                 </key>
             </timeline>
-            <timeline id="24" name="yuna_bob">
+            <timeline id="23" name="yuna_bob">
                 <key id="0" time="0" spin="0" curve_type="instant">
                     <object folder="28" file="1" x="0.0" y="120.699" angle="0" />
                 </key>
             </timeline>
-            <timeline id="25" name="yuna_fringe">
+            <timeline id="24" name="yuna_fringe">
                 <key id="0" time="0" spin="0" curve_type="instant">
                     <object folder="29" file="1" x="0.0" y="263.699" angle="0" />
+                </key>
+            </timeline>
+            <timeline id="25" name="yuna_ear_left">
+                <key id="0" time="0" spin="0" curve_type="instant">
+                    <object folder="24" file="1" x="-10.0" y="252.699" angle="0" />
                 </key>
             </timeline>
             <timeline id="26" name="yuna_ribbon">
@@ -3462,12 +3462,12 @@
             </timeline>
             <timeline id="20" name="yuna_ear_left">
                 <key id="0" time="0" spin="0" curve_type="instant">
-                    <object folder="24" file="4" x="-26.0" y="251.699" angle="0" />
+                    <object folder="24" file="4" x="-10.0" y="252.699" angle="0" />
                 </key>
             </timeline>
             <timeline id="21" name="yuna_ear_right">
                 <key id="0" time="0" spin="0" curve_type="instant">
-                    <object folder="25" file="4" x="36.0" y="234.699" angle="0" />
+                    <object folder="25" file="4" x="32.0" y="234.699" angle="0" />
                 </key>
             </timeline>
             <timeline id="22" name="yuna_skin">

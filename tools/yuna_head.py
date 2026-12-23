@@ -64,17 +64,43 @@ def ear(front, hood):
     return art.finish()
 
 
+def profile_ear():
+    """Near ear seen over the hair, with a few locks crossing its root."""
+    art = Ink(*SIZE)
+    art.path("M55 60 Q51 38 54 12 Q55 7 60 9 Q88 19 110 49 L97 55 L75 56 Z", HAIR, None)
+    art.path("M55 60 Q51 38 54 12 Q55 7 60 9 Q88 19 110 49", width=4.4)
+    art.path("M59 16 Q63 31 58 52 L56 39 Z", DEEP, None)
+    art.path("M65 52 Q61 33 64 21 Q84 30 99 48 L79 48 Z", "#ef9585", width=2.8)
+    art.path("M65 23 Q83 33 92 44 Q77 37 69 37 L66 46 Z", "#bb5a5a", None)
+    art.path("M63 55 L65 41 L71 45 L73 33 L81 42 L85 39 L92 50 Z", CREAM, width=2.1)
+    art.path("M51 62 Q61 50 73 47 L68 54 Q82 45 100 47 L110 49 L98 58 L70 63 Z", HAIR, None)
+    art.path("M51 62 Q61 50 73 47 L68 54 Q82 45 100 47", width=2.7)
+    return art.finish()
+
+
 def cat_ear(view, hood, right):
-    """The outer ear in profile sits a little higher than the far ear."""
-    art = ear(view == 0 or (view == 1 and not right), hood)
-    if right:
-        art = art.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        shift = (-23, 13) if view == 1 else (0, 4)
+    """The near ear has its own root where it comes through the hair."""
+    if view == 1 and not right and not hood:
+        art = profile_ear()
+        shift = (26, 6)
     else:
-        shift = (37, 0) if view == 1 else (0, 0)
+        art = ear(view == 0, hood)
+        shift = (0, 0)
+        if right:
+            art = art.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            shift = (-27, 13) if view == 1 else (0, 4)
     layer = Image.new("RGBA", SIZE)
     layer.alpha_composite(art, shift)
     return paper(layer)
+
+
+def head_order(view, hood):
+    parts = ["yuna_ear_left", "yuna_ear_right", "yuna_skin", "yuna_blush",
+             "yuna_bob", "yuna_fringe", "yuna_cowl", "yuna_ribbon"]
+    if view == 1 and not hood:
+        parts.remove("yuna_ear_left")
+        parts.insert(parts.index("yuna_cowl"), "yuna_ear_left")
+    return parts
 
 
 def bob(view):
@@ -308,15 +334,15 @@ def head_parts(view, hood, lift=0):
         for name in ("yuna_skin", "yuna_blush", "yuna_bob", "yuna_fringe"):
             layer = layers[name]
             layer.putalpha(ImageChops.multiply(layer.getchannel("A"), mask))
-    return layers
+    return {name: layers[name] for name in head_order(view, hood)}
 
 
 def joint(part, view):
     """Editor pivots use the drawing space, with Y pointing down."""
     if part == "yuna_ear_left":
-        return (88, 60) if view == 1 else (55, 60)
+        return (104, 59) if view == 1 else (55, 60)
     if part == "yuna_ear_right":
-        return (150, 77) if view == 1 else (173, 64)
+        return (146, 77) if view == 1 else (173, 64)
     if part == "yuna_fringe":
         return 114, 48
     if part == "yuna_ribbon":

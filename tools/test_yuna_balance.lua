@@ -686,7 +686,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.66" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.67" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 if pt then cfg.YUNA_LANGUAGE="pt_BR" end
 GLOBAL=_G
 Map={CanDeployRecipeAtPoint=yes}
@@ -1415,6 +1415,13 @@ do
         delayed()
         assert(displays.yuna_mana.pos.x==expected_x and displays.yuna_mana.pos.y==stomach_y)
         assert(displays.yuna_stamina.pos.x==expected_x and displays.yuna_stamina.pos.y==stomach_y-96)
+        -- Combined Status 1.9.8 scales badges to .9 and puts numbers at -40.5.
+        -- Keep the number plate clear of the next badge, including its rim.
+        if stomach_x == -62 then
+            local plate_bottom = displays.yuna_mana.pos.y - (40.5 + 14) * .9
+            local stamina_top = displays.yuna_stamina.pos.y + 32 * .9
+            assert(plate_bottom - stamina_top >= 8, "mana number overlaps stamina")
+        end
     end
     check(-62,35,35,62,-124)
     check(-62,35,10,62,-186)

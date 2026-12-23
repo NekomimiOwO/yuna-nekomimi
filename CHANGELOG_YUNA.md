@@ -4,11 +4,18 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.66](versoes/yuna_nekomimi-1.9.66.zip)
+> **Pacote atual** — [Yuna 1.9.67](versoes/yuna_nekomimi-1.9.67.zip)
 >
 > **Validação** — 90 arquivos de execução, 41 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.67 — Orelhas de perfil e prévias
+
+- A orelha mais próxima aparece sobre a mecha arrepiada, com a base entre os fios. A orelha do fundo recuou 4 pixels e continua atrás do cabelo.
+- As imagens dos guias, as animações e a folha de peças foram atualizadas. O gerador da folha agora inclui as variações de torso da corrida e as peças de braço usadas com roupas.
+- A distância mínima de 96 unidades entre mana e estamina da versão 1.9.66 foi mantida. O teste agora também verifica a folga entre a placa numérica e o círculo de estamina nos dois layouts do Combined Status 1.9.8.
+- Conferidos o deslocamento e a ordem das camadas no Spriter, as prévias em pé e de quatro e o pacote de animação recompilado. A validação no jogo fica pendente.
 
 ## 1.9.66 — Configuração, HUD e dieta
 
