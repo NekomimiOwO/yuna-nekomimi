@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.71** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.72** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -221,7 +221,7 @@ A Yuna corre em quatro apoios. Quando você solta a direção, ela continua de q
 | De quatro, correndo | −5,5 |
 | Fora da postura, em repouso ou em projeção | +7,5 |
 | Fora da postura, em movimento ou atacando | +4,5 |
-| Meditando | +10 |
+| Meditando | +4 |
 
 Com 100 de estamina, a postura dura cerca de **50 s parada** ou **18 s correndo continuamente**. Acertos do combo podem prolongar o tempo em combate. A recuperação de estamina fica suspensa enquanto Yuna é fantasma.
 
@@ -255,11 +255,11 @@ Com chapéu equipado, `H` fica bloqueado. Se você equipar um chapéu durante o 
 | No próprio corpo, em movimento ou atacando | 0 |
 | Espírito projetado livre com o corpo vivo | +1 |
 | Fantasma livre, inclusive em movimento | +3 |
-| Meditando | +3,5 |
+| Meditando | +1,5 |
 | Possuindo criatura sem ataque | −2 |
 | Possuindo criatura de combate | −3,5 |
 
-- **Meditação (`V`).** Yuna senta e recupera 3,5 de mana/s, 10 de estamina/s e 2,5 de sanidade/min. Enquanto tem fome disponível, também recupera até 0,5 de vida/s e gasta 0,5 de fome/s adicionais. Sair do lugar ou ser atingida interrompe a meditação.
+- **Meditação (`V`).** Yuna senta e recupera 1,5 de mana/s, 4 de estamina/s e 2,5 de sanidade/min. Enquanto tem fome disponível, também recupera até 0,5 de vida/s e gasta 0,5 de fome/s adicionais. Sair do lugar ou ser atingida interrompe a meditação.
 - **Blink (botão do meio).** Teleporte instantâneo de até 5,5 unidades com rastro azulado. Funciona no corpo da Yuna e durante a possessão. Custa 20 de mana e dá 0,4 s de invulnerabilidade, com recarga compartilhada de 4 s. Use uma direção de movimento ou a direção para a qual está olhando. O terreno e as barreiras de teleporte do DST limitam o destino no corpo da Yuna. Durante a possessão, valem o terreno do animal e o alcance da projeção. Se faltar um destino válido, o Blink fica disponível e preserva a mana.
 
 ## Projeção e possessão

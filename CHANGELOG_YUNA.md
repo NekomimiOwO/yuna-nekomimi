@@ -4,11 +4,15 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.71](versoes/yuna_nekomimi-1.9.71.zip)
+> **Pacote atual** — [Yuna 1.9.72](versoes/yuna_nekomimi-1.9.72.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.72 — Ajuste da meditação
+
+- **Meditação (`V`).** Recuperação de mana ajustada de `+3,5/s` para **`+1,5/s`** (`TUNING.YUNA_MEDITATE_MANA_RATE`) e recuperação de estamina ajustada de `+10/s` para **`+4/s`** (`TUNING.YUNA_MEDITATE_STAMINA_RATE`, com seta de ganho simples no medidor). Sanidade (`+2,5/min`), cura (até `+0,5/s` com fome disponível) e gasto extra de fome (`−0,5/s`) permanecem iguais.
 
 ## 1.9.71 — Ajustes de Blink, postura selvagem e carne de monstro
 

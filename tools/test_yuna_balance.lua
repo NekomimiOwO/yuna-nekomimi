@@ -560,9 +560,27 @@ spend_charge(q)
 q:SetYunaMana(49)
 Skills.ToggleMeditate(q,true)
 assert(not q._yuna_ritual and inv.fuel==1)
-q:SetYunaMana(100)
+q:SetYunaMana(20)
+q:SetYunaStamina(20)
+q.components.health.currenthealth=100
+q.components.hunger.current=100
+local old_ishurt=q.components.health.IsHurt
+q.components.health.IsHurt=function(h) return h.currenthealth<h.maxhealth end
 Skills.ToggleMeditate(q)
 assert(q._yuna_meditating and not q._yuna_ritual)
+tick(q,5)
+near(q:GetYunaMana(),21.5)
+near(q:GetYunaStamina(),24)
+assert(q._yuna_stamina_rate:value()==1)
+near(q.components.sanity.externalmodifiers.v,2.5/60)
+for _=1,5 do q.sg.statemem.meditate_task.fn(q) end
+near(q.components.health.currenthealth,100.5)
+near(q.components.hunger.current,99.5)
+q.components.health.IsHurt=old_ishurt
+q.components.health.currenthealth=150
+q.components.hunger.current=150
+q:SetYunaMana(100)
+q:SetYunaStamina(100)
 Skills.ToggleMeditate(q,true)
 local first=q._yuna_ritual
 assert(first and first.delay==3)
@@ -693,7 +711,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.71" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.72" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do

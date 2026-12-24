@@ -91,6 +91,8 @@ TUNING.YUNA_MAX_MANA = TUNING.YUNA_MAX_MANA or 100
 TUNING.YUNA_MAX_STAMINA = TUNING.YUNA_MAX_STAMINA or 100
 TUNING.YUNA_FERAL_DAMAGE_MULT = TUNING.YUNA_FERAL_DAMAGE_MULT or 1.25
 TUNING.YUNA_MONSTER_MEAT_SANITY_MULT = TUNING.YUNA_MONSTER_MEAT_SANITY_MULT or 0.5
+TUNING.YUNA_MEDITATE_MANA_RATE = TUNING.YUNA_MEDITATE_MANA_RATE or 1.5
+TUNING.YUNA_MEDITATE_STAMINA_RATE = TUNING.YUNA_MEDITATE_STAMINA_RATE or 4.0
 local MIN_FERAL_STAMINA = 15
 local FERAL_DAMAGE_TAKEN_MULT = 1.15
 local FERAL_CLAW_RANGE = 3
@@ -463,7 +465,7 @@ local function UpdateYunaMana(inst)
     elseif inst:HasTag("playerghost") then
         rate, code = 3, 5
     elseif inst._yuna_meditating then
-        rate, code = 3.5, 5
+        rate, code = TUNING.YUNA_MEDITATE_MANA_RATE or 1.5, 5
     elseif inst._projection ~= nil or inst.sg == nil
         or (not inst.sg:HasStateTag("moving") and not inst.sg:HasStateTag("attack")) then
         rate, code = 1, 1
@@ -531,9 +533,9 @@ local function UpdateYunaStamina(inst)
     else
         if (inst._yuna_stamina_val or 0) < max_stamina then
             if inst._yuna_meditating then
-                inst:DoYunaStaminaDelta(10.0 * 0.2)
+                inst:DoYunaStaminaDelta((TUNING.YUNA_MEDITATE_STAMINA_RATE or 4.0) * 0.2)
                 if inst._yuna_stamina_rate ~= nil then
-                    inst._yuna_stamina_rate:set(5)
+                    inst._yuna_stamina_rate:set(1)
                 end
             elseif inst._projection ~= nil or inst.sg == nil
                 or (not inst.sg:HasStateTag("moving") and not inst.sg:HasStateTag("attack")) then
