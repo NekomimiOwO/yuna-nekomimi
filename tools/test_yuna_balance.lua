@@ -730,7 +730,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.75" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.76" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -4027,3 +4027,144 @@ do
     TheWorld._yuna_companions,TheWorld.state=old,state
 end
 print("OK: Catcoon healing only after five seconds of light sleep, no possession or overheal")
+
+-- 1.9.76 regression checks
+do
+    -- 1. grassgator dive guard & shark readytoswim reset
+    local p = create()
+    local gator = entity("grassgator")
+    gator.Physics = { Stop = noop, SetActive = noop, Teleport = noop }
+    gator.AnimState = { SetDeltaTimeMultiplier = noop, PlayAnimation = noop, PushAnimation = noop }
+    local state_entered
+    gator.sg = {
+        sg = { name = "grassgator", states = { dive = {} } },
+        currentstate = { name = "idle" },
+        HasStateTag = no,
+        GoToState = function(self, name) state_entered = name end,
+    }
+    gator.components.amphibiouscreature = { in_water = false }
+    p._projection = { animal = gator, vessel = gator, seq = 1, special_cd = 0, moving = false }
+    Spirit.Special(p, 1)
+    assert(state_entered == nil, "grassgator must not dive on land")
+    gator.components.amphibiouscreature.in_water = true
+    local prev_has_tag = TheWorld.HasTag
+    TheWorld.HasTag = function(_, tag) return tag == "cave" end
+    Spirit.Special(p, 1)
+    assert(state_entered == nil, "grassgator must not dive in caves")
+    TheWorld.HasTag = prev_has_tag
+    Spirit.Special(p, 1)
+    assert(state_entered == "dive", "grassgator should dive on surface in water")
+
+    local shark = entity("shark")
+    shark.readytoswim = true
+    shark.Physics = { Stop = noop, SetActive = noop, Teleport = noop }
+    shark.AnimState = { SetDeltaTimeMultiplier = noop, PlayAnimation = noop, PushAnimation = noop }
+    local shark_state
+    shark.sg = {
+        sg = { name = "shark", states = { leap = {}, bite = {} } },
+        currentstate = { name = "idle" },
+        HasStateTag = no,
+        GoToState = function(self, name) shark_state = name end,
+    }
+    local victim = entity("spider")
+    victim.components.combat = { CanTarget = yes }
+    victim.components.health = { IsDead = no }
+    victim.Transform = { GetWorldPosition = function() return 2, 0, 0 end }
+    shark.components.combat = { CanTarget = yes, SetTarget = noop, target = victim }
+    shark.FacePoint = noop
+    shark.GetDistanceSqToInst = function() return 4 end
+    p._projection = { animal = shark, vessel = shark, seq = 1, special_cd = 0, moving = false, target = victim }
+    Spirit.Special(p, 1)
+    assert(shark_state == "leap" and shark.readytoswim == nil, "shark leap must clear readytoswim")
+
+    -- 2. EndProjection must not re-enable controller while reviving
+    local ghost = create()
+    die(ghost)
+    local enabled = true
+    ghost.components.playercontroller = {
+        classified = {},
+        IsEnabled = function() return enabled end,
+        RemotePausePrediction = noop,
+        Enable = function(_, v) enabled = v end,
+    }
+    local bunny = entity("rabbit")
+    bunny.Physics = { Stop = noop, SetActive = noop, Teleport = noop }
+    bunny.AnimState = { SetDeltaTimeMultiplier = noop, PlayAnimation = noop, PushAnimation = noop }
+    bunny.sg = { sg = { name = "rabbit", states = {} }, currentstate = { name = "idle" }, HasStateTag = no, GoToState = noop }
+    bunny.components.health = { currenthealth = 25, maxhealth = 25, IsDead = no }
+    ghost._projection = {
+        vessel = bunny,
+        animal = bunny,
+        ghost_mode = true,
+        disabledcontroller = true,
+        task = { Cancel = noop },
+    }
+    enabled = false
+    ghost:AddTag("reviving")
+    Spirit.Return(ghost, false)
+    assert(ghost._projection == nil and enabled == false, "EndProjection must respect reviving tag")
+    ghost:RemoveTag("reviving")
+
+    -- 3. Repeated OnLoad must not duplicate listeners; ms_playerseamlessswaped syncs state
+    local lp = create()
+    local function count_events(ent, name)
+        local n = 0
+        for _ in pairs(ent.events[name] or {}) do n = n + 1 end
+        return n
+    end
+    local before_ghost = count_events(lp, "ms_becameghost")
+    local before_human = count_events(lp, "ms_respawnedfromghost")
+    local before_rez = count_events(lp, "respawnfromghost")
+    lp:OnLoad({})
+    lp:OnLoad({})
+    assert(count_events(lp, "ms_becameghost") == before_ghost)
+    assert(count_events(lp, "ms_respawnedfromghost") == before_human)
+    assert(count_events(lp, "respawnfromghost") == before_rez)
+    assert(count_events(lp, "ms_playerseamlessswaped") == 1)
+    lp:AddTag("playerghost")
+    lp:PushEvent("ms_playerseamlessswaped")
+    lp:RemoveTag("playerghost")
+    lp:PushEvent("ms_playerseamlessswaped")
+
+    -- 4. Fetch.Stop cancels flight/land task even when _yuna_fetch is nil
+    local Fetch = require("yuna_fetch")
+    local ball = entity("yuna_strawball")
+    local cancelled_task, cancelled_proj = false, false
+    ball._yuna_land_task = { Cancel = function() cancelled_task = true end }
+    ball._yuna_landing = Vector3(1, 0, 1)
+    ball._yuna_fetch_return = { owner = lp }
+    ball:AddTag("activeprojectile")
+    ball:AddTag("NOCLICK")
+    ball.components.inventoryitem = { canbepickedup = false, IsHeld = no }
+    ball.components.complexprojectile = { Cancel = function(self) cancelled_proj = true; self.inst:RemoveTag("activeprojectile") end, inst = ball }
+    ball.Physics = { Teleport = noop }
+    ball.AnimState = { PlayAnimation = noop }
+    Fetch.Stop(ball)
+    assert(cancelled_task and cancelled_proj)
+    assert(ball._yuna_land_task == nil and ball._yuna_landing == nil and ball._yuna_fetch_return == nil)
+    assert(not ball:HasTag("activeprojectile") and not ball:HasTag("NOCLICK") and ball.components.inventoryitem.canbepickedup == true)
+
+    -- 5. Routine.Tier clamps out-of-range trust
+    local Routine = require("yuna_catcoon_routine")
+    assert(Routine.Tier(-10) == "resentful" and Routine.Tier(200) == "spiritual")
+
+    -- 6. yuna_clothing handles nil clothing_names and nil symbol_overrides
+    local prev_set_skins, prev_clothing, prev_skin_types, prev_mod_mgr, prev_contains = SetSkinsOnAnim, CLOTHING, SKIN_TYPES_THAT_RECEIVE_CLOTHING, ModManager, table.contains
+    local hidden_shirt, shown_torso = false, false
+    SetSkinsOnAnim = noop
+    CLOTHING = { body_test = { symbol_overrides = nil } }
+    SKIN_TYPES_THAT_RECEIVE_CLOTHING = { "normal_skin" }
+    ModManager = { IsModCharacterClothingSymbolExcluded = no }
+    table.contains = function(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
+    require("yuna_clothing")()
+    local dummy_anim = {
+        ShowSymbol = noop, HideSymbol = noop, OverrideSymbol = noop,
+        Show = function(_, name) if name == "yuna_feral_torso" then shown_torso = true end end,
+        Hide = function(_, name) if name == "yuna_feral_shirt" then hidden_shirt = true end end,
+    }
+    SetSkinsOnAnim(dummy_anim, "yuna", "yuna_none", nil, nil, "normal_skin", "yuna")
+    assert(hidden_shirt and shown_torso)
+    SetSkinsOnAnim(dummy_anim, "yuna", "yuna_none", { body = "body_test" }, nil, "normal_skin", "yuna")
+    SetSkinsOnAnim, CLOTHING, SKIN_TYPES_THAT_RECEIVE_CLOTHING, ModManager, table.contains = prev_set_skins, prev_clothing, prev_skin_types, prev_mod_mgr, prev_contains
+end
+print("OK: 1.9.76 regression checks (grassgator, shark, reviving, OnLoad listeners, Fetch.Stop, Routine.Tier, clothing)")

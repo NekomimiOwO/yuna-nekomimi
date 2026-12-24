@@ -675,8 +675,10 @@ local function Close(exit)
     -- remaining sets. Keep simultaneous visits safe in either closing order.
     local manager = TheWorld.components.virtualroommanager
     exit:Remove()
-    for i = 1, manager.numbervirtualroomsets do
-        manager.virtualroomsets[i].roomsetindex = i
+    if manager ~= nil then
+        for i = 1, manager.numbervirtualroomsets do
+            manager.virtualroomsets[i].roomsetindex = i
+        end
     end
 end
 
@@ -693,7 +695,7 @@ local function CloseView(player)
     cam:SetControllable(view.control)
     local pan, heading = cam:GetGains()
     cam:SetGains(pan, heading, view.gain)
-    TheWorld:PushEvent("yuna_den_view_changed")
+    if TheWorld ~= nil then TheWorld:PushEvent("yuna_den_view_changed") end
 end
 
 local function RefreshView(player)
@@ -725,7 +727,7 @@ local function RefreshView(player)
     view.exit = exit
     Environment.Start(player, view)
     view.HoldZoom()
-    TheWorld:PushEvent("yuna_den_view_changed")
+    if TheWorld ~= nil then TheWorld:PushEvent("yuna_den_view_changed") end
 end
 
 function Burrow.AttachView(player)
@@ -770,7 +772,7 @@ local function SetUnderground(player, inside)
         classified.MapExplorer:EnableUpdate(not inside)
     end
     local controller = player.components.playercontroller
-    if controller then
+    if controller and controller.classified ~= nil then
         if inside and controller.can_use_map then
             player._yuna_restore_map = true
             controller:SetCanUseMap(false)
@@ -792,6 +794,9 @@ local function Leave(player, removing)
     Environment.Shelter(player, exit, false)
     player._yuna_burrow = nil
     exit.visitors[player] = nil
+    if exit:IsValid() and exit.components.virtualroomset ~= nil then
+        exit.components.virtualroomset:OnPlayerLeft(player)
+    end
     if not removing then
         if player.prefab == "yuna" and player._projection then require("yuna_projection").Return(player) end
         if Inside(exit, player) then
@@ -804,7 +809,7 @@ local function Leave(player, removing)
 end
 
 local function Open(hole)
-    if hole._yuna_exit then return hole._yuna_exit end
+    if hole._yuna_exit and hole._yuna_exit:IsValid() then return hole._yuna_exit end
     local name, tx, ty = FreeSlot(TheWorld.components.virtualroommanager)
     if not name then return end
     local exit = SpawnPrefab("yuna_burrow_exit")

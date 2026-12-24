@@ -37,6 +37,7 @@ local YunaStaminaBadge = Class(Badge, function(self, owner)
 end)
 
 function YunaStaminaBadge:RefreshStamina()
+    if self.owner == nil or not self.owner:IsValid() then return end
     local max_stamina = TUNING.YUNA_MAX_STAMINA or 100
     if max_stamina <= 0 then
         max_stamina = 100

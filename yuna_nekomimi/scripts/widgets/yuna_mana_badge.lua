@@ -66,6 +66,7 @@ end)
 -- Use the native inverted meter behind the numbers and arrows. This layer
 -- stays separate from permanent health and sanity penalties.
 local function AddFrozenMeter(badge)
+    if badge == nil or badge.underNumber == nil then return nil end
     local overlay = badge.underNumber:AddChild(UIAnim())
     overlay:SetScale(1, -1, 1)
     overlay:SetClickable(false)
@@ -81,6 +82,7 @@ local function AddFrozenMeter(badge)
 end
 
 local function UpdateFrozenMeter(overlay, stat, seconds, food)
+    if overlay == nil then return end
     if seconds == 0 or stat == nil then
         overlay:Hide()
         return
@@ -100,11 +102,12 @@ function YunaManaBadge:AttachFrozenMeters(heart, stomach, brain)
 end
 
 function YunaManaBadge:RefreshMana()
-    local seconds = self.owner._yuna_exhaustion:value()
+    if self.owner == nil or not self.owner:IsValid() then return end
+    local seconds = self.owner._yuna_exhaustion ~= nil and self.owner._yuna_exhaustion:value() or 0
     if self.last_seconds ~= seconds then
         self.last_seconds = seconds
-        if self.frozen_health ~= nil then
-            local replica = self.owner.replica
+        local replica = self.owner.replica
+        if replica ~= nil and (self.frozen_health ~= nil or self.frozen_hunger ~= nil or self.frozen_sanity ~= nil) then
             UpdateFrozenMeter(self.frozen_health, replica.health, seconds)
             UpdateFrozenMeter(self.frozen_hunger, replica.hunger, seconds, true)
             UpdateFrozenMeter(self.frozen_sanity, replica.sanity, seconds)

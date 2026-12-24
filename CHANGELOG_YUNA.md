@@ -4,11 +4,20 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.75](versoes/yuna_nekomimi-1.9.75.zip)
+> **Pacote atual** — [Yuna 1.9.76](versoes/yuna_nekomimi-1.9.76.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.76 — Correções de edge-cases médios e proteção defensiva
+
+- **Grassgator (`dive`) e Shark (`leap`).** O especial `dive` do `grassgator` agora só é liberado na superfície e com `amphibiouscreature.in_water == true`, evitando o loop infinito de busca por água rasa em terra ou nas cavernas. No `shark`, `readytoswim` é limpo antes do estado `leap` para impedir que o stategraph nativo acione `findwater()` em mapas sem água.
+- **Reanimação durante possessão.** `EndProjection` e `Spirit.return_state.onexit` não reativam o `playercontroller` se o jogador já estiver com a tag `reviving` (evitando interferir em `OnRespawnFromGhost`). `Spirit.return_state.onexit` também valida `playercontroller.classified`.
+- **Listeners de fantasma/revive e Wonkey.** Os listeners de `respawnfromghost`, `ms_respawnedfromghost` e `ms_becameghost` foram movidos de `OnLoad` para `master_postinit` em `yuna.lua` para registrar apenas uma vez por instância, com tratamento de `ms_playerseamlessswaped` ao retornar de Wonkey.
+- **Bolinha de Palha em voo (`Fetch.Stop`).** O novo helper `CancelFlight` cancela `_yuna_land_task`, limpa `_yuna_landing` / `_yuna_fetch_return`, chama `complexprojectile:Cancel()` quando ainda é `activeprojectile` e restaura a pickupabilidade mesmo quando `_yuna_fetch` é `nil`. `Launch` também cancela tarefa anterior e verifica `activeprojectile` antes de `Hit()`.
+- **Tocas e ambiente (`VirtualRoomSet` / `burrow_environment`).** `Leave` agora chama `exit.components.virtualroomset:OnPlayerLeft(player)` imediatamente ao sair de tocas com vários visitantes; `Open` valida `hole._yuna_exit:IsValid()`, `Close` protege `manager`, `SetUnderground` checa `controller.classified`, `CloseView` valida `TheWorld` e `yuna_burrow_environment.lua` protege `TheWorld`, `TheFocalPoint`, `ambientsound`, `ambientlighting`, `light_loop` e `sound`.
+- **Compatibilidade defensiva com mods e widgets.** Guards adicionados em `DropShadowTarget` (não forçar `"idle"` em entidade morta), `ReleaseShadowAggro`, `ConfigureCatcoon`, `StopAttackChase`, `DriveAnimal`, `BlinkAnimal`, `yuna_spirit` (`AttachToHost`), `yuna_mana_badge`, `yuna_stamina_badge`, `yuna_animal_health_badge`, `yuna_clothing` (`clothing_names` / `symbol_overrides`) e `yuna_catcoon_routine.Rank` (clamp `1..6`).
 
 ## 1.9.75 — Correções preventivas de estabilidade e multiplayer
 

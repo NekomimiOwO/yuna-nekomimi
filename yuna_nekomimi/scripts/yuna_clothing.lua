@@ -1,11 +1,12 @@
 local clothing_slots = { "legs", "body", "feet", "hand" }
 
 local function ApplyBareArms(anim, clothing_names)
+    if clothing_names == nil then return end
     local supplied, base, hidden = {}, {}, {}
     for _, slot in ipairs(clothing_slots) do
         local item = CLOTHING[clothing_names[slot]]
         if item ~= nil then
-            for _, symbol in ipairs(item.symbol_overrides) do
+            for _, symbol in ipairs(item.symbol_overrides or {}) do
                 supplied[symbol] = true
             end
             local by_character = item.symbol_overrides_by_character
@@ -56,7 +57,7 @@ return function()
         if apply then
             -- Only the end-on feral poses have these two layers. Workshop
             -- outfits still use their own native torso frames (0 and 6).
-            if CLOTHING[clothing_names.body] ~= nil then
+            if clothing_names ~= nil and CLOTHING[clothing_names.body] ~= nil then
                 anim:Hide("yuna_feral_torso")
                 anim:Show("yuna_feral_shirt")
                 ApplyBareArms(anim, clothing_names)

@@ -60,13 +60,13 @@ local function BeginAudio(player, view)
 end
 
 local function Volume(emitter, name, gain)
-    if emitter:PlayingSound(name) then emitter:SetVolume(name, gain) end
+    if emitter ~= nil and emitter:PlayingSound(name) then emitter:SetVolume(name, gain) end
 end
 
 -- DST creates and destroys the rain loops as precipitation changes. Leave
 -- their intensity, timing and the thunder events under the weather component.
 local function WeatherVolume(view, inside)
-    local world = TheWorld.SoundEmitter
+    local world = TheWorld ~= nil and TheWorld.SoundEmitter or nil
     Volume(world, "waves", inside and 0 or 1)
     Volume(world, "rain", inside and .5 or 1)
     Volume(view.sound, "treerainsound", inside and 0 or 1)
@@ -76,7 +76,10 @@ end
 
 function Environment.Start(player, view)
     if view.sheltered or player ~= ThePlayer or TheNet:IsDedicated()
-        or not TheWorld.components or not TheWorld.components.ambientlighting then return end
+        or TheWorld == nil or TheWorld.components == nil
+        or TheWorld.components.ambientlighting == nil
+        or TheWorld.components.ambientsound == nil
+        or TheFocalPoint == nil or TheFocalPoint.SoundEmitter == nil then return end
     view.sheltered = true
     PauseWeather(view)
     BeginAudio(player, view)
@@ -87,7 +90,7 @@ function Environment.Start(player, view)
     view.light_loop = TheFocalPoint.components.updatelooper or TheFocalPoint:AddComponent("updatelooper")
     view.apply_light = function()
         if view.sheltered and player == ThePlayer then
-            local mark = view.exit and view.exit._catcoonden
+            local mark = view.exit and view.exit:IsValid() and view.exit._catcoonden
             if mark and mark:value() then
                 TheSim:SetVisualAmbientColour(.245, .28, .205)
             else
@@ -130,25 +133,33 @@ end
 function Environment.Stop(player, view)
     if not view.sheltered then return end
     view.sheltered = nil
-    view.light_loop:RemovePostUpdateFn(view.apply_light)
-    for _, fx in ipairs(view.weather) do
+    if view.light_loop ~= nil and view.apply_light ~= nil then
+        view.light_loop:RemovePostUpdateFn(view.apply_light)
+    end
+    for _, fx in ipairs(view.weather or {}) do
         if fx:IsValid() then EmitterManager:Wake(fx) end
     end
-    if view.watcher and player:IsValid() and player.components.raindomewatcher == view.watcher then
+    if view.watcher and player ~= nil and player:IsValid() and player.components.raindomewatcher == view.watcher then
         player:StartUpdatingComponent(view.watcher)
     end
-    TheWorld.components.ambientsound:SetWavesEnabled(not TheWorld:HasTag("cave"))
+    if TheWorld ~= nil and TheWorld.components ~= nil and TheWorld.components.ambientsound ~= nil then
+        TheWorld.components.ambientsound:SetWavesEnabled(not TheWorld:HasTag("cave"))
+    end
     WeatherVolume(view, false)
-    view.sound:KillSound(MIX)
-    player:PushEvent("popdsp", view.filter)
+    if view.sound ~= nil then view.sound:KillSound(MIX) end
+    if player ~= nil and player:IsValid() then
+        player:PushEvent("popdsp", view.filter)
+    end
     TheMixer:PopMix(MIX)
-    if view.tint then
+    if view.tint and player ~= nil and player:IsValid() then
         local vision = player.components.playervision
         player:PushEvent("ccoverrides", vision and vision:GetCCTable() or nil)
     end
     -- Re-publish the live colour, including weather and Yuna's current
     -- night vision. The outside phase may have changed during the visit.
-    TheWorld.components.ambientlighting:OnUpdate(0)
+    if TheWorld ~= nil and TheWorld.components ~= nil and TheWorld.components.ambientlighting ~= nil then
+        TheWorld.components.ambientlighting:OnUpdate(0)
+    end
 end
 
 return Environment

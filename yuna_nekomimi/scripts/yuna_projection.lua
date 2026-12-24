@@ -62,7 +62,8 @@ local function DropShadowTarget(attacker, target)
         if brain._harasstarget == target then brain._harasstarget = nil end
     end
     local sg = attacker.sg
-    if sg ~= nil and sg.statemem ~= nil and sg.statemem.target == target and sg:HasStateTag("attack") then
+    if sg ~= nil and sg.statemem ~= nil and sg.statemem.target == target and sg:HasStateTag("attack")
+        and (attacker.components.health == nil or not attacker.components.health:IsDead()) then
         sg:GoToState("idle")
     end
 end
@@ -72,7 +73,7 @@ local function ReleaseShadowAggro(animal, combat)
     if combat ~= nil and not combat._yuna_shadow_filter then
         combat._yuna_shadow_filter = true
         ProtectCombatPair(combat, function(target)
-            return released_hosts[animal] and target:HasTag("shadowcreature")
+            return released_hosts[animal] and target ~= nil and target.HasTag ~= nil and target:HasTag("shadowcreature")
         end)
     end
     for shadow in pairs(sanity_shadows) do
@@ -108,7 +109,10 @@ function Spirit.ConfigureCatcoon(sg)
     if hairball == nil then return end
     local enter = hairball.onenter
     hairball.onenter = function(inst, ...)
-        if inst._yuna_pilot == nil then return enter(inst, ...) end
+        if inst._yuna_pilot == nil then
+            if enter ~= nil then return enter(inst, ...) end
+            return
+        end
 
         -- The vanilla timeline spawns the gift, then may remove it during
         -- the optional play animation. Keep the gift and skip that animation.
@@ -117,13 +121,15 @@ function Spirit.ConfigureCatcoon(sg)
         inst.hairballfollowup = false
         inst.sg.statemem.yuna_keep_hairball_gift = true
     end
-    local queueover = hairball.events.animqueueover
-    local finish = queueover.fn
-    queueover.fn = function(inst, ...)
-        if inst.sg.statemem.yuna_keep_hairball_gift then
-            inst.sg:GoToState("idle")
-        else
-            return finish(inst, ...)
+    local queueover = hairball.events ~= nil and hairball.events.animqueueover or nil
+    if queueover ~= nil and queueover.fn ~= nil then
+        local finish = queueover.fn
+        queueover.fn = function(inst, ...)
+            if inst.sg.statemem.yuna_keep_hairball_gift then
+                inst.sg:GoToState("idle")
+            else
+                return finish(inst, ...)
+            end
         end
     end
 end
@@ -493,7 +499,9 @@ local function EndProjection(player)
     SetVessel(player, nil)
     player._projection = nil
     local controller = player.components.playercontroller
-    if not session.entering_return and session.disabledcontroller and controller ~= nil and controller.classified ~= nil then
+    if not session.entering_return and session.disabledcontroller
+        and not player:HasTag("reviving")
+        and controller ~= nil and controller.classified ~= nil then
         controller:Enable(true)
     end
 end
@@ -814,6 +822,7 @@ local CREATURE_SPECIALS = {
         range = 12,
         run = function(animal, target, sg, session)
             if target ~= nil and sg.sg.states.leap ~= nil then
+                animal.readytoswim = nil
                 FaceAndSetTarget(animal, target, session)
                 sg:GoToState("leap")
                 return true
@@ -866,7 +875,13 @@ local CREATURE_SPECIALS = {
             return true
         end,
     },
-    grassgator = MakeStateSpecial("dive", 4.0, "dive"),
+    grassgator = MakeStateSpecial("dive", 4.0, "dive", {
+        guard = function(animal)
+            return not TheWorld:HasTag("cave")
+                and animal.components.amphibiouscreature ~= nil
+                and animal.components.amphibiouscreature.in_water == true
+        end,
+    }),
     beefalo = BELLOW_SPEC,
     koalefant_summer = BELLOW_SPEC,
     koalefant_winter = BELLOW_SPEC,
@@ -954,7 +969,9 @@ end
 
 local function StopAttackChase(session)
     if session.chase_target ~= nil then
-        session.animal.components.locomotor:Stop()
+        if session.animal ~= nil and session.animal.components ~= nil and session.animal.components.locomotor ~= nil then
+            session.animal.components.locomotor:Stop()
+        end
         session.chase_target = nil
         session.moving = false
     end
@@ -1085,7 +1102,9 @@ local function DriveAnimal(player, session)
             if direction ~= nil and sg.sg.states.hop ~= nil then
                 animal.Transform:SetRotation(direction)
                 SetAnimalSprint(player, animal, false)
-                animal.AnimState:SetDeltaTimeMultiplier(session.sprinting and 1.5 or 1)
+                if animal.AnimState ~= nil then
+                    animal.AnimState:SetDeltaTimeMultiplier(session.sprinting and 1.5 or 1)
+                end
                 sg:GoToState("hop")
             else
                 SetAnimalSprint(player, animal, false)
@@ -1450,7 +1469,8 @@ Spirit.return_state = State {
         if inst.components.colouradder ~= nil then
             inst.components.colouradder:PopColour("yuna_return")
         end
-        if inst.sg.statemem.restore_controller and inst.components.playercontroller ~= nil then
+        if inst.sg.statemem.restore_controller and not inst:HasTag("reviving")
+            and inst.components.playercontroller ~= nil and inst.components.playercontroller.classified ~= nil then
             inst.components.playercontroller:Enable(true)
         end
     end,
@@ -1948,7 +1968,9 @@ function Spirit.BlinkAnimal(player, angle)
     Blink.Move(animal, landing, player.SoundEmitter)
     -- Rebuild chases from the new position while preserving the host's gait.
     if session.chase_target ~= nil then
-        animal.components.locomotor:ResetPath()
+        if animal.components.locomotor ~= nil then
+            animal.components.locomotor:ResetPath()
+        end
         session.chase_target = nil
     end
     Blink.GrantImmunity(animal, session)

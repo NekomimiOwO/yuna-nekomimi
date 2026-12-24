@@ -530,9 +530,6 @@ end
 
 local function OnLoad(inst, data)
     Bell.Load(inst, data)
-    inst:ListenForEvent("respawnfromghost", Bell.CheckSource)
-    inst:ListenForEvent("ms_respawnedfromghost", onbecamehuman)
-    inst:ListenForEvent("ms_becameghost", onbecameghost)
 
     if data ~= nil then
         if type(data.yuna_hairball_remaining) == "number" and data.yuna_hairball_remaining > 0 then
@@ -772,6 +769,16 @@ local master_postinit = function(inst)
     inst:ListenForEvent("unequip", OnUnequip)
     inst:ListenForEvent("mounted", EndFeralStance)
     inst:ListenForEvent("death", EndFeralStance)
+    inst:ListenForEvent("respawnfromghost", Bell.CheckSource)
+    inst:ListenForEvent("ms_respawnedfromghost", onbecamehuman)
+    inst:ListenForEvent("ms_becameghost", onbecameghost)
+    inst:ListenForEvent("ms_playerseamlessswaped", function(player)
+        if player:HasTag("playerghost") then
+            onbecameghost(player)
+        else
+            onbecamehuman(player)
+        end
+    end)
 
     ApplyHoodVisuals(inst)
     UpdateYunaCombat(inst)

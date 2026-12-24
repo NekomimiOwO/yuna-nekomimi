@@ -65,7 +65,40 @@ local function ReleaseBall(ball, play)
     ball.components.inventoryitem.canbepickedup = true
 end
 
+local function CancelFlight(ball)
+    if ball._yuna_land_task ~= nil then
+        ball._yuna_land_task:Cancel()
+        ball._yuna_land_task = nil
+    end
+    local had_flight = ball._yuna_landing ~= nil or ball._yuna_fetch_return ~= nil
+    ball._yuna_landing = nil
+    ball._yuna_fetch_return = nil
+    if ball:IsValid() then
+        local projectile = ball.components.complexprojectile
+        if projectile ~= nil and ball:HasTag("activeprojectile") then
+            projectile:Cancel()
+        end
+        if had_flight then
+            ball:RemoveTag("NOCLICK")
+            local item = ball.components.inventoryitem
+            if item ~= nil then
+                item.canbepickedup = true
+            end
+            if not ball:IsInLimbo() and (item == nil or not item:IsHeld()) then
+                if ball.Physics ~= nil then
+                    local x, y, z = ball.Transform:GetWorldPosition()
+                    if y > 0 then ball.Physics:Teleport(x, 0, z) end
+                end
+                if ball.AnimState ~= nil then
+                    ball.AnimState:PlayAnimation("idle")
+                end
+            end
+        end
+    end
+end
+
 function Fetch.Stop(ball)
+    CancelFlight(ball)
     local play = ball._yuna_fetch
     if play == nil then return end
     ball._yuna_fetch = nil
@@ -217,8 +250,15 @@ local function Launch(ball, owner, pos, height, speed)
     -- Inventory physics can keep the sphere above the default hit height.
     -- End a short tap at its target instead of letting it overshoot and snap back.
     local duration = distance / math.max(projectile.velocity.x, .01)
+    if ball._yuna_land_task ~= nil then
+        ball._yuna_land_task:Cancel()
+        ball._yuna_land_task = nil
+    end
     ball._yuna_land_task = ball:DoTaskInTime(math.clamp(duration, FRAMES, 1.3), function(inst)
-        inst.components.complexprojectile:Hit()
+        inst._yuna_land_task = nil
+        if inst:IsValid() and inst.components.complexprojectile ~= nil and inst:HasTag("activeprojectile") then
+            inst.components.complexprojectile:Hit()
+        end
     end)
 end
 

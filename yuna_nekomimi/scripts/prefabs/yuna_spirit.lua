@@ -66,7 +66,11 @@ local function possession_marker()
     if TheWorld.ismastersim then
         inst.persists = false
         inst.AttachToHost = function(self, host)
-            local _, top = host.AnimState:GetVisualBB()
+            if host == nil or not host:IsValid() then return end
+            local _, top
+            if host.AnimState ~= nil then
+                _, top = host.AnimState:GetVisualBB()
+            end
             -- AnimState bounds use a screen axis with negative Y above the feet.
             local y = math.clamp(-(top or 0), .68, 6) + .24
             self.entity:SetParent(host.entity)

@@ -9,7 +9,7 @@ local function Now()
 end
 
 local function Rank(trust)
-    return math.floor(trust / 20) + 1
+    return math.clamp(math.floor((trust or 0) / 20) + 1, 1, #MOODS)
 end
 
 function Routine.Tier(trust)

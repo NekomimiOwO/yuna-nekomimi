@@ -24,6 +24,7 @@ local YunaAnimalHealthBadge = Class(Badge, function(self, owner)
 end)
 
 function YunaAnimalHealthBadge:RefreshAnimalHealth()
+    if self.owner == nil or not self.owner:IsValid() then return end
     local vessel = self.owner._yuna_vessel ~= nil and self.owner._yuna_vessel:value() or nil
     if vessel ~= self.last_vessel then
         self.last_vessel = vessel
