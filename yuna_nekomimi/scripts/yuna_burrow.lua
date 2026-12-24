@@ -30,11 +30,16 @@ local function DenPlacement(point, player)
 end
 
 function Burrow.BlockRecipePlacement(map)
+    if map == nil or map.CanDeployRecipeAtPoint == nil or map._yuna_den_deploy_fn == map.CanDeployRecipeAtPoint then
+        return
+    end
     local can_place = map.CanDeployRecipeAtPoint
-    function map:CanDeployRecipeAtPoint(point, recipe, rotation, builder, ...)
+    local function wrapped(self, point, recipe, rotation, builder, ...)
         if DenPlacement(point, builder) then return false end
         return can_place(self, point, recipe, rotation, builder, ...)
     end
+    map.CanDeployRecipeAtPoint = wrapped
+    map._yuna_den_deploy_fn = wrapped
 end
 
 function Burrow.BlockBuilding(builder)

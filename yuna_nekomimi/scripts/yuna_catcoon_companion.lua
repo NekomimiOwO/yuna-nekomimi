@@ -413,7 +413,7 @@ end
 
 local function Flee(cat, threat)
     local bond = cat._yuna_bond
-    if bond.retreating then return end
+    if not bond or bond.retreating or (cat.components.health and cat.components.health:IsDead()) then return end
     local home = cat.components.homeseeker and cat.components.homeseeker.home
     cat._yuna_duel_target, cat._yuna_duel_owner = nil, nil
     if home and home:IsValid() and not home:HasAnyTag("burnt", "fire") then
@@ -426,7 +426,7 @@ local function Flee(cat, threat)
     cat.components.combat:DropTarget()
     local sleeper = cat.components.sleeper
     if bond.retreating then cat.components.follower:StopFollowing() end
-    if sleeper:IsAsleep() then sleeper:WakeUp() end
+    if sleeper and sleeper:IsAsleep() then sleeper:WakeUp() end
 end
 
 function Companion.ConfigureBrain(brain)
@@ -443,6 +443,7 @@ function Companion.ConfigureBrain(brain)
             and not cat._yuna_move and not cat._yuna_pilot and not cat._yuna_den_home
     end, "Wait by the spot Yuna picked", Wander(cat, function()
         local profile = Profile(cat)
+        if not profile or profile.x == nil or profile.z == nil then return nil end
         return Vector3(profile.x, 0, profile.z)
     end, 2))
     stop.parent = root
@@ -455,6 +456,7 @@ function Companion.ConfigureBrain(brain)
 end
 
 function Companion.Attach(cat)
+    if cat.components.named == nil then cat:AddComponent("named") end
     local combat = cat.components.combat
     local targetfn, calc = combat.targetfn, combat.CalcDamage
     local set_target, keep_target, attack = combat.SetTarget, combat.keeptargetfn, combat.DoAttack
@@ -488,7 +490,9 @@ function Companion.Attach(cat)
             -- The combat component drops this target when its callback
             -- returns false. Start the retreat after that update completes.
             inst:DoTaskInTime(0, function()
-                if inst._yuna_duel_target == target and not inst._yuna_pilot and BattleTarget(target) then
+                if inst:IsValid() and inst._yuna_bond
+                    and not (inst.components.health and inst.components.health:IsDead())
+                    and inst._yuna_duel_target == target and not inst._yuna_pilot and BattleTarget(target) then
                     Flee(inst, target)
                 end
             end)
@@ -515,7 +519,7 @@ function Companion.Attach(cat)
         local damage, special = calc(self, target, ...)
         local bond = cat._yuna_bond
         if Profile(cat) and not cat._yuna_pilot and IsPrey(target)
-            and Personality(bond.players[bond.owner]) == "hunter" then
+            and bond and bond.players and Personality(bond.players[bond.owner]) == "hunter" then
             damage = damage * 1.2
         end
         return damage, special
@@ -532,11 +536,12 @@ function Companion.Attach(cat)
     end)
     cat:ListenForEvent("killed", function(inst, data)
         local victim = data and data.victim
-        if not GetOwner(inst) or inst._yuna_pilot or not victim then return end
+        if not GetOwner(inst) or inst._yuna_pilot or not victim or not victim:IsValid() then return end
         if IsPreyType(victim) then
             Progress.Award(inst, 8)
             local player = NearbyOwner(inst)
-            if player then Train(Bond.GetRecord(inst, player), "hunter") end
+            local record = player and Bond.GetRecord(inst, player)
+            if record then Train(record, "hunter") end
         elseif victim == inst._yuna_duel_target then
             inst._yuna_duel_target, inst._yuna_duel_owner = nil, nil
             Progress.Award(inst, 20)
@@ -572,7 +577,8 @@ function Companion.Attach(cat)
     cat:AddComponent("sanityaura")
     cat.components.sanityaura.aurafn = function(inst, player)
         local bond = inst._yuna_bond
-        if Profile(inst) and player.userid == bond.owner and not inst._yuna_pilot
+        if player and bond and bond.players and sleeper and Profile(inst)
+            and player.userid == bond.owner and not inst._yuna_pilot
             and sleeper:IsAsleep() and Personality(bond.players[bond.owner]) == "affectionate" then
             return 1 / 60
         end
@@ -582,7 +588,7 @@ function Companion.Attach(cat)
     cat.PickRandomGift = function(inst, ...)
         local prefab = gift(inst, ...)
         local bond = inst._yuna_bond
-        if Profile(inst) and not inst._yuna_pilot and inst.components.follower:GetLeader()
+        if bond and bond.players and Profile(inst) and not inst._yuna_pilot and inst.components.follower:GetLeader()
             and Personality(bond.players[bond.owner]) == "collector" and math.random() < .2 then
             return GetRandomItem({ "petals", "feather_crow", "pinecone", "silk" })
         end

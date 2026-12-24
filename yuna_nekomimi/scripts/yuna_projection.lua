@@ -156,15 +156,17 @@ function Spirit.ConfigureBird(sg)
         end
     end
     local flyaway = sg.states.flyaway
-    local enter = flyaway.onenter
-    flyaway.onenter = function(inst, ...)
-        -- Fright and hit events request the native flight that despawns the bird.
-        if inst._yuna_pilot ~= nil then
-            local _, height = inst.Transform:GetWorldPosition()
-            inst.sg:GoToState(height > .1 and "glide" or "idle")
-            return
+    if flyaway ~= nil then
+        local enter = flyaway.onenter
+        flyaway.onenter = function(inst, ...)
+            -- Fright and hit events request the native flight that despawns the bird.
+            if inst._yuna_pilot ~= nil then
+                local _, height = inst.Transform:GetWorldPosition()
+                inst.sg:GoToState(height > .1 and "glide" or "idle")
+                return
+            end
+            if enter ~= nil then return enter(inst, ...) end
         end
-        return enter(inst, ...)
     end
 end
 
@@ -419,7 +421,10 @@ local function ReleaseAnimal(player, removed)
         combat:SetRetargetFunction(session.retarget.period, session.retarget.fn)
     end
     session.retarget = nil
-    if animal.sg ~= nil and animal.sg.sg.name == "bird" then
+    local health = animal.components.health
+    if animal.sg ~= nil and animal.sg.sg ~= nil and animal.sg.sg.name == "bird"
+        and animal.sg.currentstate ~= nil and not animal:IsInLimbo()
+        and (health == nil or not health:IsDead()) then
         local _, y, _ = animal.Transform:GetWorldPosition()
         if animal.sg.currentstate.name == BIRD_FLY_STATE or y > 0.2 then
             animal.sg:GoToState("glide")
@@ -434,6 +439,9 @@ local function ReleaseAnimal(player, removed)
 end
 
 local function FloatFree(player, x, z)
+    if x == nil or z == nil then
+        x, _, z = player.Transform:GetWorldPosition()
+    end
     local spirit = SpawnPrefab("yuna_spirit")
     spirit.Physics:Teleport(x, 0, z)
     SetVessel(player, spirit)
@@ -484,8 +492,9 @@ local function EndProjection(player)
     end
     SetVessel(player, nil)
     player._projection = nil
-    if not session.entering_return and session.disabledcontroller and player.components.playercontroller ~= nil then
-        player.components.playercontroller:Enable(true)
+    local controller = player.components.playercontroller
+    if not session.entering_return and session.disabledcontroller and controller ~= nil and controller.classified ~= nil then
+        controller:Enable(true)
     end
 end
 
@@ -494,21 +503,22 @@ function Spirit.Return(player, animate)
         return
     end
     local session = player._projection
+    local state_name = player.sg ~= nil and player.sg.currentstate ~= nil and player.sg.currentstate.name or nil
     if session.ghost_mode then
-        if player.sg ~= nil and player.sg.currentstate.name == STATE then
+        if state_name == STATE then
             player.sg:GoToState(animate and player:HasTag("playerghost") and "appear" or "idle")
         else
             EndProjection(player)
         end
         return
     end
-    if animate and player.sg ~= nil and player.sg.currentstate.name == STATE
+    if animate and state_name == STATE
         and not player:HasTag("playerghost")
         and (player.components.health == nil or not player.components.health:IsDead()) then
         session.entering_return = true
         session.dissipate_spirit = true
         player.sg:GoToState(RETURN_STATE, session.disabledcontroller)
-    elseif player.sg ~= nil and player.sg.currentstate.name == STATE then
+    elseif state_name == STATE then
         player.sg:GoToState("idle")
     else
         EndProjection(player)
@@ -1469,9 +1479,16 @@ Spirit.bird_fly_state = State {
             inst._yuna_airborne = true
             inst:AddTag("untrappable")
         end
-        inst.Physics:SetCollisionMask(inst.components.floater ~= nil and COLLISION.WORLD or COLLISION.GROUND)
-        inst.DynamicShadow:SetSize(0.65, 0.5)
-        inst.DynamicShadow:Enable(true)
+        if inst.Physics ~= nil then
+            if inst.Physics.GetCollisionMask ~= nil then
+                inst.sg.statemem.yuna_collision_mask = inst.Physics:GetCollisionMask()
+            end
+            inst.Physics:SetCollisionMask(COLLISION.GROUND)
+        end
+        if inst.DynamicShadow ~= nil then
+            inst.DynamicShadow:SetSize(0.65, 0.5)
+            inst.DynamicShadow:Enable(true)
+        end
         if inst.components.floater ~= nil then
             inst:PushEvent("on_no_longer_landed")
         end
@@ -1513,8 +1530,13 @@ Spirit.bird_fly_state = State {
     end,
     onexit = function(inst, nextstate)
         EndFlightProtection(inst, nextstate)
+        if inst.Physics ~= nil and inst.sg.statemem.yuna_collision_mask ~= nil then
+            inst.Physics:SetCollisionMask(inst.sg.statemem.yuna_collision_mask)
+        end
         inst.AnimState:SetDeltaTimeMultiplier(1)
-        inst.DynamicShadow:SetSize(1, .75)
+        if inst.DynamicShadow ~= nil then
+            inst.DynamicShadow:SetSize(1, .75)
+        end
     end,
 }
 

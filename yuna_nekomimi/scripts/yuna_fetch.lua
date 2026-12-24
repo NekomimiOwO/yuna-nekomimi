@@ -412,7 +412,7 @@ function Fetch.ConfigureBrain(brain)
     local play = WhileNode(function()
         local ball = cat._yuna_fetch_ball
         return ball ~= nil and ball:IsValid() and ball._yuna_fetch ~= nil
-            and CanPlay(cat, ball._yuna_fetch.owner)
+            and IsYuna(ball._yuna_fetch.owner) and CanPlay(cat, ball._yuna_fetch.owner)
     end, "Play fetch", ActionNode(function() Step(cat) end))
     play.parent = root
     -- Keep the native panic nodes ahead of the invitation.

@@ -295,7 +295,7 @@ local function ApplyFeralBleed(attacker, target)
         end
         local ticks = (ent._yuna_bleed_ticks or 0) - 1
         ent._yuna_bleed_ticks = ticks
-        ent.components.health:DoDelta(-(TUNING.YUNA_BLEED_DPS or 4), true, "yuna_bleed", nil, attacker)
+        ent.components.health:DoDelta(-(TUNING.YUNA_BLEED_DPS or 4), true, "yuna_bleed", nil, (attacker ~= nil and attacker:IsValid()) and attacker or nil)
         local blood = SpawnPrefab("minotaur_blood1")
         if blood ~= nil then
             blood.Transform:SetPosition(ent.Transform:GetWorldPosition())
@@ -386,9 +386,11 @@ function Skills.AttachCombatPassives(inst)
                 if player.DoYunaStaminaDelta ~= nil then
                     player:DoYunaStaminaDelta(2)
                 end
-                local fx = SpawnPrefab("shadowstrike_slash_fx")
-                if fx ~= nil then
-                    fx.Transform:SetPosition(target.Transform:GetWorldPosition())
+                if target:IsValid() then
+                    local fx = SpawnPrefab("shadowstrike_slash_fx")
+                    if fx ~= nil then
+                        fx.Transform:SetPosition(target.Transform:GetWorldPosition())
+                    end
                 end
                 if player.SoundEmitter ~= nil then
                     player.SoundEmitter:PlaySound("dontstarve/wilson/attack_whoosh")

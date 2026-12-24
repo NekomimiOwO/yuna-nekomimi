@@ -30,7 +30,7 @@ end
 
 local function GetRecord(cat, player)
     local bond = cat._yuna_bond
-    return bond and bond.players[player.userid] or nil
+    return bond and bond.players and player and bond.players[player.userid] or nil
 end
 
 function Bond.IsOtherOwner(cat, player)
@@ -86,8 +86,9 @@ end
 -- Count neglect in the survivor's own play time, including time away
 -- from the stump. Apply it once, even across multiple inspections or saves.
 local function CheckCare(player, record)
+    if not record or not player or not player.components or not player.components.age then return 100 end
     local age = Age(player)
-    if age < record.fed then
+    if record.fed == nil or age < record.fed then
         record.fed = age
         record.decay_at = nil
     end
@@ -157,8 +158,10 @@ Bond.MaintainLoyalty = MaintainLoyalty
 
 local function GiftTimer(cat)
     local bond = cat._yuna_bond
-    local due = bond.gift_due
-    local delay = bond.players[bond.owner].trust < 20 and math.huge or DAY
+    if not bond or not bond.owner or not bond.players or not bond.players[bond.owner] then return end
+    local due = bond.gift_due or TimeOfDay()
+    bond.gift_due = due
+    local delay = (bond.players[bond.owner].trust or 0) < 20 and math.huge or DAY
     cat.hairball_friend_interval, cat.hairball_neutral_interval = delay, delay
     cat.last_hairball_time = GetTime() + math.max(0, due - TimeOfDay()) - DAY
 end

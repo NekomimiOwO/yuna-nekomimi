@@ -410,7 +410,8 @@ local function UpdateYunaMana(inst)
             rate, code = -2, 3
         end
         local bond = animal._yuna_bond
-        if bond and bond.owner and bond.owner == inst.userid and bond.players[bond.owner].trust == 100 then
+        local record = bond and bond.owner and bond.owner == inst.userid and bond.players and bond.players[bond.owner]
+        if record and record.trust == 100 then
             rate = rate * .75
         end
     elseif inst:HasTag("playerghost") then
@@ -780,7 +781,9 @@ local master_postinit = function(inst)
     inst.OnLoad = OnLoad
     inst.OnNewSpawn = OnNewSpawn
     require("yuna_burrow").AttachPlayer(inst)
-    inst.OnDespawn = Spirit.Return
+    inst.OnDespawn = function(player)
+        Spirit.Return(player, false)
+    end
 end
 
 return MakePlayerCharacter("yuna", prefabs, assets, common_postinit, master_postinit)

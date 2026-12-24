@@ -730,7 +730,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.74" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.75" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -2254,6 +2254,33 @@ do
     Spirit.Return(pilot,false)
     bird.sg:GoToState("flyaway")
     assert(flyaways==1 and pilot._yuna_special_icon:value()=="")
+    -- Stability regressions: restore collision mask on exit and never glide a dead bird.
+    local orig_mask,cur_mask=224,224
+    bird.Physics.GetCollisionMask=function() return cur_mask end
+    bird.Physics.SetCollisionMask=function(_,m) cur_mask=m end
+    bird.AnimState.GetBankHash=function() return hash("crow") end
+    local old_coll=COLLISION
+    COLLISION={GROUND=32,WORLD=224}
+    bird.sg.statemem={}
+    Spirit.bird_fly_state.onenter(bird)
+    assert(cur_mask==32)
+    Spirit.bird_fly_state.onexit(bird,"glide")
+    assert(cur_mask==orig_mask)
+    COLLISION=old_coll
+    pilot:SetYunaMana(100)
+    pilot.sg:GoToState("yuna_projection")
+    trip=pilot._projection
+    place(trip.vessel,0,0)
+    Spirit.Possess(pilot,trip.seq,bird)
+    bird.components.health.currenthealth=0
+    bird.sg.currentstate.name="death"
+    Spirit.Return(pilot,false)
+    assert(bird.sg.currentstate.name=="death")
+    -- OnDespawn passes migrationdata as 2nd arg; projection must close without return state.
+    pilot:SetYunaMana(100)
+    pilot.sg:GoToState("yuna_projection")
+    pilot:OnDespawn({worldid="2"})
+    assert(pilot._projection==nil and pilot.sg.currentstate.name=="idle")
 end
 print("OK: grounded bird, manual flight, landing, fright and release")
 
@@ -3025,6 +3052,36 @@ local function TestCompanionProgress()
             end
             assert(Companion.Menu({doer=p,target=buddy}) and called)
             assert(not Companion.Menu({doer=other,target=buddy}))
+            -- Stability regressions: old save fields, nil aura observer, and death during duel retreat.
+            assert(Bond.CheckCare(p,{trust=100})==100)
+            Bond.Restore(buddy,{owner=p.userid,players={[p.userid]={trust=100}}})
+            assert(buddy._yuna_bond.gift_due~=nil)
+            local fake_aura={}
+            buddy.components.sanityaura=fake_aura
+            local prev_sleeper=buddy.components.sleeper
+            local prev_combat=buddy.components.combat
+            buddy.components.combat={targetfn=noop,CalcDamage=function() return 25 end,SetTarget=noop,DoAttack=noop,DropTarget=noop}
+            buddy.components.sleeper={IsAsleep=no,WakeUp=noop,SetSleepTest=noop}
+            buddy.AddComponent=noop
+            Companion.Attach(buddy)
+            assert(buddy.components.sanityaura.aurafn(buddy,nil)==0)
+            local foe=entity("spider")
+            foe:AddTag("monster")
+            foe.components.health={currenthealth=100,maxhealth=100,IsDead=no}
+            buddy._yuna_duel_target=foe
+            local queued_flee
+            local old_dotask=buddy.DoTaskInTime
+            buddy.DoTaskInTime=function(_,_,fn) queued_flee=fn end
+            buddy.components.health.currenthealth=10
+            buddy.components.combat.keeptargetfn(buddy,foe)
+            buddy._yuna_bond=nil
+            if queued_flee then queued_flee(buddy) end
+            buddy.DoTaskInTime=old_dotask
+            buddy.components.combat,buddy.components.sleeper=prev_combat,prev_sleeper
+            -- Re-attach Bond restore for remaining assertions.
+            buddy._yuna_show_name=net()
+            Bond.Restore(buddy,{owner=p.userid,gift_due=480,collar=profile,players={[p.userid]=record}})
+            buddy._yuna_show_name=nil
             GetClientModRPC,SendModRPCToClient=prev_get,prev_send
             local look=buddy.components.inspectable.getspecialdescription
             local previous_random, previous_time=math.random,now

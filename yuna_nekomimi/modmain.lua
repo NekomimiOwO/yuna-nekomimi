@@ -191,6 +191,9 @@ modimport("scripts/yuna_feral.lua")
 local Burrow = require("yuna_burrow")
 Burrow.Register()
 Burrow.BlockRecipePlacement(GLOBAL.Map)
+AddPrefabPostInit("world", function()
+    Burrow.BlockRecipePlacement(GLOBAL.Map)
+end)
 AddComponentPostInit("builder", Burrow.BlockBuilding)
 AddComponentPostInit("deployable", Burrow.BlockDeploying)
 AddClassPostConstruct("components/inventoryitem_replica", Burrow.BlockDeploying)
@@ -637,11 +640,13 @@ AddSimPostInit(function()
     end
 
     local key = GLOBAL[TUNING.YUNA_SPIRIT_KEY]
-    GLOBAL.TheInput:AddKeyDownHandler(key, function()
-        if CanPlayerUseHotkey(true) then
-            SendModRPCToServer(MOD_RPC["yuna"]["project"])
-        end
-    end)
+    if key ~= nil then
+        GLOBAL.TheInput:AddKeyDownHandler(key, function()
+            if CanPlayerUseHotkey(true) then
+                SendModRPCToServer(MOD_RPC["yuna"]["project"])
+            end
+        end)
+    end
     GLOBAL.TheInput:AddMouseButtonHandler(Controls.OnMouse)
     GLOBAL.TheInput:AddControlHandler(GLOBAL.CONTROL_ACTION, function(down)
         if down then

@@ -357,7 +357,8 @@ local function Refresh(player)
         return
     end
     ClearView(player)
-    if vessel == nil or not vessel:IsValid() or player.HUD == nil or TheFocalPoint == nil then
+    if vessel == nil or not vessel:IsValid() or player.HUD == nil
+        or player.HUD.controls == nil or player.HUD.controls.top_root == nil or TheFocalPoint == nil then
         RefreshGhostVision(player)
         return
     end
@@ -429,8 +430,9 @@ function Controls.UpdateHover(hoverer)
     local view = player ~= nil and player._projectionview or nil
     if view == nil then
         hoverer.secondarytext:SetPosition(0, -30, 0)
-        if player ~= nil and player:HasTag("playerghost") and CanDrive(player)
-            and TheInput:GetHUDEntityUnderMouse() == nil and player.HUD.controls:GetTooltip() == nil then
+        if player ~= nil and player.prefab == "yuna" and player:HasTag("playerghost") and CanDrive(player)
+            and TheInput:GetHUDEntityUnderMouse() == nil
+            and (player.HUD.controls == nil or player.HUD.controls:GetTooltip() == nil) then
             local target = GetHoverTarget(player, nil)
             if IsClientOwnSkeleton(target, player) then
             local mode = Bell.Status(player)
@@ -493,7 +495,8 @@ function Controls.UpdateHover(hoverer)
     if not view.vessel:IsValid() or not CanDrive(player) then
         return
     end
-    if TheInput:GetHUDEntityUnderMouse() ~= nil or player.HUD.controls:GetTooltip() ~= nil then
+    if TheInput:GetHUDEntityUnderMouse() ~= nil
+        or (player.HUD.controls ~= nil and player.HUD.controls:GetTooltip() ~= nil) then
         return
     end
     local target = GetHoverTarget(player, view)

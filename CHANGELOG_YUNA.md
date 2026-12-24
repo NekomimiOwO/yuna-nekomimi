@@ -4,11 +4,19 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.74](versoes/yuna_nekomimi-1.9.74.zip)
+> **Pacote atual** — [Yuna 1.9.75](versoes/yuna_nekomimi-1.9.75.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.75 — Correções preventivas de estabilidade e multiplayer
+
+- **Catcoon em duelo (`Flee` / `keeptargetfn`).** Evita `LUA ERROR` quando o Catcoon morre no mesmo frame em que encerra um duelo (quando `_yuna_bond` já foi limpo por `Forget`).
+- **Saves antigos/parciais e guards.** `GiftTimer`, `CheckCare`, `GetRecord`, `UpdateYunaMana`, `CalcDamage`, `PickRandomGift` e `sanityaura.aurafn` agora protegem contra `gift_due`, `fed`, `bond.players` e `observer` ausentes. `Wander` retorna `nil` quando não há coleira/posição definida.
+- **Replicação do nome no multiplayer.** `cat:AddComponent("named")` agora é anexado na inicialização do Catcoon (`Companion.Attach`) em vez de em runtime ao equipar a coleira, evitando divergência de netvars para clientes remotos.
+- **Aves possuídas e projeção.** `ReleaseAnimal` não força mais `glide` em aves mortas ou em limbo; `bird_fly_state` salva e restaura a `CollisionMask` original da ave em `onexit` e protege `DynamicShadow`/`flyaway`. `OnDespawn` encerra a projeção imediatamente sem iniciar animação de retorno durante migração de shard, `EndProjection` verifica `playercontroller.classified` e `FloatFree` usa fallback de posição.
+- **Tocas e controles.** `Burrow.BlockRecipePlacement` é idempotente e reaplicado em `AddPrefabPostInit("world")` após o carregamento de `components/map.lua`. `KEY_SPIRIT` ganhou verificação de tecla não nula, `UpdateHover` exige `player.prefab == "yuna"` no ramo fantasma e checa `player.HUD.controls`, `Fetch.ConfigureBrain` valida `IsYuna(owner)` e `yuna_skills.lua` protege `attacker`/`target` inválidos no sangramento e no FX de 3º golpe.
 
 ## 1.9.74 — Proteção do Catcoon, item na mão no modo selvagem, meditação, coleira e aviso do Blink
 
