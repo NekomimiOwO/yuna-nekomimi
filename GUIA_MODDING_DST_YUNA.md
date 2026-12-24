@@ -205,7 +205,8 @@ AddStategraphState("bird", Spirit.bird_fly_state)
 3. Salve e limpe `sleeper.sleeptestfn` (`SetSleepTest(nil)`) e acorde se não estiver em *deep sleep*.
 4. Adicione tag `yuna_possessed` (e temporariamente `character` para inimigos manterem aggro).
 5. Escute `onremove`, `enterlimbo`, `riderchanged`, `death` e `healthdelta`.
-6. No `ReleaseAnimal`: reverta tudo (brain, retarget, sleeptest, tags, sprint, `AnimState:SetDeltaTimeMultiplier(1)`, task de i-frame de blink e `SyncAnimalHealth(player, nil, true)`).
+6. No `ReleaseAnimal`: reverta tudo (brain, retarget, sleeptest, tags, sprint, `AnimState:SetDeltaTimeMultiplier(1)`, task de i-frame de blink e `SyncAnimalHealth(player, nil, true)`), e limpe `session.vessel = nil` sempre que `session.vessel == animal`.
+7. **Regra crítica de posse de `session.vessel` (`1.9.77`):** `EndProjection` só pode chamar `:Dissipate()` ou `:Remove()` quando `IsEntity(session.vessel) and session.vessel.prefab == "yuna_spirit"`. Nunca remova `session.vessel` sem checar o prefab — no modo fantasma, `LeaveHost` não chama `FloatFree` para trocar o vaso pelo espírito temporário.
 
 ### Dano em Ataques Especiais (`CREATURE_SPECIALS`)
 Vários stategraphs do DST chamam `inst.components.combat:DoAttack()` **sem argumentos**, dependendo exclusivamente de `inst.components.combat.target` (ex.: `SGmerm::tri_attack`, `SGcatcoon::pounceattack`, `SGmossling::spin_loop`, `SGwalrus::blowdart`, `SGmonkey::throw`). E `SGbuzzard::flamethrower_pre` verifica `combat:TargetIs(target)`.
@@ -272,7 +273,7 @@ Prefira prefabs leves de `VFXEffect` (padrão `cane_victorian_fx.lua`), como `yu
 
 - **Dano multiplicador:** use `combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")` em vez de sobrescrever `damagemultiplier` diretamente (não quebra outros mods/buffs).
 - **Proteção contra chuva.** Em `ApplyHoodVisuals`, o servidor aplica `inst.components.moisture.waterproofnessmodifiers:SetModifier(inst, 0.70, "yuna_hood")` com o capuz levantado e a cabeça livre. Ao abaixar o capuz ou equipar um chapéu, `RemoveModifier(inst, "yuna_hood")` remove o bônus, e o torso volta à gola abaixada se o espaço do corpo estiver livre. Ao tirar o chapéu, o jogo reavalia a proteção.
-- **Dieta.** O prefab registra `MEAT_eater` e `strongstomach` na inicialização comum para o cliente reconhecer o comando de comer. O servidor usa `eater:SetDiet({ FOODTYPE.MEAT })` e `SetStrongStomach(true)`. O motor trata as penalidades de alimentos marcados com `monstermeat`. O gancho `custom_stats_mod_fn` encadeia o modificador anterior e aumenta os ganhos positivos. O gancho `oneatfn` mantém o callback anterior.
+- **Dieta.** O prefab registra `MEAT_eater` e `YUNA_HONEY_eater` na inicialização comum para o cliente reconhecer o comando de comer, sem `strongstomach`. O servidor usa `eater:SetDiet({ FOODTYPE.MEAT, "YUNA_HONEY" })`. O gancho `custom_stats_mod_fn` encadeia o modificador anterior, zera dano de vida da carne de monstro, multiplica a perda de sanidade da carne de monstro por `TUNING.YUNA_MONSTER_MEAT_SANITY_MULT` (`0.5`), zera a perda de sanidade de carne crua comum e aumenta os ganhos positivos (`+15%` em carne e `+25%` de cura em pratos de peixe). O gancho `oneatfn` mantém o callback anterior.
 - **Anti-recursão em `onhitother`:** ao causar dano extra (como no combo de sangramento), use `health:DoDelta(...)` protegido por flag `player._yuna_proc_guard` para nunca gerar loops infinitos de eventos de combate.
 - **Persistência (`OnSave`/`OnLoad`):** salve `yuna_hood_up`, `yuna_quad_up`, `yuna_mana` e `yuna_stamina`. No `OnLoad`, restaure `yuna_stamina` **antes** de `SetYunaQuadruped` (pois entrar em modo selvagem exige estamina mínima).
 

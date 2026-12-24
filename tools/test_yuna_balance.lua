@@ -730,7 +730,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.76" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.77" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -4168,3 +4168,79 @@ do
     SetSkinsOnAnim, CLOTHING, SKIN_TYPES_THAT_RECEIVE_CLOTHING, ModManager, table.contains = prev_set_skins, prev_clothing, prev_skin_types, prev_mod_mgr, prev_contains
 end
 print("OK: 1.9.76 regression checks (grassgator, shark, reviving, OnLoad listeners, Fetch.Stop, Routine.Tier, clothing)")
+
+-- 1.9.77 regression checks: ghost release must NEVER remove the host entity
+do
+    local function make_host(prefab, x, z)
+        local host = entity(prefab)
+        host:AddTag("animal")
+        host.Transform = { GetWorldPosition = function() return x, 0, z end }
+        host.Physics = { Stop = noop, SetActive = noop, Teleport = noop }
+        host.AnimState = { SetDeltaTimeMultiplier = noop, PlayAnimation = noop, PushAnimation = noop }
+        host.sg = { sg = { name = prefab, states = {} }, currentstate = { name = "idle" }, HasStateTag = no, GoToState = noop }
+        host.components.health = { currenthealth = 100, maxhealth = 100, IsDead = no, SetInvincible = noop }
+        host.components.locomotor = { Stop = noop, RemoveExternalSpeedMultiplier = noop, SetExternalSpeedMultiplier = noop }
+        host.components.combat = { CanTarget = yes, DropTarget = noop, SetRetargetFunction = noop, ShouldAggro = no, CanHitTarget = no, GetCooldown = function() return 0 end }
+        host.entity.GetParent = noop
+        host.entity.IsVisible = yes
+        host.removed = false
+        local old_remove = host.Remove
+        host.Remove = function(self, ...)
+            self.removed = true
+            return old_remove(self, ...)
+        end
+        return host
+    end
+
+    -- 1. Ghost possessing a catcoon and exiting via right-click (Spirit.Possess -> LeaveHost -> EndProjection)
+    local ghost = create(nil, true)
+    place(ghost, 0, 0)
+    ghost.Transform.SetPosition = function(self, x, y, z) self.x, self.y, self.z = x, y, z end
+    ghost.Physics = { Stop = noop, SetActive = noop, Teleport = function(self, x, y, z) ghost.Transform.x, ghost.Transform.z = x, z end }
+    local cat = make_host("catcoon", 10, 5)
+    ghost.sg:GoToState("yuna_projection", cat)
+    assert(ghost._projection ~= nil and ghost._projection.ghost_mode and ghost._projection.animal == cat)
+    local seq = ghost._projection.seq
+    Spirit.Possess(ghost, seq)
+    assert(cat:IsValid() and not cat.removed, "ghost RMB release MUST NOT remove catcoon")
+    assert(not cat:HasTag("yuna_possessed") and cat._yuna_pilot == nil)
+    assert(ghost._projection == nil and ghost._yuna_vessel:value() == nil)
+
+    -- 2. Ghost possessing an animal and firing HOST_EVENTS (enterlimbo, riderchanged)
+    for _, ev in ipairs({ "enterlimbo", "riderchanged" }) do
+        local h = make_host("beefalo", 6, 4)
+        ghost.sg:GoToState("yuna_projection", h)
+        assert(ghost._projection ~= nil and ghost._projection.animal == h)
+        h:PushEvent(ev)
+        assert(h:IsValid() and not h.removed, "ghost " .. ev .. " release MUST NOT remove host")
+        assert(ghost._projection == nil and ghost._yuna_vessel:value() == nil)
+    end
+
+    -- 3. Ghost possessing an animal at (10, 5) and exiting immediately via X (Spirit.Toggle)
+    local cat_x = make_host("catcoon", 10, 5)
+    place(ghost, 0, 0)
+    ghost.sg:GoToState("yuna_projection", cat_x)
+    assert(ghost._projection ~= nil and ghost._projection.animal == cat_x)
+    Spirit.Toggle(ghost)
+    assert(cat_x:IsValid() and not cat_x.removed, "ghost X release MUST NOT remove host")
+    assert(ghost._projection == nil and ghost.Transform.x == 10 and ghost.Transform.z == 5)
+
+    -- 4. Living Yuna possessing an animal, releasing via RMB (FloatFree -> yuna_spirit), then X
+    local alive = create()
+    place(alive, 0, 0)
+    local pig = make_host("pigman", 4, 2)
+    alive.sg:GoToState("yuna_projection")
+    local s_seq = alive._projection.seq
+    local first_spirit = alive._projection.vessel
+    assert(first_spirit ~= nil and first_spirit.prefab == "yuna_spirit")
+    Spirit.Possess(alive, s_seq, pig)
+    assert(alive._projection.animal == pig and not first_spirit:IsValid())
+    Spirit.Possess(alive, alive._projection.seq)
+    local second_spirit = alive._projection.vessel
+    assert(alive._projection.animal == nil and second_spirit ~= nil and second_spirit.prefab == "yuna_spirit")
+    assert(pig:IsValid() and not pig.removed)
+    Spirit.Return(alive, false)
+    assert(not second_spirit:IsValid(), "yuna_spirit must be removed on Return")
+    assert(pig:IsValid() and not pig.removed, "animal must stay valid when living Yuna returns")
+end
+print("OK: 1.9.77 regression checks (ghost RMB/HOST_EVENTS/X never delete host, living FloatFree removes only yuna_spirit)")

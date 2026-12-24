@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.76](versoes/yuna_nekomimi-1.9.76.zip)
+> **Pacote atual** — [Yuna 1.9.77](versoes/yuna_nekomimi-1.9.77.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.77 — Correção crítica da saída de possessão como fantasma e QA completo
+
+- **Correção crítica: saída de possessão como fantasma apagava o hospedeiro.** Introduzido na `1.9.63` (commit `800fb82`), `LeaveHost` chamava `ReleaseAnimal` (que zerava `session.animal = nil` sem limpar `session.vessel`) e, no modo fantasma, chamava `Spirit.Return` → `GoToState("appear")` → `EndProjection`. Com `session.animal == nil`, `EndProjection` entrava no `elseif IsEntity(session.vessel)` e executava `session.vessel:Remove()` diretamente na criatura possuída (afetando clique direito, `enterlimbo` e `riderchanged` em qualquer hospedeiro possuído como fantasma, e podendo descontar vidas em `catcoonden` ou apagar um Catcoon domesticado).
+- **Correção estrutural em `yuna_projection.lua`.** `ReleaseAnimal` agora limpa `session.vessel = nil` quando `session.vessel == animal`, e `EndProjection` restringe `:Dissipate()`/`:Remove()` estritamente a `session.vessel.prefab == "yuna_spirit"`. Além disso, `EndProjection` salva a última posição do hospedeiro antes de `ReleaseAnimal` para que sair como fantasma via `X` também reapareça na posição correta, e `FloatFree` trata eventual falha de `SpawnPrefab("yuna_spirit")`.
+- **QA completo em servidor simulado.** Todos os 7 módulos (atributos/dieta/capuz, postura selvagem/garras/proteção do Catcoon, Blink/meditação/recarga do Guizo, projeção/possessão viva e fantasma com regressão de 10+ espécies, fantasma/Guizo/exaustão, tocas/salas virtuais e ciclo completo do companheiro Catcoon) validados em servidor dedicado headless do DST com `0 LUA ERROR`.
 
 ## 1.9.76 — Correções de edge-cases médios e proteção defensiva
 

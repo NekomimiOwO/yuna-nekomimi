@@ -369,6 +369,9 @@ local function ReleaseAnimal(player, removed)
         return
     end
     session.animal = nil
+    if session.vessel == animal then
+        session.vessel = nil
+    end
     local marker = session.possession_marker
     session.possession_marker = nil
     if marker ~= nil and marker:IsValid() then
@@ -444,11 +447,22 @@ local function ReleaseAnimal(player, removed)
     animal:RestartBrain(BRAIN_REASON)
 end
 
+local function RememberHostPosition(session, animal)
+    if not animal:IsInLimbo() then
+        local x, _, z = animal.Transform:GetWorldPosition()
+        session.host_x, session.host_z = x, z
+    end
+end
+
 local function FloatFree(player, x, z)
     if x == nil or z == nil then
         x, _, z = player.Transform:GetWorldPosition()
     end
     local spirit = SpawnPrefab("yuna_spirit")
+    if spirit == nil then
+        Spirit.Return(player, false)
+        return
+    end
     spirit.Physics:Teleport(x, 0, z)
     SetVessel(player, spirit)
 end
@@ -472,9 +486,13 @@ local function EndProjection(player)
     end
     player:RemoveEventCallback("death", EndProjection)
     player:RemoveEventCallback("onremove", EndProjection)
+    if session.ghost_mode and IsEntity(session.animal) then
+        RememberHostPosition(session, session.animal)
+    end
+    local hx, hz = session.host_x, session.host_z
     if session.animal ~= nil then
         ReleaseAnimal(player)
-    elseif IsEntity(session.vessel) then
+    elseif IsEntity(session.vessel) and session.vessel.prefab == "yuna_spirit" then
         if session.dissipate_spirit and session.vessel.Dissipate ~= nil then
             session.vessel:Dissipate()
         else
@@ -490,7 +508,7 @@ local function EndProjection(player)
         if player.Physics ~= nil then
             player.Physics:SetActive(true)
             local px, _, pz = player.Transform:GetWorldPosition()
-            player.Physics:Teleport(px, 0, pz)
+            player.Physics:Teleport(hx or px, 0, hz or pz)
         end
         if player.Light ~= nil and player:HasTag("playerghost") then
             player.Light:Enable(true)
@@ -530,13 +548,6 @@ function Spirit.Return(player, animate)
         player.sg:GoToState("idle")
     else
         EndProjection(player)
-    end
-end
-
-local function RememberHostPosition(session, animal)
-    if not animal:IsInLimbo() then
-        local x, _, z = animal.Transform:GetWorldPosition()
-        session.host_x, session.host_z = x, z
     end
 end
 
