@@ -116,4 +116,82 @@ local function fn()
     return inst
 end
 
-return Prefab("yuna_meditate_fx", fn, assets)
+local function MakeBurstFx()
+    local inst = CreateEntity()
+
+    inst.entity:AddTransform()
+    inst.entity:AddNetwork()
+
+    inst:AddTag("FX")
+    inst:AddTag("NOCLICK")
+
+    inst.entity:SetPristine()
+    inst.persists = false
+
+    if TheWorld.ismastersim then
+        inst:DoTaskInTime(1.0, inst.Remove)
+    end
+
+    if TheNet:IsDedicated() then
+        return inst
+    elseif InitEnvelope ~= nil then
+        InitEnvelope()
+    end
+
+    local effect = inst.entity:AddVFXEffect()
+    effect:InitEmitters(1)
+
+    local burst_lifetime = 0.75
+    effect:SetRenderResources(0, SPARKLE_TEXTURE, ADD_SHADER)
+    effect:SetRotationStatus(0, true)
+    effect:SetUVFrameSize(0, .25, 1)
+    effect:SetMaxNumParticles(0, 32)
+    effect:SetMaxLifetime(0, burst_lifetime)
+    effect:SetColourEnvelope(0, COLOUR_ENVELOPE_NAME)
+    effect:SetScaleEnvelope(0, SCALE_ENVELOPE_NAME)
+    effect:SetBlendMode(0, BLENDMODE.Additive)
+    effect:EnableBloomPass(0, true)
+    effect:SetSortOrder(0, 0)
+    effect:SetSortOffset(0, 2)
+    effect:SetDragCoefficient(0, .02)
+
+    local tick_time = TheSim:GetTickTime()
+    local remaining = 0.25
+    local desired_pps = 56
+    local per_tick = desired_pps * tick_time
+    local num_to_emit = 0
+    local sphere_emitter = CreateSphereEmitter(.65)
+
+    EmitterManager:AddEmitter(inst, nil, function()
+        if remaining <= 0 then
+            return
+        end
+        remaining = remaining - tick_time
+        num_to_emit = num_to_emit + per_tick
+        while num_to_emit >= 1 do
+            local px, py, pz = sphere_emitter()
+            py = math.abs(py) * 0.6 + 0.15
+            local vx = .012 * UnitRand()
+            local vy = .04 + .025 * math.random()
+            local vz = .012 * UnitRand()
+            local lifetime = burst_lifetime * (.75 + UnitRand() * .25)
+            local angle = math.random() * 360
+            local ang_vel = (UnitRand() - .5) * 4
+            local uv_offset = math.random(0, 3) * .25
+            effect:AddRotatingParticleUV(
+                0,
+                lifetime,
+                px, py, pz,
+                vx, vy, vz,
+                angle, ang_vel,
+                uv_offset, 0
+            )
+            num_to_emit = num_to_emit - 1
+        end
+    end)
+
+    return inst
+end
+
+return Prefab("yuna_meditate_fx", fn, assets),
+    Prefab("yuna_blink_ready_fx", MakeBurstFx, assets)

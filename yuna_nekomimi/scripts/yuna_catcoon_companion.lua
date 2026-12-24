@@ -181,7 +181,7 @@ end
 
 function Companion.CollectFit(item, player, cat, actions, right)
     if right and item.prefab == COLLAR and LocalPlayerCanUse(cat, player)
-        and player:HasTag("yuna_catcoon_owner") and not cat:HasTag("yuna_collared") then
+        and not cat:HasTag("yuna_collared") then
         table.insert(actions, ACTIONS.YUNA_FIT_COLLAR)
     end
 end
@@ -195,8 +195,30 @@ end
 
 function Companion.Fit(act)
     local cat, player, item = act.target, act.doer, act.invobject
-    if not CanUse(cat, player) or Profile(cat) or not item or not item:IsValid() or item.prefab ~= COLLAR
-        or item.components.inventoryitem:GetGrandOwner() ~= player then return false end
+    if not LocalPlayerCanUse(cat, player) or Profile(cat) or not item or not item:IsValid()
+        or item.prefab ~= COLLAR or item.components.inventoryitem:GetGrandOwner() ~= player
+        or cat._yuna_den_home ~= player._yuna_burrow or not cat:IsNear(player, 4) then
+        return false
+    end
+    local owner = GetOwner(cat)
+    if owner ~= player.userid then
+        if player.components.talker then
+            if owner ~= nil then
+                player.components.talker:Say(L.collar_other_owner)
+            else
+                local existing = TheWorld._yuna_companions and TheWorld._yuna_companions[player.userid]
+                if existing and existing ~= cat and existing:IsValid() then
+                    player.components.talker:Say(L.bond_unavailable)
+                else
+                    local record = Bond.GetRecord(cat, player)
+                    local trust = record and record.trust or 0
+                    player.components.talker:Say(L.collar_need_trust:format(trust))
+                end
+            end
+        end
+        return true
+    end
+    if not CanUse(cat, player) then return false end
     cat._yuna_bond.collar = { order = "follow", hunt = false }
     local target = cat.components.combat.target
     if target and (target ~= cat.components.combat.lastattacker or target:HasAnyTag("epic", "player")) then

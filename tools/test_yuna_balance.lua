@@ -77,6 +77,7 @@ local function entity(kind)
     p.sg={currentstate={name="idle"},HasStateTag=no,sg={name="test"},statemem={}}
     p.components.locomotor={Stop=noop,RemoveExternalSpeedMultiplier=noop,SetExternalSpeedMultiplier=noop}
     p.components.health={penalty=0,IsDead=function(h)return h.currenthealth<=0 end,
+        IsHurt=function(h) return h.currenthealth<(h.maxhealth or 0) end,
         GetMaxWithPenalty=function(h) return h.maxhealth*(1-h.penalty) end,
         SetMaxHealth=function(h,n)h.maxhealth=n h.currenthealth=n end,
         SetCurrentHealth=function(h,n)h.currenthealth=n end,ForceUpdateHUD=noop,
@@ -562,20 +563,38 @@ Skills.ToggleMeditate(q,true)
 assert(not q._yuna_ritual and inv.fuel==1)
 q:SetYunaMana(20)
 q:SetYunaStamina(20)
-q.components.health.currenthealth=100
-q.components.hunger.current=100
+q.components.health.currenthealth=150
+q.components.hunger.current=150
 local old_ishurt=q.components.health.IsHurt
 q.components.health.IsHurt=function(h) return h.currenthealth<h.maxhealth end
 Skills.ToggleMeditate(q)
 assert(q._yuna_meditating and not q._yuna_ritual)
 tick(q,5)
+for _=1,5 do q.sg.statemem.meditate_task.fn(q) end
 near(q:GetYunaMana(),21.5)
 near(q:GetYunaStamina(),24)
 assert(q._yuna_stamina_rate:value()==1)
 near(q.components.sanity.externalmodifiers.v,2.5/60)
+near(q.components.health.currenthealth,150)
+near(q.components.hunger.current,150)
+q:SetYunaMana(20)
+q:SetYunaStamina(20)
+q.components.health.currenthealth=100
+q.components.hunger.current=100
 for _=1,5 do q.sg.statemem.meditate_task.fn(q) end
+tick(q,5)
+near(q:GetYunaMana(),21.5)
 near(q.components.health.currenthealth,100.5)
-near(q.components.hunger.current,99.5)
+near(q:GetYunaStamina(),17.5)
+assert(q._yuna_stamina_rate:value()==2)
+near(q.components.hunger.current,99.9)
+q:SetYunaStamina(0)
+q.sg.statemem.meditate_task.fn(q)
+tick(q,5)
+near(q:GetYunaStamina(),0)
+assert(q._yuna_stamina_rate:value()==0)
+near(q.components.health.currenthealth,100.5)
+near(q.components.hunger.current,99.9)
 q.components.health.IsHurt=old_ishurt
 q.components.health.currenthealth=150
 q.components.hunger.current=150
@@ -711,7 +730,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.73" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.74" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -1809,21 +1828,36 @@ do
     yuna:SetYunaQuadruped(true)
     near(combat.attackrange, 3)
     near(combat.hitrange, 3)
-    inventory.equipslots[EQUIPSLOTS.HANDS] = entity("spear")
+    local spear = entity("spear")
+    inventory.equipslots[EQUIPSLOTS.HANDS] = spear
     yuna:PushEvent("equip", { eslot = EQUIPSLOTS.HANDS })
-    assert(not yuna:HasTag("yuna_quadruped"))
+    assert(yuna:HasTag("yuna_quadruped"))
+    assert(inventory.equipslots[EQUIPSLOTS.HANDS] == spear)
     near(combat.attackrange, 2)
     near(combat.hitrange, 2)
+    assert(combat.damage ~= 27.2)
     inventory.equipslots[EQUIPSLOTS.HANDS] = nil
     yuna:PushEvent("unequip", { eslot = EQUIPSLOTS.HANDS })
-    near(combat.attackrange, 2)
-    yuna:SetYunaQuadruped(true)
+    assert(yuna:HasTag("yuna_quadruped"))
     near(combat.attackrange, 3)
+    near(combat.damage, 27.2)
     yuna:SetYunaQuadruped(false)
     near(combat.attackrange, 2)
     near(combat.hitrange, 2)
+    inventory.equipslots[EQUIPSLOTS.HANDS] = spear
+    yuna:SetYunaQuadruped(true)
+    assert(yuna:HasTag("yuna_quadruped") and inventory.equipslots[EQUIPSLOTS.HANDS] == spear)
+    near(combat.attackrange, 2)
+    assert(combat.damage ~= 27.2)
+    local prey = entity("hound")
+    prey.components.health = { currenthealth = 100, IsDead = function(h) return h.currenthealth <= 0 end,
+        DoDelta = function(h, d) h.currenthealth = h.currenthealth + d end }
+    for _ = 1, 3 do
+        yuna:PushEvent("onhitother", { target = prey, damage = 34, from_doattack = true })
+    end
+    assert(prey.components.health.currenthealth == 100 and not prey._yuna_bleed_task)
 end
-print("OK: claw range follows stance and restores the standard reach when equipping an item")
+print("OK: feral stance keeps held items, skips claws and bleed with a weapon, and restores claw reach when empty-handed")
 
 do
     local yuna = create()
@@ -2894,6 +2928,31 @@ local function TestCompanionProgress()
         assert(record.trust==day*10 and record.today.points==10)
         assert((buddy._yuna_bond.owner==p.userid)==(day==10))
         assert(buddy:HasTag("yuna_pettable")== (day>=4))
+        assert(buddy:HasTag("yuna_catcoon_bonding"))
+        assert(p:TargetForceAttackOnly(buddy))
+    end
+    local stranger=neutral_catcoon()
+    assert(not stranger:HasTag("yuna_catcoon_bonding") and not p:TargetForceAttackOnly(stranger))
+    do
+        local Companion=require("yuna_catcoon_companion")
+        local wild=neutral_catcoon()
+        Bond.Returned(wild,p)
+        local collar=entity("yuna_catcoon_collar")
+        collar.components.inventoryitem={GetGrandOwner=function() return p end}
+        local said
+        p.components.talker={Say=function(_,msg) said=msg end}
+        wild.IsNear, wild._yuna_den_home = yes, nil
+        local old_actions=ACTIONS
+        ACTIONS={YUNA_FIT_COLLAR={}}
+        local acts={}
+        Companion.CollectFit(collar,p,wild,acts,true)
+        assert(#acts==1 and acts[1]==ACTIONS.YUNA_FIT_COLLAR)
+        local old_companions=TheWorld._yuna_companions
+        TheWorld._yuna_companions={}
+        assert(Companion.Fit({target=wild,doer=p,invobject=collar}))
+        assert(not collar.removed and said and said:find("2/100",1,true))
+        TheWorld._yuna_companions=old_companions
+        ACTIONS=old_actions
     end
     assert(buddy.components.follower.leader==p and buddy.hairball_friend_interval==480)
     assert(not feed(buddy,other,"meat"))
@@ -3509,6 +3568,21 @@ do
     near(protection.blink_iframe_task.delay,.4)
     protection.blink_iframe_task.fn(yuna)
     assert(health.invincible and protection.blink_iframe_task==nil)
+    local ready_task=yuna._yuna_blink_ready_task
+    assert(ready_task)
+    near(ready_task.delay,4)
+    local ready_fx,ready_parent=0,nil
+    SpawnPrefab=function(name)
+        assert(name=="yuna_blink_ready_fx")
+        ready_fx=ready_fx+1
+        return {entity={SetParent=function(_,parent) ready_parent=parent end},Transform={SetPosition=noop}}
+    end
+    yuna._projection={}
+    ready_task.fn(yuna)
+    assert(ready_fx==0 and yuna._yuna_blink_ready_task==nil)
+    yuna._projection=nil
+    ready_task.fn(yuna)
+    assert(ready_fx==1 and ready_parent==yuna.entity)
     TheWorld.Map,SpawnPrefab,DEGREES=old_map,old_spawn,old_degrees
     IsTeleportingPermittedFromPointToPoint,Vector3=old_teleport,old_vector
 end

@@ -55,19 +55,25 @@ local function Forget(inst)
         inst._yuna_care_task:Cancel()
         inst._yuna_care_task = nil
     end
+    if inst:IsValid() then
+        inst:RemoveTag("yuna_catcoon_bonding")
+        inst:RemoveTag("yuna_pettable")
+    end
     inst._yuna_bond = nil
 end
 
 Bond.Forget = Forget
 
 local function UpdatePetTag(cat)
+    local bonding, pettable = cat._yuna_bond.owner ~= nil, cat._yuna_bond.owner ~= nil
     for _, record in pairs(cat._yuna_bond.players) do
-        if record.trust >= PET_TRUST or cat._yuna_bond.owner then
-            cat:AddTag("yuna_pettable")
-            return
-        end
+        if record.trust > 0 then bonding = true end
+        if record.trust >= PET_TRUST then pettable = true end
     end
-    cat:RemoveTag("yuna_pettable")
+    if bonding then cat:AddTag("yuna_catcoon_bonding")
+    else cat:RemoveTag("yuna_catcoon_bonding") end
+    if pettable then cat:AddTag("yuna_pettable")
+    else cat:RemoveTag("yuna_pettable") end
 end
 
 local function Daily(record)

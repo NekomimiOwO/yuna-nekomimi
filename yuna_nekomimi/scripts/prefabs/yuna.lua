@@ -32,6 +32,7 @@ prefabs[#prefabs + 1] = "wolfgang_mighty_fx"
 prefabs[#prefabs + 1] = "yuna_spirit"
 prefabs[#prefabs + 1] = "yuna_possession_marker"
 prefabs[#prefabs + 1] = "yuna_meditate_fx"
+prefabs[#prefabs + 1] = "yuna_blink_ready_fx"
 prefabs[#prefabs + 1] = "yuna_blink_fx"
 prefabs[#prefabs + 1] = "lavaarena_player_revive_from_corpse_fx"
 prefabs[#prefabs + 1] = "shadowstrike_slash_fx"
@@ -204,44 +205,6 @@ local function UpdateYunaCombat(inst)
     end
 end
 
-local function StowHandItem(inst)
-    local inventory = inst.components.inventory
-    local item = inventory:GetEquippedItem(EQUIPSLOTS.HANDS)
-    if item == nil then
-        return true
-    end
-
-    local stack = item.components.stackable
-    local count = stack ~= nil and stack:StackSize() or 1
-    if inventory:CanAcceptCount(item) < count then
-        return false
-    end
-    if inventory:Unequip(EQUIPSLOTS.HANDS) ~= item then
-        return false
-    end
-
-    -- Equipped stacks can count their own spare room. Recheck after unequip
-    -- events and suppress the game's fallback to the cursor or ground.
-    if inventory:CanAcceptCount(item) < count then
-        inventory:Equip(item)
-        return false
-    end
-    local ignorefull = inventory.ignorefull
-    inventory.ignorefull = true
-    local ok, stored = pcall(inventory.GiveItem, inventory, item)
-    inventory.ignorefull = ignorefull
-    if not ok or not stored then
-        if item:IsValid() then
-            inventory:Equip(item)
-        end
-        if not ok then
-            error(stored)
-        end
-        return false
-    end
-    return true
-end
-
 -- The client keeps its previous animation while the server suspends prediction.
 -- Never use that stale frame to re-enter idle from a newstate event.
 local function CanCrouch(inst)
@@ -331,15 +294,6 @@ local function SetYunaQuadruped(inst, enable, animate)
             end
             return
         end
-        if not StowHandItem(inst) then
-            return
-        end
-        -- Unequipping a tool at rest starts DST's item_in gesture. Only
-        -- finish it after the inventory has accepted the whole stack.
-        if animate and inst.sg ~= nil and inst.sg.currentstate ~= nil
-            and inst.sg.currentstate.name == "item_in" then
-            inst.sg:GoToState("idle")
-        end
         inst:AddTag("yuna_quadruped")
         inst.components.locomotor:SetExternalSpeedMultiplier(inst, "yuna_quad_speed", TUNING.YUNA_QUAD_SPEED_MULT)
         UpdateFeralHunger(inst)
@@ -381,9 +335,6 @@ end
 
 local function OnEquip(inst, data)
     if data ~= nil and data.eslot == EQUIPSLOTS.HANDS then
-        if inst:HasTag("yuna_quadruped") then
-            SetYunaQuadruped(inst, false)
-        end
         UpdateYunaCombat(inst)
     elseif data ~= nil and data.eslot == EQUIPSLOTS.HEAD then
         if inst.sg ~= nil and inst.sg:HasStateTag("yuna_adjusting_hood") then
@@ -531,6 +482,9 @@ local function UpdateYunaStamina(inst)
             SetYunaQuadruped(inst, false, true)
         end
     else
+        if inst._yuna_meditating and inst._yuna_meditate_healing then
+            return
+        end
         if (inst._yuna_stamina_val or 0) < max_stamina then
             if inst._yuna_meditating then
                 inst:DoYunaStaminaDelta((TUNING.YUNA_MEDITATE_STAMINA_RATE or 4.0) * 0.2)
@@ -616,6 +570,14 @@ local common_postinit = function(inst)
     inst:AddTag("nekomimi")
     inst:AddTag(FOODTYPE.MEAT .. "_eater")
     inst:AddTag("YUNA_HONEY_eater")
+
+    local base_force_attack = inst.TargetForceAttackOnly
+    inst.TargetForceAttackOnly = function(self, target)
+        if target ~= nil and target:HasTag("catcoon") and target:HasTag("yuna_catcoon_bonding") then
+            return true
+        end
+        return base_force_attack ~= nil and base_force_attack(self, target) or false
+    end
 
     inst.MiniMapEntity:SetIcon("yuna.tex")
 

@@ -14,7 +14,7 @@ Yuna - The Nekomimi
 - 150 Health, Hunger and Sanity. 100 Mana and Stamina.
 - Z enters feral stance. Move 25% faster, deal 25% more damage and see at night. Take 15% more combat damage. Hunger drains twice as fast while running and 15% faster at rest by default. Even standing still costs stamina.
 - X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
-- V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
+- V meditates to recover mana, stamina and sanity. Healing spends stamina and a little hunger. Shift + V charges the Spirit Bell.
 - Middle mouse blinks up to 5.5 units for 20 mana (4 s cooldown).
 - Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
 - H raises the hood. With no hat, gain 70% rain protection.
@@ -30,7 +30,7 @@ Yuna - Gata Espiritual
 - 150 de vida, fome e sanidade. 100 de mana e estamina.
 - Z ativa o modo selvagem. Ganhe 25% de velocidade, 25% de dano e visão noturna. Receba 15% a mais de dano de combate. Por padrão, a fome cai em dobro correndo e 15% mais rápido parada. Mesmo parada, Yuna gasta estamina.
 - X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
-- V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
+- V medita para recuperar mana, estamina e sanidade. Curar vida gasta estamina e pouca fome. Shift + V recarrega o Guizo Espiritual.
 - O botão do meio usa Blink de até 5,5 unidades por 20 de mana (4 s de recarga).
 - Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 - H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.73"
+version = "1.9.74"
 
 forumthread = ""
 

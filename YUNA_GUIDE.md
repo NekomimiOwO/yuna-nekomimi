@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.73** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.74** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.73.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.74.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -113,7 +113,7 @@ The empty kit and abandoned stump cannot spawn animals. The new home only releas
 
 ### Bond Collar
 
-The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Then right-click your Catcoon to open its menu.
+The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Trying earlier shows current trust progress without consuming the collar. Catcoons with trust above 0 are protected from left-click attacks (both claws and weapons); use `Ctrl + click` to attack. Then right-click your Catcoon to open its menu.
 
 - The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow**, **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks only for targets with the same small-creature tag that wild Catcoons hunt, such as rabbits and grounded birds. **Peaceful** stops it from starting hunts.
 - In **Hunt**, a companion outside and within 16 units of Yuna can help against an enemy she is fighting. The enemy must be within 12 units of the Catcoon. It needs strictly more current HP than its opponent and over 40% of its own maximum HP. It avoids bosses, players and allied pets. Hounds, spiders and bees within 9 units of the target count as part of the pack, along with nearby enemies already attacking the pair. Against multiple opponents, it needs more HP than their combined current HP plus half their combined base damage.
@@ -204,7 +204,7 @@ The spirit leaves the nest when a rite or Soul Fragment starts the return. A spi
 
 Yuna runs on all fours. When you stop moving, she stays crouched, breathing and swaying her tail. Press **Z** again to stand up in 0.4 seconds.
 
-With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Yuna puts away her held item if there is room. She moves 25% faster and deals 25% more damage. Running on all fours drains hunger at **2× the normal rate**. While stationary, including during attacks, the default is **1.15×**. These rates do not stack. Standing upright restores the normal rate. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
+With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Held items stay equipped (and equipping a weapon does not end the stance), but with a hand item equipped Yuna uses the weapon's reach and damage instead of claws or Bleeding Claws. She moves 25% faster and deals 25% more damage. Running on all fours drains hunger at **2× the normal rate**. While stationary, including during attacks, the default is **1.15×**. These rates do not stack. Standing upright restores the normal rate. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying or carrying a heavy object ends the stance.
 
 - **Claws** have a base reach of 2 units standing and 3 on all fours. They deal 27.2 damage standing and 34 on all fours. The configured attack periods are 0.35 s and 0.28 s respectively. Yuna has a 15% chance to miss a melee hit in either stance. A miss deals zero damage and applies no on-hit effects. With empty hands, left-click a valid enemy, wild hive or den. Normal interactions take priority. Trees, rocks and buildings still require the appropriate tools.
 - **Bleeding Claws** trigger on the third qualifying unarmed feral hit, with at most 3.5 s between hits. The third hit adds 15 damage and restores 2 stamina if the target survives the regular hit. A surviving target bleeds for 4 damage per second for 4 s. A new bleed refreshes the duration. Each tick produces a brief blood spatter on the target. Structures do not trigger the combo or bleed.
@@ -219,7 +219,8 @@ With at least 15 stamina, press **Z** to drop straight onto all fours, even whil
 | Feral, running | −5.5 |
 | Standing, resting or projecting | +7.5 |
 | Standing, moving or attacking | +4.5 |
-| Meditating | +4 |
+| Meditating (full health) | +4 |
+| Meditating (healing) | −2.5 |
 | Ghost | 0 |
 
 Full stamina lasts about 50 s at rest or 18 s of continuous running in feral stance.
@@ -257,9 +258,9 @@ With a hat equipped, H is disabled. Equipping a hat during the gesture cancels i
 | Possessing a peaceful creature | −2 |
 | Possessing a combat creature | −3.5 |
 
-**Meditation** restores 2.5 sanity per minute in addition to mana and stamina. While you have food in your hunger meter, it costs an extra 0.5 hunger per second and restores up to 0.5 health per second. Moving or taking a hit interrupts meditation.
+**Meditation** restores 2.5 sanity per minute in addition to mana and stamina, with no extra hunger drain at full health. While hurt and with food in your hunger meter, it heals up to 0.5 health per second at the cost of 2.5 stamina per second and only 0.1 extra hunger per second. Healing pauses at zero stamina. Moving or taking a hit interrupts meditation.
 
-**Blink** teleports Yuna or her host up to 5.5 units instantly, leaving a blue trail. It costs 20 mana and grants 0.4 s of invulnerability. Both forms share a 4 s cooldown. Blink follows your movement direction or the direction you face. Terrain and native teleport barriers limit Yuna's destination. While possessing, the animal's terrain and the projection tether apply. A failed destination check leaves mana and cooldown available.
+**Blink** teleports Yuna or her host up to 5.5 units instantly, leaving a blue trail. It costs 20 mana and grants 0.4 s of invulnerability. Both forms share a 4 s cooldown. In her normal body, a brief burst of blue sparkles shows when Blink is ready again. Blink follows your movement direction or the direction you face. Terrain and native teleport barriers limit Yuna's destination. While possessing, the animal's terrain and the projection tether apply. A failed destination check leaves mana and cooldown available.
 
 ## Projection and possession
 

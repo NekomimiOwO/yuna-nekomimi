@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.73** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.74** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -96,7 +96,7 @@ O kit vazio e o tronco abandonado não geram animais. O novo lar só libera o pr
 
 ### Coleira do Vínculo
 
-A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Depois de domesticar o Catcoon (100 de confiança), pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Em seguida, clique nele com o botão direito para abrir o menu.
+A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Depois de domesticar o Catcoon (100 de confiança), pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Tentar colocá-la antes mostra o progresso de confiança sem consumir o item. Catcoons com confiança maior que 0 ficam protegidos do clique esquerdo (garras e armas); use `Ctrl + clique` para atacar. Em seguida, clique nele com o botão direito para abrir o menu.
 
 - O menu mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens atuais. Você pode editar o nome (até 32 caracteres, com confirmação por Enter ou pelo botão) e pedir para **Seguir**, **Ficar**, **Livre**, **Voltar para casa** ou receber **Carinho**. **Caçar** procura só alvos com a mesma marca de criatura pequena que o Catcoon selvagem usa para caçar, como coelhos e pássaros no chão. **Pacífico** evita iniciar caçadas.
 - Em **Caçar**, o companheiro na superfície e a até 16 unidades da Yuna pode ajudar contra uma criatura que ela enfrenta. Ele precisa estar a até 12 unidades do alvo, ter mais vida atual que o adversário e manter mais de 40% da própria vida máxima. Nunca aceita duelos contra chefes, jogadores ou companheiros aliados. Para cães, aranhas e abelhas, contabiliza o grupo no raio de 9 unidades do alvo. Também conta inimigos próximos que já estejam atacando a dupla. Com vários inimigos, exige vida acima da soma de HP atual deles mais metade da soma do dano base por golpe.
@@ -205,7 +205,7 @@ O ritual ou o fragmento faz a aparição sumir do ninho assim que inicia o retor
 
 A Yuna corre em quatro apoios. Quando você solta a direção, ela continua de quatro, respirando e mexendo a cauda. Aperte **Z** de novo para levantar em 0,4 segundo.
 
-- **Modo selvagem (`Z`).** Com pelo menos 15 de estamina, Yuna fica de quatro imediatamente, parada ou correndo. Dá **+25% de velocidade** e **+25% de dano causado** por padrão. Correndo de quatro, a fome cai a **2× a taxa normal**. Sem se mover, inclusive ao atacar parada, o gasto padrão é **1,15×** e pode ser ajustado. Os dois custos não se acumulam. Em pé, o gasto é normal. Com a mão ocupada, a Yuna guarda o item se houver espaço. A postura termina ao zerar a estamina, montar, morrer, equipar um item na mão ou carregar um objeto pesado.
+- **Modo selvagem (`Z`).** Com pelo menos 15 de estamina, Yuna fica de quatro imediatamente, parada ou correndo. Dá **+25% de velocidade** e **+25% de dano causado** por padrão. Correndo de quatro, a fome cai a **2× a taxa normal**. Sem se mover, inclusive ao atacar parada, o gasto padrão é **1,15×** e pode ser ajustado. Os dois custos não se acumulam. Em pé, o gasto é normal. O item equipado na mão permanece equipado (e equipar uma arma não encerra a postura), mas com item na mão Yuna usa o alcance e o dano da arma, sem garras nem sangramento. A postura termina ao zerar a estamina, montar, morrer ou carregar um objeto pesado.
 - **Vulnerabilidade selvagem.** Golpes causam **15% a mais de dano normal de combate depois da armadura** durante toda a postura, inclusive parada. Se a armadura deixar passar 20 de dano, Yuna recebe 23. A fome e outros efeitos ambientais seguem seus próprios cálculos.
 - **Garras.** Alcance de 2 unidades em pé e 3 de quatro. Desarmada, Yuna dá 27,2 de dano fora da postura e 34 de quatro. O intervalo configurado de ataque desarmado é de 0,35 s em pé e 0,28 s de quatro. Golpes corpo a corpo têm 15% de chance de errar nas duas posturas, com o aviso **Errou!** e sem dano nem efeitos de acerto. O clique esquerdo oferece ataque com as garras em alvos válidos quando nenhuma interação normal tem prioridade.
 - **Ataque a estruturas.** Com as mãos vazias, clique com o botão esquerdo em colmeias, vespeiros e outros ninhos que recebem dano de armas. Estruturas recebem o golpe básico sem ativar o combo ou o sangramento. As garras não substituem o machado, a picareta nem o martelo.
@@ -221,7 +221,8 @@ A Yuna corre em quatro apoios. Quando você solta a direção, ela continua de q
 | De quatro, correndo | −5,5 |
 | Fora da postura, em repouso ou em projeção | +7,5 |
 | Fora da postura, em movimento ou atacando | +4,5 |
-| Meditando | +4 |
+| Meditando (vida cheia) | +4 |
+| Meditando (curando vida) | −2,5 |
 
 Com 100 de estamina, a postura dura cerca de **50 s parada** ou **18 s correndo continuamente**. Acertos do combo podem prolongar o tempo em combate. A recuperação de estamina fica suspensa enquanto Yuna é fantasma.
 
@@ -259,8 +260,8 @@ Com chapéu equipado, `H` fica bloqueado. Se você equipar um chapéu durante o 
 | Possuindo criatura sem ataque | −2 |
 | Possuindo criatura de combate | −3,5 |
 
-- **Meditação (`V`).** Yuna senta e recupera 1,5 de mana/s, 4 de estamina/s e 2,5 de sanidade/min. Enquanto tem fome disponível, também recupera até 0,5 de vida/s e gasta 0,5 de fome/s adicionais. Sair do lugar ou ser atingida interrompe a meditação.
-- **Blink (botão do meio).** Teleporte instantâneo de até 5,5 unidades com rastro azulado. Funciona no corpo da Yuna e durante a possessão. Custa 20 de mana e dá 0,4 s de invulnerabilidade, com recarga compartilhada de 4 s. Use uma direção de movimento ou a direção para a qual está olhando. O terreno e as barreiras de teleporte do DST limitam o destino no corpo da Yuna. Durante a possessão, valem o terreno do animal e o alcance da projeção. Se faltar um destino válido, o Blink fica disponível e preserva a mana.
+- **Meditação (`V`).** Yuna senta e recupera 1,5 de mana/s, 4 de estamina/s e 2,5 de sanidade/min sem gasto extra de fome quando a vida está cheia. Enquanto está ferida e tem fome disponível, também recupera até 0,5 de vida/s ao custo de 2,5 de estamina/s e apenas 0,1 de fome extra/s. Se a estamina zerar, a cura pausa até recuperar. Sair do lugar ou ser atingida interrompe a meditação.
+- **Blink (botão do meio).** Teleporte instantâneo de até 5,5 unidades com rastro azulado. Funciona no corpo da Yuna e durante a possessão. Custa 20 de mana e dá 0,4 s de invulnerabilidade, com recarga compartilhada de 4 s. No corpo normal, um breve pulso de partículas azuis indica quando a recarga termina. Use uma direção de movimento ou a direção para a qual está olhando. O terreno e as barreiras de teleporte do DST limitam o destino no corpo da Yuna. Durante a possessão, valem o terreno do animal e o alcance da projeção. Se faltar um destino válido, o Blink fica disponível e preserva a mana.
 
 ## Projeção e possessão
 

@@ -4,11 +4,19 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.73](versoes/yuna_nekomimi-1.9.73.zip)
+> **Pacote atual** — [Yuna 1.9.74](versoes/yuna_nekomimi-1.9.74.zip)
 >
-> **Validação** — 93 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
+> **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.74 — Proteção do Catcoon, item na mão no modo selvagem, meditação, coleira e aviso do Blink
+
+- **Catcoon em domesticação protegido.** Catcoons com confiança maior que `0` ou já domesticados recebem a tag `yuna_catcoon_bonding`, e `TargetForceAttackOnly` impede o ataque por clique esquerdo tanto com garras quanto com armas. O clique esquerdo examina a confiança; atacar exige `Ctrl + clique`.
+- **Item na mão no modo selvagem (`Z`).** Entrar de quatro não guarda mais o item equipado, e equipar uma arma ou ferramenta não desfaz a postura. Com item na mão, Yuna usa o alcance/dano da arma e não ativa garras nem **Garras Sangrentas**.
+- **Meditação (`V`) balanceada.** Com a vida cheia, regenera mana (`+1,5/s`), estamina (`+4/s`) e sanidade (`+2,5/min`) sem gasto extra de fome. Quando está ferida e com fome disponível, curar até `+0,5` HP/s consome **`2,5` de estamina/s** (`TUNING.YUNA_MEDITATE_HEAL_STAMINA_COST`) e apenas **`0,1` de fome extra/s** (`TUNING.YUNA_MEDITATE_HUNGER_COST`). Ao zerar a estamina, a cura pausa até recuperar.
+- **Aviso ao usar a Coleira do Vínculo cedo demais.** Clicar com o botão direito com a coleira em um Catcoon ainda não domesticado mantém o item no inventário e exibe o progresso de confiança (`X/100`), ou avisa se o Catcoon pertencer a outra pessoa / se Yuna já tiver outro companheiro.
+- **Efeito visual de Blink pronto.** Ao encerrar a recarga de `4 s` no corpo normal, um pulso breve de partículas azuis (`yuna_blink_ready_fx`, no mesmo estilo da meditação) avisa que o Blink está disponível novamente.
 
 ## 1.9.73 — Craft da Coleira do Vínculo disponível desde o início
 

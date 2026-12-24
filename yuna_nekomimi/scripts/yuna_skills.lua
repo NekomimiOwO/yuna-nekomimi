@@ -10,6 +10,9 @@ TUNING.YUNA_BLINK_COOLDOWN = TUNING.YUNA_BLINK_COOLDOWN or 4.0
 TUNING.YUNA_BLINK_MANA_COST = TUNING.YUNA_BLINK_MANA_COST or 20
 TUNING.YUNA_BLEED_DPS = TUNING.YUNA_BLEED_DPS or 4
 TUNING.YUNA_BLEED_TICKS = TUNING.YUNA_BLEED_TICKS or 4
+TUNING.YUNA_MEDITATE_HEAL_RATE = TUNING.YUNA_MEDITATE_HEAL_RATE or 0.5
+TUNING.YUNA_MEDITATE_HEAL_STAMINA_COST = TUNING.YUNA_MEDITATE_HEAL_STAMINA_COST or 2.5
+TUNING.YUNA_MEDITATE_HUNGER_COST = TUNING.YUNA_MEDITATE_HUNGER_COST or 0.1
 
 local function NeedsCarryPose(player)
     local rider, inventory = player.components.rider, player.components.inventory
@@ -147,6 +150,21 @@ function Skills.Dodge(player, angle)
     if blink(player, angle) then
         player:DoYunaManaDelta(-mana_cost)
         player._yuna_dodge_cd = now + cooldown
+        if player._yuna_blink_ready_task ~= nil then
+            player._yuna_blink_ready_task:Cancel()
+            player._yuna_blink_ready_task = nil
+        end
+        player._yuna_blink_ready_task = player:DoTaskInTime(cooldown, function(ent)
+            ent._yuna_blink_ready_task = nil
+            if ent:IsValid() and ent._projection == nil and not ent:HasTag("playerghost")
+                and (ent.components.health == nil or not ent.components.health:IsDead()) then
+                local fx = SpawnPrefab("yuna_blink_ready_fx")
+                if fx ~= nil then
+                    fx.entity:SetParent(ent.entity)
+                    fx.Transform:SetPosition(0, 0.25, 0)
+                end
+            end
+        end)
     end
 end
 
@@ -182,6 +200,8 @@ Skills.meditate_state = State {
         inst.components.locomotor:Stop()
         inst:ClearBufferedAction()
         inst._yuna_meditating = true
+        inst._yuna_meditate_healing = inst.components.health ~= nil and inst.components.health:IsHurt()
+            and (inst.components.hunger == nil or inst.components.hunger.current > 0)
         inst.AnimState:PlayAnimation("emote_pre_sit2")
         inst.AnimState:PushAnimation("emote_loop_sit2", true)
         if inst.components.sanity ~= nil then
@@ -198,16 +218,23 @@ Skills.meditate_state = State {
                 return
             end
             local hunger = ent.components.hunger
-            if hunger ~= nil then
-                local has_food = hunger.current > 0
-                if has_food then
-                    hunger:DoDelta(-0.1, true)
-                    if ent.components.health:IsHurt() then
-                        ent.components.health:DoDelta(0.1, true, "yuna_meditate")
+            local wants_heal = ent.components.health:IsHurt() and (hunger == nil or hunger.current > 0)
+            ent._yuna_meditate_healing = wants_heal
+            if wants_heal then
+                if ent.GetYunaStamina == nil or ent:GetYunaStamina() > 0 then
+                    if ent.DoYunaStaminaDelta ~= nil then
+                        ent:DoYunaStaminaDelta(-(TUNING.YUNA_MEDITATE_HEAL_STAMINA_COST or 2.5) * 0.2)
                     end
+                    if ent._yuna_stamina_rate ~= nil then
+                        ent._yuna_stamina_rate:set(2)
+                    end
+                    if hunger ~= nil then
+                        hunger:DoDelta(-(TUNING.YUNA_MEDITATE_HUNGER_COST or 0.1) * 0.2, true)
+                    end
+                    ent.components.health:DoDelta((TUNING.YUNA_MEDITATE_HEAL_RATE or 0.5) * 0.2, true, "yuna_meditate")
+                elseif ent._yuna_stamina_rate ~= nil then
+                    ent._yuna_stamina_rate:set(0)
                 end
-            elseif ent.components.health:IsHurt() then
-                ent.components.health:DoDelta(0.1, true, "yuna_meditate")
             end
         end)
         if inst.SoundEmitter ~= nil then
@@ -234,6 +261,7 @@ Skills.meditate_state = State {
     onexit = function(inst)
         Bell.Cancel(inst)
         inst._yuna_meditating = false
+        inst._yuna_meditate_healing = false
         if inst.components.sanity ~= nil then
             inst.components.sanity.externalmodifiers:RemoveModifier(inst, "yuna_meditate")
         end
