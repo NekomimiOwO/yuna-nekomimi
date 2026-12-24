@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.72** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.73** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.72.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.73.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -113,7 +113,7 @@ The empty kit and abandoned stump cannot spawn animals. The new home only releas
 
 ### Bond Collar
 
-Once you have a tame Catcoon, craft the collar in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Pick it up from your inventory and right-click your companion to fit it. Then right-click your Catcoon to open its menu.
+The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Then right-click your Catcoon to open its menu.
 
 - The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow**, **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks only for targets with the same small-creature tag that wild Catcoons hunt, such as rabbits and grounded birds. **Peaceful** stops it from starting hunts.
 - In **Hunt**, a companion outside and within 16 units of Yuna can help against an enemy she is fighting. The enemy must be within 12 units of the Catcoon. It needs strictly more current HP than its opponent and over 40% of its own maximum HP. It avoids bosses, players and allied pets. Hounds, spiders and bees within 9 units of the target count as part of the pack, along with nearby enemies already attacking the pair. Against multiple opponents, it needs more HP than their combined current HP plus half their combined base damage.

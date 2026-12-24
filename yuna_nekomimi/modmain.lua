@@ -247,7 +247,7 @@ AddCharacterRecipe("yuna_catcoon_collar", {
     Ingredient("rope", 2), Ingredient("goldnugget", 1),
     Ingredient("petals", 2),
 }, GLOBAL.TECH.NONE, {
-    builder_tag = "yuna_catcoon_owner",
+    builder_tag = "yuna",
     atlas = "images/inventoryimages/yuna_catcoon_collar.xml",
     image = "yuna_catcoon_collar.tex",
 }, { "TOOLS" })

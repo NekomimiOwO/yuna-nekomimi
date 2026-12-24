@@ -711,7 +711,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.72" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.73" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -810,7 +810,7 @@ function Ingredient(name,amount) return {type=name,amount=amount} end
 function AddCharacterRecipe(name,ingredients,tech,config,filters)
     assert(tech==TECH.NONE)
     if name=="yuna_catcoon_collar" then
-        assert(config.builder_tag=="yuna_catcoon_owner" and config.image=="yuna_catcoon_collar.tex")
+        assert(config.builder_tag=="yuna" and config.image=="yuna_catcoon_collar.tex")
         local amounts={}
         for _, ingredient in ipairs(ingredients) do amounts[ingredient.type]=ingredient.amount end
         assert(#ingredients==3 and amounts.rope==2 and amounts.goldnugget==1 and amounts.petals==2 and not amounts.nightmarefuel)

@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.72** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.73** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -96,7 +96,7 @@ O kit vazio e o tronco abandonado não geram animais. O novo lar só libera o pr
 
 ### Coleira do Vínculo
 
-Com um Catcoon domesticado, fabrique a coleira na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Depois, clique nele com o botão direito para abrir o menu.
+A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Depois de domesticar o Catcoon (100 de confiança), pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Em seguida, clique nele com o botão direito para abrir o menu.
 
 - O menu mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens atuais. Você pode editar o nome (até 32 caracteres, com confirmação por Enter ou pelo botão) e pedir para **Seguir**, **Ficar**, **Livre**, **Voltar para casa** ou receber **Carinho**. **Caçar** procura só alvos com a mesma marca de criatura pequena que o Catcoon selvagem usa para caçar, como coelhos e pássaros no chão. **Pacífico** evita iniciar caçadas.
 - Em **Caçar**, o companheiro na superfície e a até 16 unidades da Yuna pode ajudar contra uma criatura que ela enfrenta. Ele precisa estar a até 12 unidades do alvo, ter mais vida atual que o adversário e manter mais de 40% da própria vida máxima. Nunca aceita duelos contra chefes, jogadores ou companheiros aliados. Para cães, aranhas e abelhas, contabiliza o grupo no raio de 9 unidades do alvo. Também conta inimigos próximos que já estejam atacando a dupla. Com vários inimigos, exige vida acima da soma de HP atual deles mais metade da soma do dano base por golpe.

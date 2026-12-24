@@ -4,11 +4,15 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.72](versoes/yuna_nekomimi-1.9.72.zip)
+> **Pacote atual** — [Yuna 1.9.73](versoes/yuna_nekomimi-1.9.73.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.73 — Craft da Coleira do Vínculo disponível desde o início
+
+- **Coleira do Vínculo (`yuna_catcoon_collar`).** A receita agora usa `builder_tag = "yuna"` e fica visível na aba da Yuna e em Ferramentas desde o início da partida. O uso continua exigindo um Catcoon domesticado (100 de confiança).
 
 ## 1.9.72 — Ajuste da meditação
 
