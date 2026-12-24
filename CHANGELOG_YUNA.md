@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.70](versoes/yuna_nekomimi-1.9.70.zip)
+> **Pacote atual** — [Yuna 1.9.71](versoes/yuna_nekomimi-1.9.71.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 204 textos em cada idioma.
 
 ---
+
+## 1.9.71 — Ajustes de Blink, postura selvagem e carne de monstro
+
+- **Blink (`Mouse 3`).** Custo aumentado de 10 para 20 de mana e recarga compartilhada aumentada de 1,5 s para 4 s (`TUNING.YUNA_BLINK_MANA_COST` e `TUNING.YUNA_BLINK_COOLDOWN`). A barra de possessão agora escurece o ícone abaixo de 20 de mana.
+- **Postura selvagem (`Z`).** Velocidade padrão reduzida de +40% para +25% e dano bônus reduzido de +50% para +25% (`TUNING.YUNA_FERAL_DAMAGE_MULT`), levando as garras base de 40,8 para 34 de quatro. As **Garras Sangrentas** foram parametrizadas (`TUNING.YUNA_BLEED_DPS` e `TUNING.YUNA_BLEED_TICKS`) e ajustadas de 6 para 4 de dano/s por 4 s.
+- **Carne de monstro.** Removido `strongstomach` para permitir o cálculo nativo de sanidade no DST, mantendo dano zero à vida e aplicando metade da perda normal de sanidade (`TUNING.YUNA_MONSTER_MEAT_SANITY_MULT`), inclusive quando consumida crua.
 
 ## 1.9.70 — Ícone de estamina e falas do Catcoon
 

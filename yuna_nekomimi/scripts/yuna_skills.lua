@@ -6,8 +6,10 @@ local Blink = require("yuna_blink")
 local Skills = {}
 
 local MEDITATE_STATE = "yuna_meditate"
-local DODGE_COOLDOWN = 1.5
-local DODGE_MANA_COST = 10
+TUNING.YUNA_BLINK_COOLDOWN = TUNING.YUNA_BLINK_COOLDOWN or 4.0
+TUNING.YUNA_BLINK_MANA_COST = TUNING.YUNA_BLINK_MANA_COST or 20
+TUNING.YUNA_BLEED_DPS = TUNING.YUNA_BLEED_DPS or 4
+TUNING.YUNA_BLEED_TICKS = TUNING.YUNA_BLEED_TICKS or 4
 
 local function NeedsCarryPose(player)
     local rider, inventory = player.components.rider, player.components.inventory
@@ -131,9 +133,11 @@ function Skills.Dodge(player, angle)
     local possessing = player._projection ~= nil and player._projection.animal ~= nil
     if not possessing and not CanAct(player, true) then return end
 
+    local mana_cost = TUNING.YUNA_BLINK_MANA_COST or 20
+    local cooldown = TUNING.YUNA_BLINK_COOLDOWN or 4.0
     local now = GetTime()
     if now < (player._yuna_dodge_cd or 0) then return end
-    if player:GetYunaMana() < DODGE_MANA_COST then
+    if player:GetYunaMana() < mana_cost then
         if player.components.talker ~= nil then
             player.components.talker:Say(L.need_blink)
         end
@@ -141,8 +145,8 @@ function Skills.Dodge(player, angle)
     end
     local blink = possessing and Spirit.BlinkAnimal or BlinkBody
     if blink(player, angle) then
-        player:DoYunaManaDelta(-DODGE_MANA_COST)
-        player._yuna_dodge_cd = now + DODGE_COOLDOWN
+        player:DoYunaManaDelta(-mana_cost)
+        player._yuna_dodge_cd = now + cooldown
     end
 end
 
@@ -252,7 +256,7 @@ local function ApplyFeralBleed(attacker, target)
         target._yuna_bleed_task:Cancel()
         target._yuna_bleed_task = nil
     end
-    target._yuna_bleed_ticks = 4
+    target._yuna_bleed_ticks = TUNING.YUNA_BLEED_TICKS or 4
     target._yuna_bleed_task = target:DoPeriodicTask(1.0, function(ent)
         if not ent:IsValid() or ent.components.health == nil or ent.components.health:IsDead() then
             if ent._yuna_bleed_task ~= nil then
@@ -263,7 +267,7 @@ local function ApplyFeralBleed(attacker, target)
         end
         local ticks = (ent._yuna_bleed_ticks or 0) - 1
         ent._yuna_bleed_ticks = ticks
-        ent.components.health:DoDelta(-6, true, "yuna_bleed", nil, attacker)
+        ent.components.health:DoDelta(-(TUNING.YUNA_BLEED_DPS or 4), true, "yuna_bleed", nil, attacker)
         local blood = SpawnPrefab("minotaur_blood1")
         if blood ~= nil then
             blood.Transform:SetPosition(ent.Transform:GetWorldPosition())

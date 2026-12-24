@@ -105,7 +105,7 @@ local function Refresh(bar)
     for _, slot in ipairs(bar.timers) do
         UpdateTimer(slot)
     end
-    local low_mana = player._yuna_mana:value() < 100
+    local low_mana = player._yuna_mana:value() < (TUNING.YUNA_BLINK_MANA_COST or 20) * 10
     if bar.low_mana ~= low_mana then
         bar.low_mana = low_mana
         local shade = low_mana and .4 or 1

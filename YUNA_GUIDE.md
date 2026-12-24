@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.70** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.71** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.70.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.71.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -204,10 +204,10 @@ The spirit leaves the nest when a rite or Soul Fragment starts the return. A spi
 
 Yuna runs on all fours. When you stop moving, she stays crouched, breathing and swaying her tail. Press **Z** again to stand up in 0.4 seconds.
 
-With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Yuna puts away her held item if there is room. She moves 40% faster and deals 50% more damage. Running on all fours drains hunger at **2× the normal rate**. While stationary, including during attacks, the default is **1.15×**. These rates do not stack. Standing upright restores the normal rate. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
+With at least 15 stamina, press **Z** to drop straight onto all fours, even while running. Yuna puts away her held item if there is room. She moves 25% faster and deals 25% more damage. Running on all fours drains hunger at **2× the normal rate**. While stationary, including during attacks, the default is **1.15×**. These rates do not stack. Standing upright restores the normal rate. Incoming combat damage after armor increases by 15%. A 20-damage hit after armor costs 23 health in this stance. Running out of stamina, mounting, dying, equipping a hand item or carrying a heavy object ends the stance.
 
-- **Claws** have a base reach of 2 units standing and 3 on all fours. They deal 27.2 damage standing and 40.8 on all fours. The configured attack periods are 0.35 s and 0.28 s respectively. Yuna has a 15% chance to miss a melee hit in either stance. A miss deals zero damage and applies no on-hit effects. With empty hands, left-click a valid enemy, wild hive or den. Normal interactions take priority. Trees, rocks and buildings still require the appropriate tools.
-- **Bleeding Claws** trigger on the third qualifying unarmed feral hit, with at most 3.5 s between hits. The third hit adds 15 damage and restores 2 stamina if the target survives the regular hit. A surviving target bleeds for 6 damage per second for 4 s. A new bleed refreshes the duration. Each tick produces a brief blood spatter on the target. Structures do not trigger the combo or bleed.
+- **Claws** have a base reach of 2 units standing and 3 on all fours. They deal 27.2 damage standing and 34 on all fours. The configured attack periods are 0.35 s and 0.28 s respectively. Yuna has a 15% chance to miss a melee hit in either stance. A miss deals zero damage and applies no on-hit effects. With empty hands, left-click a valid enemy, wild hive or den. Normal interactions take priority. Trees, rocks and buildings still require the appropriate tools.
+- **Bleeding Claws** trigger on the third qualifying unarmed feral hit, with at most 3.5 s between hits. The third hit adds 15 damage and restores 2 stamina if the target survives the regular hit. A surviving target bleeds for 4 damage per second for 4 s. A new bleed refreshes the duration. Each tick produces a brief blood spatter on the target. Structures do not trigger the combo or bleed.
 - **Night vision** works at night in feral stance even when standing still or attacking. It protects against darkness attacks. A full moon already lights the surface. Caves use their own clock. Leaving feral stance or becoming a ghost ends the effect.
 
 ### Stamina per second
@@ -244,7 +244,7 @@ With a hat equipped, H is disabled. Equipping a hat during the gesture cancels i
 
 **Carnivore.** Yuna eats meat, fish and recipes the game classifies as meat, including meatballs and bacon and eggs. Honey and foods the game classifies as honey-based, such as Taffy and Jellybeans, are the only non-meat exception. Plain fruit, vegetables and other vegetarian dishes are outside her diet. Meat gives **15% more health, hunger and sanity whenever the food restores them**. Prepared fish and seafood dishes give **25% more healing in total**. A dish that normally restores 40 health restores 50. Fish and fish dishes grant an extra 3 sanity. Raw meat does not drain sanity.
 
-**Monster meat.** Yuna can eat raw, cooked and dried monster meat and dishes with the same food property, such as monster lasagna, without their usual damage or sanity loss. Regular food follows the usual freshness and negative food-effect rules. Her diet works with the hood up or down.
+**Monster meat.** Yuna can eat raw, cooked and dried monster meat and dishes with the same food property, such as monster lasagna, with no health damage and half the usual sanity loss. Regular food follows the usual freshness and negative food-effect rules. Her diet works with the hood up or down.
 
 ## Mana and evasion
 
@@ -259,7 +259,7 @@ With a hat equipped, H is disabled. Equipping a hat during the gesture cancels i
 
 **Meditation** restores 2.5 sanity per minute in addition to mana and stamina. While you have food in your hunger meter, it costs an extra 0.5 hunger per second and restores up to 0.5 health per second. Moving or taking a hit interrupts meditation.
 
-**Blink** teleports Yuna or her host up to 5.5 units instantly, leaving a blue trail. It costs 10 mana and grants 0.4 s of invulnerability. Both forms share a 1.5 s cooldown. Blink follows your movement direction or the direction you face. Terrain and native teleport barriers limit Yuna's destination. While possessing, the animal's terrain and the projection tether apply. A failed destination check leaves mana and cooldown available.
+**Blink** teleports Yuna or her host up to 5.5 units instantly, leaving a blue trail. It costs 20 mana and grants 0.4 s of invulnerability. Both forms share a 4 s cooldown. Blink follows your movement direction or the direction you face. Terrain and native teleport barriers limit Yuna's destination. While possessing, the animal's terrain and the projection tether apply. A failed destination check leaves mana and cooldown available.
 
 ## Projection and possession
 
@@ -273,7 +273,7 @@ A small blue spirit above the host shows nearby players that Yuna is inside. It 
 
 ### Host abilities and traps
 
-The [action bar](tools/yuna_actions.png) shows keys and cooldowns in tenths of a second. Blink dims below 10 mana. The host's health replaces Yuna's health on the HUD.
+The [action bar](tools/yuna_actions.png) shows keys and cooldowns in tenths of a second. Blink dims below 20 mana. The host's health replaces Yuna's health on the HUD.
 
 - Birds start on the ground. Press Space or F to take off or land. Hopping or landing on an armed Bird Trap can trigger it. Flying over it is safe.
 - If a host disappears without dying, Yuna regains control in spirit form at its last position without spirit shock. If she was already dead, she returns as a ghost.

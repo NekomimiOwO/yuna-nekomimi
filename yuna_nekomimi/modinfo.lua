@@ -12,13 +12,13 @@ description = T([[
 Yuna - The Nekomimi
 
 - 150 Health, Hunger and Sanity. 100 Mana and Stamina.
-- Z enters feral stance. Move 40% faster, deal 50% more damage and see at night. Take 15% more combat damage. Hunger drains twice as fast while running and 15% faster at rest by default. Even standing still costs stamina.
+- Z enters feral stance. Move 25% faster, deal 25% more damage and see at night. Take 15% more combat damage. Hunger drains twice as fast while running and 15% faster at rest by default. Even standing still costs stamina.
 - X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
 - V meditates to recover mana, health, sanity and stamina at the cost of hunger. Shift + V charges the Spirit Bell.
-- Middle mouse blinks up to 5.5 units for 10 mana.
+- Middle mouse blinks up to 5.5 units for 20 mana (4 s cooldown).
 - Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
 - H raises the hood. With no hat, gain 70% rain protection.
-- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat is safe. Honey and honey-based foods are the exception to her meat diet.
+- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat causes no health damage and half the usual sanity loss. Honey and honey-based foods are the exception to her meat diet.
 - Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
 - Play fetch to befriend a Catcoon. Earn its trust to tame one companion, give it a collar and build it a home. Its spirit can return through a hollow stump.
 
@@ -28,13 +28,13 @@ https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 Yuna - Gata Espiritual
 
 - 150 de vida, fome e sanidade. 100 de mana e estamina.
-- Z ativa o modo selvagem. Ganhe 40% de velocidade, 50% de dano e visão noturna. Receba 15% a mais de dano de combate. Por padrão, a fome cai em dobro correndo e 15% mais rápido parada. Mesmo parada, Yuna gasta estamina.
+- Z ativa o modo selvagem. Ganhe 25% de velocidade, 25% de dano e visão noturna. Receba 15% a mais de dano de combate. Por padrão, a fome cai em dobro correndo e 15% mais rápido parada. Mesmo parada, Yuna gasta estamina.
 - X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
 - V medita para recuperar mana, vida, sanidade e estamina consumindo fome. Shift + V recarrega o Guizo Espiritual.
-- O botão do meio usa Blink de até 5,5 unidades por 10 de mana.
+- O botão do meio usa Blink de até 5,5 unidades por 20 de mana (4 s de recarga).
 - Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 - H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
-- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Come carne de monstro sem penalidades. Mel e derivados são a exceção à dieta de carne.
+- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Carne de monstro não tira vida e causa metade da perda normal de sanidade. Mel e derivados são a exceção à dieta de carne.
 - Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
 - Brinque de buscar para ganhar a confiança de um Catcoon. Domestique um companheiro, dê uma coleira a ele e construa seu lar. O espírito dele pode voltar pelo tronco.
 
@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.70"
+version = "1.9.71"
 
 forumthread = ""
 
@@ -154,7 +154,7 @@ configuration_options = {
     {
         name = "KEY_DODGE",
         label = T("Blink key", "Tecla de Blink"),
-        hover = T("Blink costs 10 mana and has a 1.5 s cooldown.", "Blink custa 10 de mana e recarrega em 1,5 s."),
+        hover = T("Blink costs 20 mana and has a 4 s cooldown.", "Blink custa 20 de mana e recarrega em 4 s."),
         options = {
             Choice(T("Middle mouse", "Botão do meio"), "MOUSEBUTTON_MIDDLE", true),
             Choice("C", "KEY_C"),
@@ -200,12 +200,12 @@ configuration_options = {
         label = T("Feral speed", "Velocidade selvagem"),
         hover = T("Movement speed bonus while on all fours.", "Bônus de velocidade ao andar de quatro."),
         options = {
-            Choice("+25%", 1.25),
-            Choice("+40%", 1.40, true),
+            Choice("+25%", 1.25, true),
+            Choice("+40%", 1.40),
             Choice("+50%", 1.50),
             Choice("+65%", 1.65),
         },
-        default = 1.40,
+        default = 1.25,
     },
     {
         name = "QUAD_HUNGER_MULT",
@@ -231,7 +231,7 @@ configuration_options = {
     {
         name = "CLAW_DAMAGE",
         label = T("Claw damage", "Dano das garras"),
-        hover = T("Base damage with empty hands. Feral stance multiplies it by 1.5.", "Dano base de mãos vazias. O modo selvagem multiplica esse valor por 1,5."),
+        hover = T("Base damage with empty hands. Feral stance multiplies it by 1.25.", "Dano base de mãos vazias. O modo selvagem multiplica esse valor por 1,25."),
         options = {
             Choice(T("27.2", "27,2"), 27.2, true),
             Choice(T("34 (Spear)", "34 (Lança)"), 34.0),

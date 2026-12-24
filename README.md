@@ -8,9 +8,9 @@ Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com a
 
 O idioma padrão dentro do mundo é inglês. Na lista em português, procure **Yuna - Gata Espiritual**. Em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
 
-## Instalação da versão 1.9.70
+## Instalação da versão 1.9.71
 
-1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.70.zip).
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.71.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
 4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. Aplique e reabra o mundo para usar as novas configurações. Reabra a engrenagem para ver os textos da Yuna no idioma salvo. Os botões do DST seguem o idioma do jogo. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
@@ -27,7 +27,7 @@ De quatro, Yuna ganha velocidade, dano e visão noturna. A fome cai ao dobro da 
 
 Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva. [Ver o capuz](FICHA_YUNA.md#capuz-e-alimentação) · [Hood guide in English](YUNA_GUIDE.md#hood-and-food)
 
-Yuna é carnívora. Carnes dão 15% a mais nos ganhos de vida, fome e sanidade, e pratos de peixe curam 25% a mais. A carne de monstro alimenta sem causar dano ou perda de sanidade.
+Yuna é carnívora. Carnes dão 15% a mais nos ganhos de vida, fome e sanidade, e pratos de peixe curam 25% a mais. A carne de monstro não causa dano de vida e aplica metade da perda normal de sanidade.
 
 A [ficha completa da personagem](FICHA_YUNA.md) reúne os atributos, passivas, habilidades, atalhos e custos.
 

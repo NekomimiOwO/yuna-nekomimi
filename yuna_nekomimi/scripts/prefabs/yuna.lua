@@ -89,6 +89,8 @@ end
 
 TUNING.YUNA_MAX_MANA = TUNING.YUNA_MAX_MANA or 100
 TUNING.YUNA_MAX_STAMINA = TUNING.YUNA_MAX_STAMINA or 100
+TUNING.YUNA_FERAL_DAMAGE_MULT = TUNING.YUNA_FERAL_DAMAGE_MULT or 1.25
+TUNING.YUNA_MONSTER_MEAT_SANITY_MULT = TUNING.YUNA_MONSTER_MEAT_SANITY_MULT or 0.5
 local MIN_FERAL_STAMINA = 15
 local FERAL_DAMAGE_TAKEN_MULT = 1.15
 local FERAL_CLAW_RANGE = 3
@@ -184,7 +186,7 @@ local function UpdateYunaCombat(inst)
     local combat = inst.components.combat
     combat:SetRange(is_quad and weapon == nil and FERAL_CLAW_RANGE or TUNING.DEFAULT_ATTACK_RANGE)
     if is_quad then
-        combat.externaldamagemultipliers:SetModifier(inst, 1.5, "yuna_quad_dmg")
+        combat.externaldamagemultipliers:SetModifier(inst, TUNING.YUNA_FERAL_DAMAGE_MULT, "yuna_quad_dmg")
         combat.externaldamagetakenmultipliers:SetModifier(inst, FERAL_DAMAGE_TAKEN_MULT, "yuna_quad_vulnerability")
     else
         combat.externaldamagemultipliers:RemoveModifier(inst, "yuna_quad_dmg")
@@ -612,7 +614,6 @@ local common_postinit = function(inst)
     inst:AddTag("nekomimi")
     inst:AddTag(FOODTYPE.MEAT .. "_eater")
     inst:AddTag("YUNA_HONEY_eater")
-    inst:AddTag("strongstomach")
 
     inst.MiniMapEntity:SetIcon("yuna.tex")
 
@@ -732,12 +733,16 @@ local master_postinit = function(inst)
 
     if inst.components.eater ~= nil then
         inst.components.eater:SetDiet({ FOODTYPE.MEAT, "YUNA_HONEY" })
-        inst.components.eater:SetStrongStomach(true)
 
         local old_custom_stats = inst.components.eater.custom_stats_mod_fn
         inst.components.eater.custom_stats_mod_fn = function(inst_eater, health_delta, hunger_delta, sanity_delta, food, feeder)
             if old_custom_stats ~= nil then
                 health_delta, hunger_delta, sanity_delta = old_custom_stats(inst_eater, health_delta, hunger_delta, sanity_delta, food, feeder)
+            end
+            local is_monster = food:HasTag("monstermeat")
+            local monster_sanity_mult = TUNING.YUNA_MONSTER_MEAT_SANITY_MULT or 0.5
+            if is_monster and health_delta < 0 then
+                health_delta = 0
             end
             if food:HasTag("edible_" .. FOODTYPE.MEAT) then
                 local fish = IsFishFood(food)
@@ -750,12 +755,17 @@ local master_postinit = function(inst)
                 end
                 if sanity_delta > 0 then
                     sanity_delta = sanity_delta * 1.15
+                elseif is_monster and sanity_delta < 0 then
+                    sanity_delta = sanity_delta * monster_sanity_mult
                 elseif food:HasTag("rawmeat") then
                     sanity_delta = 0
                 end
                 if fish then
-                    sanity_delta = math.max(0, sanity_delta) + FISH_SANITY_BONUS
+                    local base_sanity = is_monster and sanity_delta or math.max(0, sanity_delta)
+                    sanity_delta = base_sanity + FISH_SANITY_BONUS
                 end
+            elseif is_monster and sanity_delta < 0 then
+                sanity_delta = sanity_delta * monster_sanity_mult
             end
             return health_delta, hunger_delta, sanity_delta
         end

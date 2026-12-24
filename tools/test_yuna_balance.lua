@@ -28,7 +28,7 @@ TheWorld={ ismastersim=true, state={phase="day",isday=true}, HasTag=no }
 EQUIPSLOTS={HEAD=1,HANDS=2,BODY=3,YUNA_SPIRIT_BELL="yuna_spirit_bell"}
 FOODTYPE={MEAT="MEAT"}
 TUNING={TOTAL_DAY_TIME=480,GAMEMODE_STARTING_ITEMS={DEFAULT={}},WILSON_HUNGER_RATE=75/480,DEFAULT_ATTACK_RANGE=2,
-        YUNA_QUAD_SPEED_MULT=1.4,YUNA_QUAD_HUNGER_MULT=1.15,
+        YUNA_QUAD_SPEED_MULT=1.25,YUNA_QUAD_HUNGER_MULT=1.15,
         MOISTURE_SANITY_PENALTY_MAX=-1/18,MOISTURE_WET_THRESHOLD=35}
 AllPlayers,Ents={},{}
 local function modifiers()
@@ -327,10 +327,10 @@ near(c.combat.damage,27.2)
 player:SetYunaHood(true,true)
 near(c.moisture.waterproofnessmodifiers.v,.70)
 player:SetYunaQuadruped(true,false)
-near(c.combat.damage*c.combat.externaldamagemultipliers.v,40.8)
+near(c.combat.damage*c.combat.externaldamagemultipliers.v,34)
 player:SetYunaQuadruped(false,false)
-assert(player:HasTag("MEAT_eater") and player:HasTag("strongstomach") and not player:HasTag("OMNI_eater"))
-assert(#c.eater.diet==2 and c.eater.diet[1]==FOODTYPE.MEAT and c.eater.diet[2]=="YUNA_HONEY" and c.eater.strongstomach)
+assert(player:HasTag("MEAT_eater") and not player:HasTag("strongstomach") and not player:HasTag("OMNI_eater"))
+assert(#c.eater.diet==2 and c.eater.diet[1]==FOODTYPE.MEAT and c.eater.diet[2]=="YUNA_HONEY" and not c.eater.strongstomach)
 assert(player:HasTag("YUNA_HONEY_eater"))
 local dish=entity("fishsticks")
 dish:AddTag("preparedfood")
@@ -360,9 +360,16 @@ near(f,28.75)
 local monster=entity("monstermeat")
 monster:AddTag("edible_MEAT")
 monster:AddTag("monstermeat")
-h,f,s=mod(player,0,18,0,monster)
-assert(h==0 and s==0)
-near(f,20.7)
+monster:AddTag("rawmeat")
+h,f,s=mod(player,-20,18.75,-15,monster)
+assert(h==0)
+near(f,21.5625)
+near(s,-7.5)
+monster:RemoveTag("rawmeat")
+h,f,s=mod(player,-3,18.75,-10,monster)
+assert(h==0)
+near(f,21.5625)
+near(s,-5)
 h,f,s=mod(player,3,12,5,entity("carrot"))
 assert(h==3 and f==12 and s==5)
 do
@@ -506,7 +513,7 @@ do
     end
     assert(prey.components.health.currenthealth == 85 and fx.shadowstrike_slash_fx == 1)
     for _ = 1, 4 do prey._yuna_bleed_task.fn(prey) end
-    assert(prey.components.health.currenthealth == 61 and fx.minotaur_blood1 == 4 and not prey._yuna_bleed_task)
+    assert(prey.components.health.currenthealth == 69 and fx.minotaur_blood1 == 4 and not prey._yuna_bleed_task)
     SpawnPrefab = original_spawn
     TheWorld.state = worldstate
 end
@@ -686,7 +693,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.70" and cfg.YUNA_LANGUAGE=="en" and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.71" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -2322,10 +2329,10 @@ do
     dog.sg.sg.states.howl={}
     Spirit.Special(pilot,trip.seq)
     assert(dog.sg.currentstate.name=="howl")
-    pilot._yuna_dodge_cd=now+1.5
+    pilot._yuna_dodge_cd=now+4
     dog.components.combat.next_hit=now+2
     trip.task.fn(pilot)
-    assert(pilot._yuna_attack_time:value()==20 and pilot._yuna_blink_time:value()==15)
+    assert(pilot._yuna_attack_time:value()==20 and pilot._yuna_blink_time:value()==40)
     assert(pilot._yuna_special_time:value()==40)
 
     local function node()
@@ -2341,15 +2348,21 @@ do
     local ActionBar=require("widgets/yuna_action_bar")
     local bar=ActionBar(pilot,{can_attack=true,ghost=false})
     assert(#bar.slots==8 and bar.special.icon.texture=="yuna_howl.tex")
-    assert(bar.special.number.str=="4.0" and bar.blink.number.str=="1.5")
+    assert(bar.special.number.str=="4.0" and bar.blink.number.str=="4.0")
+    pilot._yuna_mana:set(190)
+    bar:Refresh()
+    assert(bar.low_mana==true)
+    pilot._yuna_mana:set(200)
+    bar:Refresh()
+    assert(bar.low_mana==false)
     now=now+2
     trip.task.fn(pilot)
     bar:Refresh()
-    assert(bar.special.shade.texture=="yuna_shade8.tex" and bar.blink.shade.hidden)
+    assert(bar.special.shade.texture=="yuna_shade8.tex" and bar.blink.shade.texture=="yuna_shade8.tex")
     now=now+2
     trip.task.fn(pilot)
     bar:Refresh()
-    assert(bar.special.shade.hidden and bar.special.number.str=="")
+    assert(bar.special.shade.hidden and bar.blink.shade.hidden and bar.special.number.str=="" and bar.blink.number.str=="")
     Spirit.Return(pilot,false)
     local peaceful=ActionBar(pilot,{can_attack=false,ghost=true})
     assert(#peaceful.slots==5 and peaceful.special.hidden)
@@ -3393,8 +3406,8 @@ do
     Skills.Dodge(pilot,90)
     Skills.Dodge(pilot,90)
     near(host.worldz,-3.5)
-    near(pilot:GetYunaMana(),mana-10)
-    near(pilot._yuna_dodge_cd,now+1.5)
+    near(pilot:GetYunaMana(),mana-20)
+    near(pilot._yuna_dodge_cd,now+4)
     assert(trails==1 and trip.sprinting and trip.direction==90 and hp.invincible)
     near(trip.blink_iframe_task.delay,.4)
     trip.blink_iframe_task.fn(host)
@@ -3469,8 +3482,8 @@ do
     near(controller.predicted_x,5)
     controller:OnRemoteDragWalking(7,2)
     near(controller.drag_x,7)
-    near(yuna:GetYunaMana(),mana-10)
-    near(yuna._yuna_dodge_cd,now+1.5)
+    near(yuna:GetYunaMana(),mana-20)
+    near(yuna._yuna_dodge_cd,now+4)
     now=now+.21
     controller:OnRemotePredictWalking(2,2,false,false,nil)
     near(controller.predicted_x,2)
