@@ -465,24 +465,15 @@ function Controls.UpdateHover(hoverer)
             elseif IsClientAnimal(target, player, nil) then
                 local combat = target:HasTag("yuna_can_attack")
                 local in_reach = player:GetDistanceSqToInst(target) <= 25
-                local colour = combat and { 1, 0.72, 0.52, 1 } or { 0.68, 0.96, 0.96, 1 }
                 local secondarystr = in_reach
                     and (combat and L.rmb_combat or L.rmb_passive)
                     or L.rmb_follow
-                local str = hoverer.str
-                if str == nil and target.GetDisplayName ~= nil then
-                    str = target:GetDisplayName()
-                    if str ~= nil then
-                        hoverer.text:SetColour(unpack(colour))
-                        hoverer.text:SetString(str)
-                        hoverer.text:Show()
-                    end
-                end
                 hoverer.secondarytext:SetString(secondarystr)
                 hoverer.secondarytext:Show()
-                PositionSecondaryBelowPrimary(hoverer)
-                local changed = hoverer.str ~= str or hoverer.secondarystr ~= secondarystr
-                hoverer.str = str
+                if hoverer.str ~= nil then
+                    PositionSecondaryBelowPrimary(hoverer)
+                end
+                local changed = hoverer.secondarystr ~= secondarystr
                 hoverer.secondarystr = secondarystr
                 if changed then
                     local pos = TheInput:GetScreenPosition()

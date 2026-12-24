@@ -9,6 +9,7 @@ local DAILY_LIMIT = 10
 local PET_TRUST = 40
 local REMARK_INTERVAL = 18
 local POINTS = { fetch = 2, meat = 2, fish = 4, pet = 2, company = 2 }
+local DAILY_CAP = { fetch = 3, pet = 3 }
 
 local function IsYuna(player)
     return player ~= nil and player:IsValid() and player.prefab == "yuna"
@@ -245,7 +246,7 @@ local function Reward(cat, player, kind, gain)
         end
     end
     if Bond.OnActivity then Bond.OnActivity(cat, player, record, kind) end
-    if (today[kind] or 0) >= (kind == "fetch" and 3 or 1) then
+    if (today[kind] or 0) >= (DAILY_CAP[kind] or 1) then
         if kind == "pet" then Speak(player, kind, record) end
         return record
     end

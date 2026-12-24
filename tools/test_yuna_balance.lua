@@ -730,7 +730,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.77" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.78" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -3016,13 +3016,15 @@ local function TestCompanionProgress()
     buddy.components.combat.target=rabbit
     assert(Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}))
     assert(not buddy.components.combat.target)
-    assert(record.trust==87)
+    assert(record.trust==89)
+    assert(Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}))
+    assert(record.trust==91 and record.today.pet==3 and record.today.points==6)
     local follower=buddy.components.follower
     follower.leader=p
     follower.StopFollowing=function(self) self.leader=nil end
     local tick=buddy._yuna_care_task.fn
     for i=1,24 do tick(buddy) end
-    assert(record.trust==89)
+    assert(record.trust==93)
     age=3*480
     tick(buddy)
     assert(record.contentment==70)
@@ -3030,7 +3032,7 @@ local function TestCompanionProgress()
     age=5*480
     tick(buddy)
     tick(buddy)
-    assert(record.trust==85 and record.contentment==50)
+    assert(record.trust==89 and record.contentment==50)
     do
         local Companion = require("yuna_catcoon_companion")
         local profile = {name="Teste",order="follow",hunt=false}
@@ -3046,8 +3048,8 @@ local function TestCompanionProgress()
             GetClientModRPC=function(mod,key) assert(mod=="yuna_catcoon") return key end
             SendModRPCToClient=function(key,id,guid,trust,care,hungry,personality,name,order,hunt,points,lives,level,xp,next_xp,hp,max_hp)
                 assert(key=="menu" and id==p.userid and guid==buddy.GUID)
-                assert(trust==85 and care==50 and not hungry and name=="Teste" and not hunt)
-                assert(points==4 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==150)
+                assert(trust==89 and care==50 and not hungry and name=="Teste" and not hunt)
+                assert(points==8 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==150)
                 called=true
             end
             assert(Companion.Menu({doer=p,target=buddy}) and called)
@@ -3231,7 +3233,7 @@ local function TestCompanionProgress()
         print("OK: Catcoon home order, indoor stay and late panel commands in both directions")
         tick(buddy)
         assert(profile.order=="follow" and not buddy._yuna_homebound and follower.leader==p)
-        assert(record.fed==0 and record.trust==85)
+        assert(record.fed==0 and record.trust==89)
         rpc.command(p,buddy.GUID,"free")
         assert(not follower.leader and profile.order=="free")
         record.contentment=0

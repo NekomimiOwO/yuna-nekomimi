@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.77** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.78** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -79,7 +79,7 @@ Antes de colocar a coleira, examine o Catcoon para conferir a confiança e o pro
 | Devolução da bolinha | +2 | 3 |
 | Dar carne | +2 | 1 |
 | Dar peixe | +4 | 1 |
-| Fazer carinho | +2 | 1 |
+| Fazer carinho | +2 | 3 |
 | Passar 60 segundos por perto enquanto ele segue Yuna | +2 | 1 |
 
 O limite é **10 pontos por dia** por dupla. Entregue a comida diretamente ao Catcoon. Aceita carne comum e de monstro crua, cozida ou seca, peixe, ovos e pratos que o DST classifica como carne. Aos 100, um único Catcoon da superfície se torna seu companheiro. O vínculo acompanha o morador quando ele entra e sai do tronco. Só a dona pode alimentá-lo, brincar com ele ou possuí-lo. Em Seguir, ele retoma a companhia ao reencontrar Yuna. A partir de 20 de confiança há um intervalo de um dia entre presentes automáticos.
@@ -102,7 +102,7 @@ A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pe
 - Em **Caçar**, o companheiro na superfície e a até 16 unidades da Yuna pode ajudar contra uma criatura que ela enfrenta. Ele precisa estar a até 12 unidades do alvo, ter mais vida atual que o adversário e manter mais de 40% da própria vida máxima. Nunca aceita duelos contra chefes, jogadores ou companheiros aliados. Para cães, aranhas e abelhas, contabiliza o grupo no raio de 9 unidades do alvo. Também conta inimigos próximos que já estejam atacando a dupla. Com vários inimigos, exige vida acima da soma de HP atual deles mais metade da soma do dano base por golpe.
 - Se perder essa vantagem ou estiver em Pacífico diante de um perigo, interrompe a luta e procura o tronco. Fica abrigado por pelo menos 30 segundos e depois retoma a ordem anterior. Sem um tronco utilizável, tenta se afastar do inimigo. As falas especiais ao examinar ou interagir são ocasionais e compartilham um intervalo de 18 segundos.
 - A **satisfação** começa em 100% na domesticação e cai **10 pontos percentuais por dia ativo da dona**. O aviso de fome surge abaixo de 40%. Mesmo a zero ele continua domesticado e obedece. A primeira leitura de um vínculo antigo converte o medidor anterior.
-- Peixe recupera 50 pontos de satisfação, carne grande 35, pequena 20 e carne de monstro 15. As três primeiras devoluções da bolinha dão 8 cada e o primeiro carinho dá 5 por dia. Um cochilo leve de pelo menos 5 s observado no tronco dá 10 e um ao ar livre perto da dona dá 5, cada um uma vez por dia. O morador guardado como número no tronco fechado não simula cochilos.
+- Peixe recupera 50 pontos de satisfação, carne grande 35, pequena 20 e carne de monstro 15. As três primeiras devoluções da bolinha dão 8 cada e os três primeiros carinhos dão 5 cada por dia. Um cochilo leve de pelo menos 5 s observado no tronco dá 10 e um ao ar livre perto da dona dá 5, cada um uma vez por dia. O morador guardado como número no tronco fechado não simula cochilos.
 - Ele ganha uma **Bolinha de Palha** uma vez por vínculo, inclusive nos saves antigos. Ela vai para o estoque do tronco ou para o inventário dele se a casa estiver indisponível ou cheia. Você pode recolhê-la. Não há reposição automática.
 - **Ficar** define uma referência na superfície. O Catcoon passeia e volta para perto desse ponto. Pode se afastar cerca de 12 unidades em uma caminhada. Dentro do tronco, Ficar mantém o companheiro na sala até você pedir Seguir, escolher Livre ou a visita terminar.
 - **Voltar para casa** vale para uma viagem. Quando ele chega ao tronco, passa para Livre. Se a IA estiver suspensa enquanto você visita o interior, o jogo simula o percurso a até 24 unidades do lar, desde que a rota esteja livre. Se o Catcoon atravessar enquanto o painel estiver aberto, reabra o painel perto dele antes de dar outra ordem.

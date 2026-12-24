@@ -4,11 +4,16 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.77](versoes/yuna_nekomimi-1.9.77.zip)
+> **Pacote atual** — [Yuna 1.9.78](versoes/yuna_nekomimi-1.9.78.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.78 — Carinho no Catcoon (3×/dia) e hover de fantasma sem piscada
+
+- **Carinho no Catcoon até 3× por dia.** Fazer carinho em um Catcoon (a partir de 40 de confiança ou já domesticado) agora soma `+2` de confiança e `+5` de satisfação até **3 vezes por dia** (`DAILY_CAP.pet = 3` em `yuna_catcoon_bond.lua`), mantendo o limite geral de `10` pontos diários por dupla.
+- **Hover no modo fantasma sem piscada.** Removido o texto principal de fallback colorido em `yuna_spirit_controls.lua` ao passar o mouse sobre criaturas possuíveis como fantasma; agora aparece apenas o texto nativo do jogo (ex.: `Haunt Catcoon`) acima da dica de botão direito para possuir, mantendo `M1` e `Espaço` intactos para `Haunt`.
 
 ## 1.9.77 — Correção crítica da saída de possessão como fantasma e QA completo
 
