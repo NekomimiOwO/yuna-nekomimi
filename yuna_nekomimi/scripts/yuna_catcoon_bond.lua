@@ -223,7 +223,7 @@ function Bond.Restore(inst, bond)
         if bond.owner then
             if bond.stored_hp ~= nil and bond.stored_at ~= nil then
                 local elapsed = math.max(0, TimeOfDay() - bond.stored_at)
-                bond.stored_hp = bond.stored_hp + math.floor(elapsed / TICK)
+                bond.stored_hp = bond.stored_hp + elapsed * (Progress.MaxHealth(bond) / DAY)
             end
             bond.stored_at = nil
             Progress.Apply(inst)
@@ -323,7 +323,11 @@ Tick = function(cat)
             and sleeper:GetTimeAsleep() >= TICK
         local in_stump = cat._yuna_den_home ~= nil and not (cat.components.combat and cat.components.combat.target)
         if (nap or in_stump) and health:IsHurt() then
-            health:DoDelta(1, true, nap and "yuna_catcoon_nap" or "yuna_catcoon_den")
+            local max = health.maxhealth or TUNING.CATCOON_LIFE or 150
+            local heal = math.min(max * TICK / DAY, max - (health.currenthealth or 0))
+            if heal > 0 then
+                health:DoDelta(heal, true, nap and "yuna_catcoon_nap" or "yuna_catcoon_den")
+            end
         end
         if bond.heal_to_full and not health:IsHurt() then
             bond.heal_to_full = nil

@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.83](versoes/yuna_nekomimi-1.9.83.zip)
+> **Pacote atual** — [Yuna 1.9.84](versoes/yuna_nekomimi-1.9.84.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 1.9.84 — Regeneração proporcional do Catcoon (100% em 1 dia)
+
+- **Regeneração proporcional à vida máxima.** O cochilo leve e o descanso dentro do tronco oco (aberto ou fechado) agora recuperam **100% da vida máxima em 1 dia de jogo (`480 s`)** independentemente do nível — `maxhealth / 480` por segundo (~`1,04%` a cada `5 s`, metade da vida em meio dia). No nível 1 (`150 HP`), cada tick cura `1,5625 HP`; no nível 20 (`455 HP`), `~4,74 HP`. Adicionado `Progress.MaxHealth(bond)` para calcular a taxa correta antes de `Progress.Apply` ao sair do tronco fechado.
+- **Voltar para casa com tempo proporcional.** `Companion.GoingHome` agora agenda `Routine.Recover` por `math.ceil(missing / max * TUNING.TOTAL_DAY_TIME)` segundos (ex.: faltando 50% da vida em qualquer nível = `240 s`, meio dia).
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Testado com pasta temporária `yuna_nekomimi_srvtest` (removida ao final) confirmando: `Y1984_FEED` (`100 -> 100 -> 120 -> 140 -> 150`), regeneração proporcional no nível 1 acordado no tronco aberto (`120 -> 124,6875` em 3 ticks), **Voltar para casa** no nível 20 a 50% (`227,5 / 455 HP`, espera de `240 s`, retorno com `455,00 / 455 HP` e `stored_at == nil`), e `CanLeave` bloqueado enquanto ferido com `heal_to_full` até receber **Seguir**.
 
 ## 1.9.83 — Cura do Catcoon no tronco oco e com carne/peixe
 

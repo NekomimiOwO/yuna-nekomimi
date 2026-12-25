@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.83" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.84" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -4161,7 +4161,7 @@ do
     assert(h.currenthealth==140)
     elapsed=5
     task.fn(cat)
-    assert(h.currenthealth==141)
+    near(h.currenthealth,140+150*5/480)
     deep=true
     task.fn(cat)
     deep=false
@@ -4170,7 +4170,7 @@ do
     cat._yuna_pilot=nil
     light=false
     task.fn(cat)
-    assert(h.currenthealth==141)
+    near(h.currenthealth,140+150*5/480)
     cat._yuna_den_home={}
     light=true
     for i=1,12 do task.fn(cat) end
@@ -4882,52 +4882,78 @@ do
     local den = entity("catcoonden")
     den.components.childspawner = { childreninside = 0 }
 
-    -- Closed stump healing: 0s -> 110, 35s -> 117 (+7), 100s from 145 -> clamped to 150.
+    -- Closed stump healing (proportional: 100% max HP in 1 day / 480s, 50% in 240s).
     local cat, stat, reset = make_heal_cat()
     Bond.Move(cat, den)
     assert(den._yuna_bond.stored_hp == 110 and den._yuna_bond.stored_at ~= nil)
     local restored = make_heal_cat()
     Bond.Restore(restored, den._yuna_bond)
-    assert(restored.components.health.currenthealth == 110 and restored._yuna_bond.stored_at == nil)
+    near(restored.components.health.currenthealth, 110)
+    assert(restored._yuna_bond.stored_at == nil)
 
-    restored.components.health.currenthealth = 110
+    restored.components.health.currenthealth = 75
     Bond.Move(restored, den)
-    TheWorld.state.time = 35 / 480
+    TheWorld.state.time = 240 / 480
     local restored2 = make_heal_cat()
     Bond.Restore(restored2, den._yuna_bond)
-    assert(restored2.components.health.currenthealth == 117 and restored2._yuna_bond.stored_at == nil,
-        "closed stump must heal +1 HP per 5s")
+    near(restored2.components.health.currenthealth, 150)
+    assert(restored2._yuna_bond.stored_at == nil, "closed stump must heal 50% HP in half a day")
 
     restored2.components.health.currenthealth = 145
     Bond.Move(restored2, den)
-    TheWorld.state.time = 135 / 480
+    TheWorld.state.time = 340 / 480
     local restored3 = make_heal_cat()
     Bond.Restore(restored3, den._yuna_bond)
     assert(restored3.components.health.currenthealth == 150)
+
+    -- Level 20 (455 HP): 240s inside closed stump heals 227.5 -> 455.
+    local l20 = make_heal_cat()
+    l20._yuna_bond.level = 20
+    Progress.Apply(l20)
+    assert(l20.components.health.maxhealth == 455)
+    l20.components.health.currenthealth = 227.5
+    Bond.Move(l20, den)
+    TheWorld.state.time = 580 / 480
+    local l20_out = make_heal_cat()
+    Bond.Restore(l20_out, den._yuna_bond)
+    assert(l20_out.components.health.maxhealth == 455)
+    near(l20_out.components.health.currenthealth, 455)
 
     -- Death clears stored_at as well as stored_hp.
     restored3._yuna_bond.stored_hp, restored3._yuna_bond.stored_at = 99, 10
     Progress.OnDeath(restored3._yuna_bond)
     assert(restored3._yuna_bond.stored_hp == nil and restored3._yuna_bond.stored_at == nil)
 
-    -- Open stump healing: awake inside stump heals +1 (yuna_catcoon_den), napping inside heals once (yuna_catcoon_nap).
+    -- Open stump healing: awake inside stump heals maxhealth * 5 / 480 (yuna_catcoon_den), napping heals once (yuna_catcoon_nap).
     local open_cat, open_stat, open_reset = make_heal_cat()
+    local tick_l1 = 150 * 5 / 480
     open_cat.components.health.currenthealth = 120
     open_cat._yuna_den_home = {}
     open_cat._yuna_care_task.fn(open_cat)
     local cause, count = open_stat()
-    assert(open_cat.components.health.currenthealth == 121 and cause == "yuna_catcoon_den" and count == 1)
+    near(open_cat.components.health.currenthealth, 120 + tick_l1)
+    assert(cause == "yuna_catcoon_den" and count == 1)
     open_reset()
     open_cat.components.sleeper.asleep, open_cat.components.sleeper.elapsed = true, 5
     open_cat._yuna_care_task.fn(open_cat)
     cause, count = open_stat()
-    assert(open_cat.components.health.currenthealth == 122 and cause == "yuna_catcoon_nap" and count == 1,
+    near(open_cat.components.health.currenthealth, 120 + 2 * tick_l1)
+    assert(cause == "yuna_catcoon_nap" and count == 1,
         "must not double-heal while napping inside open stump")
     open_reset()
     open_cat.components.sleeper.asleep = false
     open_cat.components.combat.target = entity("spider")
     open_cat._yuna_care_task.fn(open_cat)
-    assert(open_cat.components.health.currenthealth == 122)
+    near(open_cat.components.health.currenthealth, 120 + 2 * tick_l1)
+
+    -- Open stump healing scales at Level 20 (455 HP).
+    local open_l20 = make_heal_cat()
+    open_l20._yuna_bond.level = 20
+    Progress.Apply(open_l20)
+    open_l20.components.health.currenthealth = 300
+    open_l20._yuna_den_home = {}
+    open_l20._yuna_care_task.fn(open_l20)
+    near(open_l20.components.health.currenthealth, 300 + 455 * 5 / 480)
 
     -- Feeding meat/fish heals +20 HP (clamped at max); collector gifts and hostile feedings do not heal.
     local fed_cat = make_heal_cat()
@@ -4965,10 +4991,21 @@ do
     local home_exit = { hole = home_den, cx = 0, cz = 0, visitors = {} }
     home_cat._yuna_den_home = home_exit
     Companion.GoingHome(home_cat, home_cat._yuna_bond)
-    assert(home_cat._yuna_bond.heal_to_full == true and Routine.Wait(home_cat._yuna_bond) >= 200,
+    near(Routine.Wait(home_cat._yuna_bond), 128)
+    assert(home_cat._yuna_bond.heal_to_full == true,
         "going home hurt must schedule full recovery rest")
     assert(not CatcoonBurrow.CanLeave(home_exit, home_cat),
         "hurt Catcoon sent home must stay inside stump")
+
+    -- Level 20 at 50% HP (227.5 / 455) waits 240s (half a day).
+    local home_l20 = make_heal_cat()
+    home_l20._yuna_bond.level = 20
+    Progress.Apply(home_l20)
+    home_l20.components.health.currenthealth = 227.5
+    home_l20._yuna_bond.collar = { order = "home", hunt = false }
+    Companion.GoingHome(home_l20, home_l20._yuna_bond)
+    near(Routine.Wait(home_l20._yuna_bond), 240)
+    assert(home_l20._yuna_bond.heal_to_full == true)
 
     -- Follow order overrides heal_to_full immediately.
     Ents[home_cat.GUID] = home_cat
@@ -5003,4 +5040,4 @@ do
     TheWorld._yuna_companions = old_companions
     TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
 end
-print("OK: 1.9.83 stump healing (open/closed), meat/fish +20 HP heal, and go-home recovery")
+print("OK: 1.9.84 proportional 1-day stump/nap healing (L1/L20), meat/fish +20 HP heal, and go-home recovery")

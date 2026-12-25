@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.83** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.84** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -103,7 +103,7 @@ A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pe
 - Em **Caçar**, o companheiro na superfície e a até 16 unidades da Yuna pode ajudar contra uma criatura que ela enfrenta. Ele precisa estar a até 12 unidades do alvo, ter mais vida atual que o adversário e manter mais de 40% da própria vida máxima. Nunca aceita duelos contra chefes, jogadores ou companheiros aliados. Para cães, aranhas e abelhas, contabiliza o grupo no raio de 9 unidades do alvo. Também conta inimigos próximos que já estejam atacando a dupla. Com vários inimigos, exige vida acima da soma de HP atual deles mais metade da soma do dano base por golpe.
 - Se perder essa vantagem ou estiver em Pacífico diante de um perigo, interrompe a luta e procura o tronco. Fica abrigado por pelo menos 30 segundos e depois retoma a ordem anterior. Sem um tronco utilizável, tenta se afastar do inimigo. As falas especiais ao examinar ou interagir são ocasionais e compartilham um intervalo de 18 segundos.
 - A **satisfação** começa em 100% na domesticação e cai **10 pontos percentuais por dia ativo da dona**. O aviso de fome surge abaixo de 40%. Mesmo a zero ele continua domesticado e obedece. A primeira leitura de um vínculo antigo converte o medidor anterior.
-- Peixe recupera 50 pontos de satisfação, carne grande 35, pequena 20 e carne de monstro 15. Dar carne ou peixe ao companheiro domesticado também recupera **20 de vida**. As três primeiras devoluções da bolinha dão 8 cada e os três primeiros carinhos dão 5 cada por dia. Um cochilo leve de pelo menos 5 s observado no tronco dá 10 e um ao ar livre perto da dona dá 5, cada um uma vez por dia. Descansar dentro do tronco oco (aberto ou fechado) regenera **+1 de vida a cada 5 s**, na mesma taxa do cochilo leve (sem acumular em dobro se estiver cochilando lá dentro).
+- Peixe recupera 50 pontos de satisfação, carne grande 35, pequena 20 e carne de monstro 15. Dar carne ou peixe ao companheiro domesticado também recupera **20 de vida**. As três primeiras devoluções da bolinha dão 8 cada e os três primeiros carinhos dão 5 cada por dia. Um cochilo leve de pelo menos 5 s observado no tronco dá 10 e um ao ar livre perto da dona dá 5, cada um uma vez por dia. Descansar dentro do tronco oco (aberto ou fechado) regenera **100% da vida máxima em 1 dia (`480 s`, cerca de `1,04%` a cada `5 s`; metade da vida em meio dia)**, independentemente do nível (sem acumular em dobro se estiver cochilando lá dentro).
 - Ele ganha uma **Bolinha de Palha** uma vez por vínculo, inclusive nos saves antigos. Ela vai para o estoque do tronco ou para o inventário dele se a casa estiver indisponível ou cheia. Você pode recolhê-la. Não há reposição automática.
 - **Ficar** define uma referência na superfície. O Catcoon passeia e volta para perto desse ponto. Pode se afastar cerca de 12 unidades em uma caminhada. Dentro do tronco, Ficar mantém o companheiro na sala até você pedir Seguir, escolher Livre ou a visita terminar.
 - **Voltar para casa** vale para uma viagem. Quando ele chega ao tronco, passa para Livre. Se estiver **ferido**, permanece descansando no tronco até recuperar a **vida cheia** (ou até você ordenar **Seguir**). Se a IA estiver suspensa enquanto você visita o interior, o jogo simula o percurso a até 24 unidades do lar, desde que a rota esteja livre. Se o Catcoon atravessar enquanto o painel estiver aberto, reabra o painel perto dele antes de dar outra ordem.
@@ -211,7 +211,7 @@ O ritual ou o fragmento faz a aparição sumir do ninho assim que inicia o retor
 
 **Fragmento de Alma.** Tem **20% de chance** de aparecer quando um Catcoon selvagem perde uma vida do tronco, desde que Yuna dê o golpe final ou cause dano nos **20 segundos** anteriores. Dano de uma criatura que ela esteja possuindo também conta. O fragmento vem da vida já descontada pelo jogo.
 
-**Cochilo.** A cada 5 segundos, o jogo verifica se o companheiro ferido já passou pelo menos 5 segundos em sono leve. Se passou, ele recupera **1 HP**. A cura para ao acordar, durante o sono profundo e na possessão.
+**Cochilo.** A cada 5 segundos, o jogo verifica se o companheiro ferido já passou pelo menos 5 segundos em sono leve. Se passou, ele recupera proporcionalmente à vida máxima (**100% em 1 dia / `480 s`**, cerca de `1,04%` por tick de `5 s`; metade da vida em meio dia), independentemente do nível. A cura para ao acordar, durante o sono profundo e na possessão.
 
 ![Sprites do Fragmento de Alma e do espírito do Catcoon](tools/sprites_catcoon/sprites.png)
 

@@ -24,6 +24,11 @@ function Progress.Status(bond)
     return level, bond.xp or 0, Required(level)
 end
 
+function Progress.MaxHealth(bond)
+    local level = bond and bond.level or 1
+    return (TUNING.CATCOON_LIFE or 150) + HealthBonus(level)
+end
+
 function Progress.Apply(cat)
     local bond = cat._yuna_bond
     if not bond or not bond.owner then return end
@@ -31,7 +36,7 @@ function Progress.Apply(cat)
     local health = cat.components.health
     -- SetMaxHealth heals to full. Keep current HP when changing the ceiling,
     -- including when a living Catcoon is reconstructed from a stump.
-    local max = (TUNING.CATCOON_LIFE or 150) + HealthBonus(level)
+    local max = Progress.MaxHealth(bond)
     local current = bond.stored_hp or health.currenthealth
     bond.stored_hp = nil
     health.maxhealth = max

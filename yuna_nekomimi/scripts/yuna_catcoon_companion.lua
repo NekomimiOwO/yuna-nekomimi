@@ -424,9 +424,10 @@ function Companion.GoingHome(cat, bond)
     end
     local health = sent_home and cat.components.health or nil
     if health and not health:IsDead() and health.IsHurt and health:IsHurt() then
-        local missing = math.ceil(math.max(0, (health.maxhealth or 0) - (health.currenthealth or 0)))
-        if missing > 0 then
-            Routine.Recover(bond, missing * 5)
+        local max = health.maxhealth or 0
+        local missing = math.max(0, max - (health.currenthealth or 0))
+        if max > 0 and missing > 0 then
+            Routine.Recover(bond, math.ceil(missing / max * TUNING.TOTAL_DAY_TIME))
         end
     end
     if bond.retreating then
