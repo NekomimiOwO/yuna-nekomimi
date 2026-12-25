@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.0](versoes/yuna_nekomimi-2.0.0.zip)
+> **Pacote atual** — [Yuna 2.0.1](versoes/yuna_nekomimi-2.0.1.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.1 — Correção da cura no tronco movido e virada do dia
+
+- **Correção crítica: tronco movido com o Kit de Mudança apagava a cura.** Em `yuna_catcoon_home.lua`, o evento `childgoinghome` dentro de `Reserve` salvava `state.health` antigo e, ao sair do tronco (`spawner.onspawned`), sobrescrevia a vida já curada por `Bond.Restore`. O listener foi removido e o fallback legado `state.health` agora só roda se o vínculo não tiver `bond.stored_hp`, sendo limpo em seguida.
+- **Correção na virada da meia-noite (`ms_cyclecomplete`).** Conferido em `scripts/components/clock.lua` do DST: `_world:PushEvent("ms_cyclecomplete", _cycles:value())` dispara na hora da virada, enquanto `TheWorld.state.cycles` só atualiza no frame seguinte via `cycleschanged`. `Routine.Now()` agora escuta `ms_cyclecomplete` uma única vez em `TheWorld` e `Bond` reutiliza `Routine.Now()`, evitando que `elapsed` zere se o Catcoon sair do tronco no mesmo tick em que o dia vira.
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Testado com pasta temporária `yuna_nekomimi_srvtest` (removida ao final) confirmando os 3 cenários no nível 20 (`227,5 / 455 HP`, espera de `240 s`): tronco normal acordado (`auto=true`, `out_hp=455,00/455`), tronco fora de tela/dormindo cruzando a meia-noite (`now=244,2->484,2`, `queued=true`, `out_hp=455,00/455`) e tronco movido com o Kit de Mudança (`house_health=nil`, `out_hp=455,00/455`).
 
 ## 2.0.0 — Lançamento Público (Steam Workshop)
 

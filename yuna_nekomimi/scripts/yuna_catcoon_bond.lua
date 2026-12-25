@@ -23,7 +23,7 @@ local function Age(player)
 end
 
 local function TimeOfDay()
-    return (TheWorld.state.cycles + TheWorld.state.time) * DAY
+    return Routine.Now()
 end
 
 local function Say(player, text)

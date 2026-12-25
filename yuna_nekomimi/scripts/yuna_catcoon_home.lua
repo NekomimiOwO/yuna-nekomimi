@@ -61,14 +61,14 @@ local function Reserve(den, state)
     end
     local spawned = spawner.onspawned
     spawner:SetSpawnedFn(function(inst, child)
+        local had_stored = inst._yuna_bond ~= nil and inst._yuna_bond.stored_hp ~= nil
         if spawned then spawned(inst, child) end
         if state.health then
-            child.components.health:SetCurrentHealth(state.health)
+            if not had_stored and child.components.health and not child.components.health:IsDead() then
+                child.components.health:SetCurrentHealth(math.min(state.health, child.components.health.maxhealth))
+            end
             state.health = nil
         end
-    end)
-    den:ListenForEvent("childgoinghome", function(_, data)
-        state.health = data.child.components.health.currenthealth
     end)
     -- The vanilla wake callback refills an exhausted stump after a season.
     den.OnEntityWake = nil

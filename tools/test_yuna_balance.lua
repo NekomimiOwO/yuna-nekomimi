@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.0" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.1" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -5041,3 +5041,97 @@ do
     TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
 end
 print("OK: 1.9.84 proportional 1-day stump/nap healing (L1/L20), meat/fish +20 HP heal, and go-home recovery")
+
+-- 2.0.1 regression checks: moved/reserved stump preserves healed HP + legacy fallback + midnight rollover.
+do
+    local Bond = require("yuna_catcoon_bond")
+    local Progress = require("yuna_catcoon_progress")
+    local Fetch = require("yuna_fetch")
+    local Home = require("yuna_catcoon_home")
+    local Routine = require("yuna_catcoon_routine")
+    local old_cycles, old_time = TheWorld.state.cycles, TheWorld.state.time
+    local old_companions = TheWorld._yuna_companions
+    local old_remove = RemoveFromRegrowthManager
+    local old_listen, old_watch, old_pending = TheWorld.ListenForEvent, TheWorld._yuna_cycle_watch, TheWorld._yuna_pending_cycle
+    local listeners = {}
+    TheWorld.ListenForEvent = function(self, name, fn)
+        listeners[name] = listeners[name] or {}
+        table.insert(listeners[name], fn)
+    end
+    TheWorld._yuna_cycle_watch = nil
+    TheWorld._yuna_pending_cycle = nil
+    RemoveFromRegrowthManager = noop
+    TheWorld._yuna_companions = {}
+
+    local function make_res_cat(owner_id)
+        local c = entity("catcoon")
+        c.components.health = {
+            currenthealth = 227.5, maxhealth = 455,
+            IsDead = function(self) return self.currenthealth <= 0 end,
+            IsHurt = function(self) return self.currenthealth < self.maxhealth end,
+            SetCurrentHealth = function(self, v) self.currenthealth = v end,
+            DoDelta = function(self, n) self.currenthealth = math.max(0, math.min(self.maxhealth, self.currenthealth + n)) end,
+            ForceUpdateHUD = noop,
+        }
+        c.components.combat = { target = nil, CalcDamage = function() return 44 end }
+        c.components.follower = { GetLeader = noop, AddLoyaltyTime = noop, StopFollowing = noop }
+        c.components.inspectable = {}
+        c.components.trader = { test = no, onaccept = noop, SetAcceptTest = function(self, fn) self.test = fn end }
+        c.components.trader.inst = c
+        Bond.Attach(c)
+        return c
+    end
+
+    local owner_id = "KU_201_OWNER"
+    local den = entity("catcoonden")
+    den.OnLoad, den.OnSave, den.lives_left = noop, noop, 5
+    local sp = {
+        childreninside = 1, childrenoutside = {}, regening = true, spawning = true,
+        StopRegen = noop, StartRegen = noop, StopSpawning = noop,
+        SetMaxChildren = noop, CanSpawn = yes,
+        SetSpawnedFn = function(self, fn) self.onspawned = fn end,
+    }
+    den.components.childspawner = sp
+    Fetch.AttachStump(den)
+    Home.AttachStump(den)
+    den:OnLoad({ yuna_house = { owner = owner_id, seed = 42 } })
+
+    TheWorld.state.cycles, TheWorld.state.time = 5, 0.5
+    local cat = make_res_cat(owner_id)
+    Bond.Restore(cat, { owner = owner_id, level = 20, players = { [owner_id] = { trust = 100, fed = 0, contentment = 100 } } })
+    Progress.Apply(cat)
+    cat.components.health.currenthealth = 227.5
+    den:PushEvent("childgoinghome", { child = cat })
+    assert(den._yuna_house.health == nil, "Reserve must not save stale state.health on childgoinghome")
+    assert(den._yuna_bond.stored_hp == 227.5 and den._yuna_bond.stored_at ~= nil)
+
+    -- Advance across midnight with ms_cyclecomplete firing before TheWorld.state.cycles catches up.
+    TheWorld.state.time = 0.01
+    local _ = Routine.Now()
+    for _, fn in ipairs(listeners.ms_cyclecomplete or {}) do fn(TheWorld, 6) end
+    local elapsed_check = Routine.Now() - den._yuna_bond.stored_at
+    near(elapsed_check, (0.51) * 480)
+    local out = make_res_cat(owner_id)
+    sp.onspawned(den, out)
+    assert(out.components.health.maxhealth == 455)
+    near(out.components.health.currenthealth, 455)
+
+    -- Legacy save fallback: state.health applies ONLY when bond lacks stored_hp, and is cleared.
+    den._yuna_house.health = 90
+    den._yuna_bond = { owner = owner_id, level = 20, players = { [owner_id] = { trust = 100, fed = 0, contentment = 100 } } }
+    local legacy = make_res_cat(owner_id)
+    sp.onspawned(den, legacy)
+    near(legacy.components.health.currenthealth, 90)
+    assert(den._yuna_house.health == nil)
+
+    -- Once TheWorld.state.cycles catches up, pending cycle clears cleanly.
+    TheWorld.state.cycles = 6
+    near(Routine.Now(), (6 + 0.01) * 480)
+    assert(TheWorld._yuna_pending_cycle == nil)
+
+    TheWorld.ListenForEvent, TheWorld._yuna_cycle_watch, TheWorld._yuna_pending_cycle = old_listen, old_watch, old_pending
+    RemoveFromRegrowthManager = old_remove
+    TheWorld._yuna_companions = old_companions
+    TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
+end
+print("OK: 2.0.1 reserved stump preserves healed HP, legacy fallback works, and midnight rollover stays monotonic")

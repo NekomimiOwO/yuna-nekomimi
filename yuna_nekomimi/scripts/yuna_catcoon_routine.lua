@@ -5,8 +5,25 @@ local REST = { {150,240}, {90,150}, {60,90}, {30,60}, {15,30} }
 local OUTSIDE = { 30, 150, 105, 120, 150, 180 }
 
 local function Now()
-    return (TheWorld.state.cycles + TheWorld.state.time) * DAY
+    if TheWorld and TheWorld.ListenForEvent and not TheWorld._yuna_cycle_watch then
+        TheWorld._yuna_cycle_watch = true
+        TheWorld:ListenForEvent("ms_cyclecomplete", function(world, cycles)
+            if type(cycles) == "number" then world._yuna_pending_cycle = cycles end
+        end)
+    end
+    local cycles = TheWorld.state.cycles or 0
+    local time = TheWorld.state.time or 0
+    local pending = TheWorld and TheWorld._yuna_pending_cycle
+    if pending ~= nil then
+        if cycles >= pending then
+            TheWorld._yuna_pending_cycle = nil
+        elseif time < .5 then
+            cycles = pending
+        end
+    end
+    return (cycles + time) * DAY
 end
+Routine.Now = Now
 
 local function Rank(trust)
     return math.clamp(math.floor((trust or 0) / 20) + 1, 1, #MOODS)

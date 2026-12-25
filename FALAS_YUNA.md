@@ -1,6 +1,6 @@
 # Falas da Yuna
 
-**Versão 2.0.0** · **68 falas ativas** · 50 automáticas e 18 de exame
+**Versão 2.0.1** · **68 falas ativas** · 50 automáticas e 18 de exame
 
 Para sugerir uma troca, copie o identificador da linha e escreva o novo texto em português, inglês ou nos dois idiomas. Os textos nas tabelas reproduzem o mod. As condições foram resumidas para revisão.
 
