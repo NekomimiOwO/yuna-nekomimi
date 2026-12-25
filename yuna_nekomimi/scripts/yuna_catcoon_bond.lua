@@ -8,8 +8,8 @@ local TICK = 5
 local DAILY_LIMIT = 20
 local PET_TRUST = 40
 local REMARK_INTERVAL = 18
-local POINTS = { fetch = 2, meat = 2, fish = 4, pet = 2, company = 2 }
-local DAILY_CAP = { fetch = 3, pet = 3 }
+local POINTS = { fetch = 2, meat = 2, fish = 4, pet = 2, company = 2, gift = 1 }
+local DAILY_CAP = { fetch = 3, meat = 2, fish = 2, pet = 3, company = 2, gift = 3 }
 
 local function IsYuna(player)
     return player ~= nil and player:IsValid() and player.prefab == "yuna"
@@ -161,7 +161,8 @@ local function Speak(player, kind, record)
     elseif kind == "fetch" then
         return Say(player, Daily(record).fetch == 1 and L.bond_fetch or L.bond_fetch_again)
     end
-    Say(player, L["bond_" .. kind])
+    local text = L["bond_" .. kind]
+    if text then Say(player, text) end
 end
 
 local function MaintainLoyalty(cat, player)
@@ -366,9 +367,12 @@ Tick = function(cat)
     end
     if follower:GetLeader() == player and cat:IsNear(player, 10) then
         local today = Daily(record)
-        if not today.company then
+        if (today.company or 0) < (DAILY_CAP.company or 1) then
             today.seconds = today.seconds + TICK
-            if today.seconds >= 60 then Reward(cat, player, "company") end
+            if today.seconds >= 60 then
+                today.seconds = 0
+                Reward(cat, player, "company")
+            end
         end
     end
 end
@@ -395,14 +399,44 @@ local function HookTrader(cat)
             return false
         end
         return accepts(inst, item, giver, count) or FoodKind(giver, item) ~= nil
-            or (IsYuna(giver) and GetRecord(inst, giver) ~= nil and Bond.IsGift and Bond.IsGift(item))
+            or (IsYuna(giver) and Bond.IsGift and Bond.IsGift(item))
     end)
+    local accept_gift = trader.AcceptGift
+    if accept_gift ~= nil then
+        trader.AcceptGift = function(self, giver, item, count, ...)
+            local yuna_gift = IsYuna(giver) and item ~= nil and Bond.IsGift and Bond.IsGift(item)
+            local inv = yuna_gift and self.inst.components.inventory or nil
+            if not inv then
+                return accept_gift(self, giver, item, count, ...)
+            end
+            local prev_give = inv.GiveItem
+            local skipped
+            inv.GiveItem = function(inv_self, given, ...)
+                if not skipped and given ~= nil and Bond.IsGift(given) then
+                    skipped = given
+                    return true
+                end
+                return prev_give(inv_self, given, ...)
+            end
+            local ok, res = pcall(accept_gift, self, giver, item, count, ...)
+            inv.GiveItem = prev_give
+            if not ok then error(res, 0) end
+            if skipped ~= nil and skipped:IsValid() then
+                skipped:Remove()
+            end
+            return res
+        end
+    end
     trader.onaccept = function(inst, giver, item, count)
         local kind, gain = FoodKind(giver, item)
         local hostile = inst.components.combat.target == giver
         local gift = IsYuna(giver) and not hostile and Bond.IsGift and Bond.IsGift(item)
         receive(inst, giver, item, count)
-        if gift then Bond.OnGift(inst, giver, GetRecord(inst, giver)) end
+        if gift and item ~= nil and item:IsValid() then item:Remove() end
+        if gift then
+            local record = Reward(inst, giver, "gift")
+            if Bond.OnGift then Bond.OnGift(inst, giver, record) end
+        end
         if inst._yuna_bond and inst._yuna_bond.owner and Bond.MayFollow and not Bond.MayFollow(inst) then
             inst.components.follower:StopFollowing()
         end

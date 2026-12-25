@@ -8,14 +8,14 @@ Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com a
 
 O idioma padrão dentro do mundo é inglês. Na lista em português, procure **Yuna - Gata Espiritual**. Em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
 
-## Instalação da versão 1.9.80
+## Instalação da versão 1.9.81
 
-1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.80.zip).
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-1.9.81.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
 4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. Aplique e reabra o mundo para usar as novas configurações. Reabra a engrenagem para ver os textos da Yuna no idioma salvo. Os botões do DST seguem o idioma do jogo. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
 
-O ZIP da versão contém os 90 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
+O ZIP da versão contém os 93 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
 
 ## Ficha da Yuna
 
@@ -42,7 +42,22 @@ A [ficha completa da personagem](FICHA_YUNA.md) reúne os atributos, passivas, h
 
 ## Companheiro Catcoon
 
-Brinque de buscar com a **Bolinha de Palha** e conquiste a confiança de um Catcoon selvagem com brincadeiras, comida e carinho. Ao chegar a 100 de confiança, Yuna pode ter um companheiro. A **Coleira do Vínculo** permite dar um nome, consultar a personalidade e pedir para seguir, ficar, passear livremente ou voltar ao tronco. No modo Livre, ele alterna passeios e descanso conforme a confiança e a satisfação. O nome aparece acima do companheiro e ele aceita ordens mesmo com fome.
+Brinque de buscar com a **Bolinha de Palha** e conquiste a confiança de um Catcoon selvagem com brincadeiras, comida, presentes (pétalas, pinha, bolota, cone de graveto ou pedra) e carinho — até **20 pontos de confiança por dia**. Ao chegar a 100 de confiança, Yuna pode ter um companheiro. A **Coleira do Vínculo** permite dar um nome, consultar a personalidade e pedir para seguir, ficar, passear livremente ou voltar ao tronco. No modo Livre, ele alterna passeios e descanso conforme a confiança e a satisfação. O nome aparece acima do companheiro e ele aceita ordens mesmo com fome.
+
+### Personalidades do Catcoon
+
+Sua rotina diária molda uma das quatro personalidades (com a **Coleira do Vínculo** equipada):
+
+| Personalidade | Como treinar | Limite de hábito/dia | Bônus com coleira |
+| --- | --- | ---: | --- |
+| **Brincalhão (Playful)** | Devolver a Bolinha de Palha | 2 | Buscar a bolinha recupera **+1 de sanidade** (até 2×/dia) |
+| **Caçador (Hunter)** | Abater presas pequenas perto da Yuna | 1 | **+20% de dano** contra presas pequenas (fora da possessão) |
+| **Carinhoso (Affectionate)** | Carinho ou 60 s de companhia | 1 | Cochilos recuperam até **+1 de sanidade/min** da dona próxima |
+| **Colecionador (Collector)** | Dar pétalas, pinha, bolota, cone de graveto ou pedra | 1 | **20% de chance** de variar o presente natural (pétalas, pena de corvo, pinha ou teia) |
+
+- A primeira categoria a atingir **6 pontos** define a personalidade ativa; outra categoria assume quando ultrapassar a pontuação da atual.
+- Cada categoria **acima de 6 pontos** perde **1 ponto por dia perdido** sem praticar a atividade, até o piso mínimo de **6 pontos** (categorias abaixo de 6 não caem), facilitando trocar de personalidade em mundos longos.
+- Os 5 presentes de colecionador também dão **+1 de confiança** (até **3×/dia**) e são consumidos diretamente, sem ir para o inventário do Catcoon nem para o depósito do tronco oco.
 
 Quando o Catcoon morre, seu espírito aparece onde ele caiu e depois repousa no ninho. Se ele ficar sem casa, use um **Kit de Mudança**. A alma chega ao novo ninho em **30 segundos de jogo**. No tronco esgotado, um **Fragmento de Alma** recupera uma vida, e o ritual completo restaura nove. [Vidas espirituais e retorno](FICHA_YUNA.md#vidas-espirituais-do-catcoon)
 

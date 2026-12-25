@@ -4,11 +4,18 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.80](versoes/yuna_nekomimi-1.9.80.zip)
+> **Pacote atual** — [Yuna 1.9.81](versoes/yuna_nekomimi-1.9.81.zip)
 >
-> **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
+> **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 1.9.81 — Presentes de colecionador, limites diários equilibrados e decaimento de personalidade
+
+- **Presentes de colecionador dão confiança sem ir para a toca.** Entregar pétalas, pinha, bolota, cone de graveto ou pedra ao Catcoon agora soma **+1 de confiança** (até **3×/dia**, respeitando o teto geral de `20`/dia), além de manter o treino de *Collector*. Um wrapper em `trader.AcceptGift` intercepta apenas a inserção daquele presente para consumi-lo direto sem entrar nem empilhar no inventário do Catcoon ou no depósito do tronco oco, preservando itens já guardados e o `Routine.StoreToy` caso o presente conclua a domesticação. Adicionada a fala `bond_gift` nos dois idiomas.
+- **Limites diários de confiança alargados.** Para permitir fechar os `20` pontos diários já no início (antes do carinho em 40 de confiança) sem depender de todas as fontes no mesmo dia, os limites passaram para: **carne 2× (+2 cada)**, **peixe 2× (+4 cada)**, **companhia por 60 s 2× (+2 cada)** e **presentes 3× (+1 cada)**, mantendo buscar 3× (+2 cada) e carinho 3× (+2 cada) dentro do teto de `20`/dia.
+- **Decaimento diário de personalidade.** Em `yuna_catcoon_companion.lua`, cada categoria acima de `6` pontos passa a perder **1 ponto por dia perdido** sem praticar a atividade correspondente, travando no piso mínimo de **`6` pontos** (`HABIT_FLOOR = 6`). Categorias abaixo de `6` não sofrem decaimento, e a personalidade ativa pode trocar naturalmente em mundos longos.
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Testado com pasta temporária `yuna_nekomimi_srvtest` (removida ao final) confirmando isolamento de presentes no inventário do Catcoon e da toca (`rocks=3`, `flint=1`, zero vazamento), limites diários (`carne 2×`, `peixe 2×`, `companhia 2×`, `presentes 3×`, teto `20`/dia), `Routine.StoreToy` ao domesticar com presente e decaimento diário travado no piso `6` com troca para `collector`.
 
 ## 1.9.80 — Progresso preservado na morte do Catcoon em domesticação
 

@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.80" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.81" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -2960,7 +2960,7 @@ local function TestCompanionProgress()
     land(p)
     land(other)
     assert(cat.components.follower:GetLeader() == p and cat.components.follower.loyalty == 100)
-    -- Seven distinct days are required even with unlimited food and throws (DAILY_LIMIT = 20).
+    -- Five distinct days can reach 100 with widened daily limits (DAILY_LIMIT = 20).
     local Bond = require("yuna_catcoon_bond")
     local cycles, time = TheWorld.state.cycles, TheWorld.state.time
     local age = 0
@@ -2979,43 +2979,77 @@ local function TestCompanionProgress()
         trader.onaccept(animal, player, item)
         return true
     end
-    for day=1,7 do
+    local function give_gift(animal, player, prefab)
+        local item = entity(prefab)
+        item.components.inventoryitem = {}
+        local trader = animal.components.trader
+        if not trader.test(animal, item, player) then return false end
+        trader.onaccept(animal, player, item)
+        return true
+    end
+    for day=1,5 do
         TheWorld.state.cycles = day
         for _, fn in ipairs(buddy.watched.cycles or {}) do fn(buddy, day) end
         if buddy._yuna_bond then
-            assert(buddy:HasTag("yuna_pettable")== (day>=5))
+            assert(buddy:HasTag("yuna_pettable")== (day>=3))
         end
-        for i=1,5 do Bond.Returned(buddy, p) end
-        local record = buddy._yuna_bond.players[p.userid]
         if day==1 then
+            for i=1,5 do Bond.Returned(buddy, p) end
+            local record = buddy._yuna_bond.players[p.userid]
             local desc = buddy.components.inspectable.getspecialdescription(buddy, p)
             assert(desc and desc:find("/20", 1, true), "examine text must show /20")
-        end
-        if day<=3 then
-            assert(record.trust==12*(day-1)+6)
-            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
-            assert(record.today.points==8)
-            assert(feed(buddy,p,"fishmeat"))
-            assert(record.trust==day*12 and record.today.points==12)
+            assert(record.trust==6 and record.today.points==6)
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat") and feed(buddy,p,"meat"))
+            assert(record.trust==10 and record.today.points==10)
+            assert(feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat"))
+            assert(record.trust==18 and record.today.points==18)
+            assert(give_gift(buddy,p,"petals") and give_gift(buddy,p,"rocks") and give_gift(buddy,p,"acorn"))
+            assert(record.trust==20 and record.today.points==20)
             assert(not buddy:HasTag("yuna_pettable") and not buddy._yuna_bond.owner)
-        elseif day<=6 then
-            local base = 36 + 20*(day-4)
-            assert(record.trust==base+6)
-            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
-            assert(record.today.points==8)
-            assert(feed(buddy,p,"fishmeat"))
-            assert(record.trust==base+12 and record.today.points==12)
+        elseif day==2 then
+            local record = buddy._yuna_bond.players[p.userid]
+            assert(give_gift(buddy,p,"petals") and give_gift(buddy,p,"pinecone")
+                and give_gift(buddy,p,"twiggy_nut") and give_gift(buddy,p,"rocks"))
+            assert(record.trust==23 and record.today.points==23-20)
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat") and feed(buddy,p,"meat"))
+            assert(record.trust==27 and record.today.points==7)
+            assert(feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat"))
+            assert(record.trust==35 and record.today.points==15)
+            local follower = buddy.components.follower
+            follower.leader = p
+            local tick = buddy._yuna_care_task.fn
+            for i=1,36 do tick(buddy) end
+            follower.leader = nil
+            assert(record.trust==39 and record.today.points==19)
+            Bond.Returned(buddy, p)
+            assert(record.trust==40 and record.today.points==20 and not buddy._yuna_bond.owner)
+        elseif day==3 then
+            local record = buddy._yuna_bond.players[p.userid]
             assert(buddy:HasTag("yuna_pettable"))
             assert(Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}))
-            assert(record.trust==base+18 and record.today.points==18 and not buddy:HasTag("yuna_pettable"))
+            assert(record.trust==46 and record.today.points==6 and not buddy:HasTag("yuna_pettable"))
+            assert(feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat"))
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
+            assert(give_gift(buddy,p,"petals") and give_gift(buddy,p,"rocks") and give_gift(buddy,p,"acorn"))
+            assert(record.trust==60 and record.today.points==20 and not buddy._yuna_bond.owner)
+        elseif day==4 then
+            local record = buddy._yuna_bond.players[p.userid]
+            for i=1,5 do Bond.Returned(buddy, p) end
+            assert(feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat"))
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
             local follower = buddy.components.follower
             follower.leader = p
             local tick = buddy._yuna_care_task.fn
             for i=1,12 do tick(buddy) end
             follower.leader = nil
-            assert(record.trust==base+20 and record.today.points==20 and not buddy._yuna_bond.owner)
+            assert(record.trust==80 and record.today.points==20 and not buddy._yuna_bond.owner)
         else
-            assert(record.trust==100 and record.today.points==4)
+            local record = buddy._yuna_bond.players[p.userid]
+            for i=1,5 do Bond.Returned(buddy, p) end
+            assert(feed(buddy,p,"fishmeat") and feed(buddy,p,"fishmeat"))
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
+            assert(Bond.Pet({doer=p,target=buddy}))
+            assert(record.trust==100 and record.today.points==20)
             assert(buddy._yuna_bond.owner==p.userid)
             assert(not buddy:HasTag("yuna_pettable"))
         end
@@ -3094,7 +3128,7 @@ local function TestCompanionProgress()
     follower.StopFollowing=function(self) self.leader=nil end
     local tick=buddy._yuna_care_task.fn
     for i=1,24 do tick(buddy) end
-    assert(record.trust==93)
+    assert(record.trust==95)
     age=3*480
     tick(buddy)
     assert(record.contentment==70)
@@ -3102,7 +3136,7 @@ local function TestCompanionProgress()
     age=5*480
     tick(buddy)
     tick(buddy)
-    assert(record.trust==89 and record.contentment==50)
+    assert(record.trust==91 and record.contentment==50)
     do
         local Companion = require("yuna_catcoon_companion")
         local profile = {name="Teste",order="follow",hunt=false}
@@ -3118,8 +3152,8 @@ local function TestCompanionProgress()
             GetClientModRPC=function(mod,key) assert(mod=="yuna_catcoon") return key end
             SendModRPCToClient=function(key,id,guid,trust,care,hungry,personality,name,order,hunt,points,lives,level,xp,next_xp,hp,max_hp,can_pet)
                 assert(key=="menu" and id==p.userid and guid==buddy.GUID)
-                assert(trust==89 and care==50 and not hungry and name=="Teste" and not hunt)
-                assert(points==8 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==150)
+                assert(trust==91 and care==50 and not hungry and name=="Teste" and not hunt)
+                assert(points==10 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==150)
                 assert(can_pet==false)
                 called=true
             end
@@ -3325,7 +3359,7 @@ local function TestCompanionProgress()
         print("OK: Catcoon home order, indoor stay and late panel commands in both directions")
         tick(buddy)
         assert(profile.order=="follow" and not buddy._yuna_homebound and follower.leader==p)
-        assert(record.fed==0 and record.trust==89)
+        assert(record.fed==0 and record.trust==91)
         rpc.command(p,buddy.GUID,"free")
         assert(not follower.leader and profile.order=="free")
         record.contentment=0
@@ -4525,3 +4559,166 @@ do
     TheWorld.state.cycles = old_cycles
 end
 print("OK: untamed Catcoon death preserves bond on stump with -10 trust penalty")
+
+-- Collector gifts (+1 trust up to 3x/day without leaking into inventory/den)
+-- and daily personality habit decay (-1/day on missed categories down to floor 6).
+do
+    local Bond = require("yuna_catcoon_bond")
+    local Companion = require("yuna_catcoon_companion")
+    local L = require("yuna_strings")
+    local old_cycles, old_time = TheWorld.state.cycles, TheWorld.state.time
+    local old_spawn = SpawnPrefab
+    local old_onactivity, old_isgift, old_ongift = Bond.OnActivity, Bond.IsGift, Bond.OnGift
+    local old_get_rpc, old_send_rpc = GetClientModRPC, SendModRPCToClient
+    TheWorld.state.time = 0
+    Bond.OnActivity = Companion.Activity
+    Bond.IsGift = Companion.IsGift
+    Bond.OnGift = Companion.GivenGift
+
+    assert(L.bond_gift and L.bond_gift ~= "")
+
+    local function make_item(prefab, count)
+        local item = entity(prefab)
+        item.components.inventoryitem = {}
+        item.stack = count or 1
+        item.IsValid = function(self) return not self.removed end
+        item.Remove = function(self) self.removed = true end
+        return item
+    end
+
+    SpawnPrefab = function(prefab) return make_item(prefab, 1) end
+    local function make_cat()
+        local cat = entity("catcoon")
+        local rocks_slot = make_item("rocks", 3)
+        local toy_slot = make_item("yuna_strawball", 1)
+        local slots = { rocks_slot, toy_slot }
+        cat.components.inventory = {
+            itemslots = slots,
+            IsFull = function() return #slots >= 4 end,
+            GiveItem = function(self, given)
+                if given.prefab == "rocks" then
+                    rocks_slot.stack = rocks_slot.stack + (given.stack or 1)
+                    given:Remove()
+                else
+                    table.insert(slots, given)
+                    given.components.inventoryitem.owner = cat
+                end
+                return true
+            end,
+        }
+        local trader = {
+            test = function() return false end,
+            onaccept = function(_, _, item)
+                if item and item:IsValid() then item:Remove() end
+            end,
+            SetAcceptTest = function(self, fn) self.test = fn end,
+            AcceptGift = function(self, giver, item, count)
+                if not self.test(self.inst, item, giver, count) then return false end
+                self.inst.components.inventory:GiveItem(item)
+                self.onaccept(self.inst, giver, item, count)
+                return true
+            end,
+        }
+        trader.inst = cat
+        cat.components.trader = trader
+        cat.components.combat = {
+            target = nil,
+            CalcDamage = function() return 25 end,
+            SetDefaultDamage = noop,
+            SetTarget = noop, DoAttack = noop, DropTarget = noop,
+        }
+        cat.components.follower = {
+            GetLeader = function(self) return self.leader end,
+            AddLoyaltyTime = noop, StopFollowing = noop,
+        }
+        cat.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no, SetMaxHealth = noop, SetCurrentHealth = noop }
+        cat.components.inspectable = {}
+        cat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+        cat.components.named = { SetName = function(_, n) cat.name = n end }
+        cat.components.homeseeker = {}
+        cat.components.sanityaura = {}
+        cat.AddComponent = noop
+        cat.IsNear = yes
+        cat.WatchWorldState = function(self, key, fn)
+            self.watched = self.watched or {}
+            self.watched[key] = self.watched[key] or {}
+            table.insert(self.watched[key], fn)
+        end
+        cat.PickRandomGift = function() return "twigs" end
+        Bond.Attach(cat)
+        Companion.Attach(cat)
+        return cat, slots, rocks_slot, toy_slot
+    end
+
+    local owner = entity("yuna")
+    owner.userid = "KU_GIFT_OWNER"
+    owner.components.leader = { AddFollower = noop }
+    owner.components.age = { GetAge = function() return 0 end }
+    owner.components.sanity = { DoDelta = noop }
+    owner._yuna_is_fish = function(item) return item.prefab == "fishmeat" end
+
+    TheWorld.state.cycles = 20
+    local cat, slots, rocks_slot, toy_slot = make_cat()
+    local g1, g2, g3, g4 = make_item("rocks", 1), make_item("petals", 1), make_item("pinecone", 1), make_item("acorn", 1)
+    assert(cat.components.trader:AcceptGift(owner, g1))
+    assert(cat.components.trader:AcceptGift(owner, g2))
+    assert(cat.components.trader:AcceptGift(owner, g3))
+    assert(cat.components.trader:AcceptGift(owner, g4))
+    assert(g1.removed and g2.removed and g3.removed and g4.removed)
+    assert(rocks_slot.stack == 3 and toy_slot.prefab == "yuna_strawball" and #slots == 2,
+        "gifted items must never enter or stack into Catcoon inventory")
+    local rec = cat._yuna_bond.players[owner.userid]
+    assert(rec.trust == 3 and rec.today.points == 3 and rec.today.gift == 3)
+    assert(rec.contentment == nil)
+    assert(rec.habits.collector == 1 and rec.habits.personality == nil)
+
+    -- Taming via a collector gift still lets Routine.StoreToy add a strawball.
+    local old_companions = TheWorld._yuna_companions
+    TheWorld._yuna_companions = {}
+    TheWorld.state.cycles = 21
+    rec.trust = 99
+    local g_tame = make_item("twiggy_nut", 1)
+    assert(cat.components.trader:AcceptGift(owner, g_tame))
+    assert(g_tame.removed and cat._yuna_bond.owner == owner.userid and rec.trust == 100)
+    assert(rocks_slot.stack == 3 and #slots == 3 and slots[3].prefab == "yuna_strawball",
+        "StoreToy must still work when a gift triggers taming")
+
+    -- Personality daily decay: below 6 does not decay; above 6 decays -1 per missed day down to 6.
+    local captured_personality
+    GetClientModRPC = function() return "menu" end
+    SendModRPCToClient = function(_, _, _, _, _, _, pers) captured_personality = pers end
+    cat._yuna_bond.collar = { name = "Pip", order = "follow", hunt = false }
+    local function read_pers()
+        captured_personality = nil
+        assert(Companion.Menu({ doer = owner, target = cat }))
+        return captured_personality
+    end
+
+    rec.habits = { day = 20, today = { playful = 1 }, playful = 10, collector = 3, personality = "playful" }
+    TheWorld.state.cycles = 21
+    assert(read_pers() == "playful" and rec.habits.playful == 10 and rec.habits.collector == 3,
+        "1 day after practicing playful must not decay it yet")
+    TheWorld.state.cycles = 22
+    assert(read_pers() == "playful" and rec.habits.playful == 9 and rec.habits.collector == 3,
+        "missing day 21 must decay playful by 1")
+    TheWorld.state.cycles = 30
+    assert(read_pers() == "playful" and rec.habits.playful == 6 and rec.habits.collector == 3,
+        "decay must clamp at formation floor 6 and keep active personality")
+
+    -- Decay enables switching when another category catches up and surpasses.
+    rec.habits = { day = 30, today = { collector = 1 }, playful = 9, collector = 7, personality = "playful" }
+    TheWorld.state.cycles = 31
+    assert(read_pers() == "playful" and rec.habits.playful == 8 and rec.habits.collector == 7)
+    Companion.GivenGift(cat, owner, rec)
+    assert(rec.habits.collector == 8)
+    TheWorld.state.cycles = 32
+    assert(read_pers() == "collector" and rec.habits.playful == 7 and rec.habits.collector == 8,
+        "collector must overtake decaying playful")
+
+    TheWorld._yuna_companions = old_companions
+    GetClientModRPC, SendModRPCToClient = old_get_rpc, old_send_rpc
+    Bond.OnActivity, Bond.IsGift, Bond.OnGift = old_onactivity, old_isgift, old_ongift
+    SpawnPrefab = old_spawn
+    TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
+end
+print("OK: collector gift trust, inventory isolation, and personality daily decay")

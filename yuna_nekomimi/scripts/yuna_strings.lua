@@ -71,6 +71,7 @@ local messages = {
     bond_pet_purr = { "Prrrr... Wait, which one of us was that?", "Prrrr... Pera, qual de nós dois fez isso?" },
     bond_pet_shy = { "Just a little scratch. There you go.", "Só um cafuné de leve. Prontinho." },
     bond_company = { "I like having your little footsteps next to mine.", "Gosto de ouvir seus passinhos junto dos meus." },
+    bond_gift = { "A little treasure just for you.", "Um tesourinho só pra você." },
     bond_sorry = { "Oh, whiskers! I'm sorry, little one.", "Ai, miau Deus! Desculpa, pequenino." },
     collar_item = { "Bond Collar", "Coleira do Vínculo" },
     collar_recipe = { "Make your tame Catcoon a collar.", "Faça uma coleira para seu Catcoon domesticado." },

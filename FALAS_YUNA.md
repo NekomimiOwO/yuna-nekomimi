@@ -1,6 +1,6 @@
 # Falas da Yuna
 
-**Versão 1.9.70** · **67 falas ativas** · 49 automáticas e 18 de exame
+**Versão 1.9.81** · **68 falas ativas** · 50 automáticas e 18 de exame
 
 Para sugerir uma troca, copie o identificador da linha e escreva o novo texto em português, inglês ou nos dois idiomas. Os textos nas tabelas reproduzem o mod. As condições foram resumidas para revisão.
 
@@ -59,14 +59,15 @@ A amizade temporária por devoluções e a domesticação permanente por confian
 
 | Quando aparece | Português (Brasil) | English |
 |---|---|---|
-| Na primeira vez do dia em que Yuna dá peixe ao Catcoon.<br>`bond_fish` | Guardei o melhor pedaço pra você. Não conta pra minha barriga. | I saved you the best bit. Don't tell my tummy. |
-| Na primeira vez do dia em que Yuna dá outra carne ao Catcoon.<br>`bond_meat` | Calma, dentinho! Meus dedos ainda estão aí. | Easy, little teeth! My fingers are still there. |
+| Ao dar peixe ao Catcoon (até 2×/dia com ganho de confiança).<br>`bond_fish` | Guardei o melhor pedaço pra você. Não conta pra minha barriga. | I saved you the best bit. Don't tell my tummy. |
+| Ao dar outra carne ao Catcoon (até 2×/dia com ganho de confiança).<br>`bond_meat` | Calma, dentinho! Meus dedos ainda estão aí. | Easy, little teeth! My fingers are still there. |
 | Na primeira devolução do dia de um amigo ou companheiro.<br>`bond_fetch` | Já voltou? Tá treinando até dormindo? | That fast? Have you been practising in your sleep? |
 | Na segunda e terceira devoluções do dia de um amigo ou companheiro.<br>`bond_fetch_again` | Tá bom, mais uma. A última, eu juro. | All right, one more throw. Last one, I promise. |
 | Ao acariciar um companheiro já domesticado com confiança abaixo de 40.<br>`bond_pet_shy` | Só um cafuné de leve. Prontinho. | Just a little scratch. There you go. |
 | Ao acariciar com 40 a 79 de confiança.<br>`bond_pet_soft` | Bem atrás da orelhinha, né? | Right behind the ears, huh? |
 | Ao acariciar a partir de 80 de confiança.<br>`bond_pet_purr` | Prrrr... Pera, qual de nós dois fez isso? | Prrrr... Wait, which one of us was that? |
-| Ao ganhar confiança por acumular 60 s no dia com o Catcoon seguindo Yuna a até 10 unidades.<br>`bond_company` | Gosto de ouvir seus passinhos junto dos meus. | I like having your little footsteps next to mine. |
+| Ao ganhar confiança por acumular 60 s com o Catcoon seguindo Yuna a até 10 unidades (até 2×/dia).<br>`bond_company` | Gosto de ouvir seus passinhos junto dos meus. | I like having your little footsteps next to mine. |
+| Ao dar um presente de colecionador (pétalas, pinha, bolota, cone de graveto ou pedra) ao Catcoon (até 3×/dia com ganho de confiança).<br>`bond_gift` | Um tesourinho só pra você. | A little treasure just for you. |
 | Quando Yuna acerta um Catcoon com registro de vínculo.<br>`bond_sorry` | Ai, miau Deus! Desculpa, pequenino. | Oh, whiskers! I'm sorry, little one. |
 
 ### Nome e comandos

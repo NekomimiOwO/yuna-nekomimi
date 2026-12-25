@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.79** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.81** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.79.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.81.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -94,12 +94,13 @@ Before fitting a collar, examine the Catcoon to see trust and today's progress. 
 | Care | Trust | Daily limit |
 |---|---:|---:|
 | Completed fetch | +2 | 3 |
-| Give meat | +2 | 1 |
-| Give fish | +4 | 1 |
+| Give meat | +2 | 2 |
+| Give fish | +4 | 2 |
+| Give gift (petals, pine cone, acorn, twiggy tree cone, or rocks) | +1 | 3 |
 | Pet | +2 | 3 |
-| Stay close for 60 seconds while it follows Yuna | +2 | 1 |
+| Stay close for 60 seconds while it follows Yuna | +2 | 2 |
 
-Each pair can earn up to **20 points per day**. Give food directly to the Catcoon. It accepts regular and monster meat raw, cooked or dried, fish, eggs and meals DST classifies as meat. At 100 trust, one surface Catcoon becomes your companion. The bond stays with the resident inside its hollow stump. Only its owner can feed it, play fetch with it or possess it. In Follow mode it resumes following when Yuna is nearby. At 20 or more trust, automatic gifts have a one-day cooldown.
+Each pair can earn up to **20 points per day**. Give food or gifts directly to the Catcoon. It accepts regular and monster meat raw, cooked or dried, fish, eggs and meals DST classifies as meat. Collector gifts grant trust and personality points, and are consumed immediately without entering the Catcoon's inventory or hollow stump stash. At 100 trust, one surface Catcoon becomes your companion. The bond stays with the resident inside its hollow stump. Only its owner can feed it, play fetch with it or possess it. In Follow mode it resumes following when Yuna is nearby. At 20 or more trust, automatic gifts have a one-day cooldown.
 
 Hitting it costs 15 trust. From day four without food, it loses 2 trust per active day. Time offline does not count. Hunger never ends companionship or sends it home. If an untamed Catcoon being bonded dies while its hollow stump is intact, it loses **10 trust** and the remaining progress stays in the stump for the next Catcoon (dropping to 0 clears the bond). Spirit lives preserve the bond after death. Only initial taming requires 100 trust. The companion remains yours and accepts orders even at zero trust.
 
@@ -146,9 +147,22 @@ The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nug
 - At 100 trust, possessing your own companion costs 25% less mana. If it dies at that level, its living owner loses 5 sanity while on the same shard.
 - Save the name within 24 units and on the same side of the entrance. If the animal dies or crosses the entrance, reopen the panel near the living companion. Other orders still require a range of 4 units.
 - Its chosen name appears above it except while possessed. Clear the name and save to hide the text.
-- Playing fetch, hunting, petting or spending time together, and giving objects shape its personality. It accepts petals, pine cones, acorns, twiggy tree cones and rocks as gifts. The most practiced activity wins once it reaches six points in its category.
-- **Playful** gives Yuna 1 sanity on up to two eligible returns a day. **Hunter** deals 20% more damage against small prey while unpossessed. **Affectionate** gives nearby Yuna up to 1 sanity per minute while napping. **Collector** has a 20% chance to add variety to its natural hairball gift.
 - The owner's map shows the Catcoon's collar location or its stump while it is inside. Its name, chosen behavior and personality follow the resident into and out of the stump and across saves.
+
+### Catcoon personalities
+
+Your daily routine shapes one of four personalities (active while wearing the **Bond Collar**):
+
+| Personality | How to train | Daily habit limit | Collar bonus |
+| --- | --- | ---: | --- |
+| **Playful** | Returning the Straw Ball | 2 | Eligible fetch returns restore **+1 sanity** (up to 2×/day) |
+| **Hunter** | Killing small prey near Yuna | 1 | **+20% damage** against small prey while unpossessed |
+| **Affectionate** | Petting or 60 s of company | 1 | Naps restore up to **+1 sanity/min** to nearby Yuna |
+| **Collector** | Gifting petals, pine cones, acorns, twiggy tree cones, or rocks | 1 | **20% chance** to add variety to its natural hairball gift |
+
+- The most practiced activity wins once it reaches **6 points** in its category; another category takes over when it surpasses the current one's score.
+- Each category **above 6 points** loses **1 point per missed day** without practicing that activity, down to a minimum floor of **6 points** (categories below 6 do not decay).
+- Collector gifts also grant **+1 trust** up to **3×/day** and are consumed immediately without entering the Catcoon's inventory or hollow stump stash.
 
 
 ### Catcoon levels and XP

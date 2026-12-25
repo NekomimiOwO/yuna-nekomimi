@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.79** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.81** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -77,12 +77,13 @@ Antes de colocar a coleira, examine o Catcoon para conferir a confiança e o pro
 | Cuidado | Confiança | Limite por dia |
 |---|---:|---:|
 | Devolução da bolinha | +2 | 3 |
-| Dar carne | +2 | 1 |
-| Dar peixe | +4 | 1 |
+| Dar carne | +2 | 2 |
+| Dar peixe | +4 | 2 |
+| Dar presente (pétalas, pinha, bolota, cone de graveto ou pedra) | +1 | 3 |
 | Fazer carinho | +2 | 3 |
-| Passar 60 segundos por perto enquanto ele segue Yuna | +2 | 1 |
+| Passar 60 segundos por perto enquanto ele segue Yuna | +2 | 2 |
 
-O limite é **20 pontos por dia** por dupla. Entregue a comida diretamente ao Catcoon. Aceita carne comum e de monstro crua, cozida ou seca, peixe, ovos e pratos que o DST classifica como carne. Aos 100, um único Catcoon da superfície se torna seu companheiro. O vínculo acompanha o morador quando ele entra e sai do tronco. Só a dona pode alimentá-lo, brincar com ele ou possuí-lo. Em Seguir, ele retoma a companhia ao reencontrar Yuna. A partir de 20 de confiança há um intervalo de um dia entre presentes automáticos.
+O limite é **20 pontos por dia** por dupla. Entregue a comida ou o presente diretamente ao Catcoon. Aceita carne comum e de monstro crua, cozida ou seca, peixe, ovos e pratos que o DST classifica como carne. Os presentes de colecionador somam confiança e hábito de personalidade, mas são consumidos diretamente e não vão para o inventário do Catcoon nem para o depósito do tronco. Aos 100, um único Catcoon da superfície se torna seu companheiro. O vínculo acompanha o morador quando ele entra e sai do tronco. Só a dona pode alimentá-lo, brincar com ele ou possuí-lo. Em Seguir, ele retoma a companhia ao reencontrar Yuna. A partir de 20 de confiança há um intervalo de um dia entre presentes automáticos.
 
 A cada ataque da própria Yuna ele perde 15 pontos de confiança. A partir do quarto dia sem comer, perde 2 pontos por dia ativo. O tempo offline não conta. A fome não interrompe a companhia nem manda o Catcoon de volta ao tronco. Se um Catcoon ainda em domesticação morrer com o tronco intacto, ele perde **10 de confiança** e o progresso restante fica guardado no tronco para o próximo Catcoon (chegando a 0, o vínculo é removido). As vidas espirituais preservam o vínculo após a morte. A confiança de 100 é necessária para domesticar. Depois disso, mesmo a 0 de confiança, ele continua sendo seu companheiro e aceita ordens.
 
@@ -128,9 +129,22 @@ A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pe
 - Com 100 de confiança, possuir o próprio companheiro custa 25% menos mana. Se ele morrer nesse nível, a dona viva e presente no mesmo mundo perde 5 de sanidade.
 - Para salvar o nome, a dona e o companheiro precisam continuar do mesmo lado da entrada, a até 24 unidades. Se ele morrer ou cruzar a entrada, reabra o painel perto dele quando estiver disponível. As outras ordens continuam limitadas a 4 unidades.
 - O nome escolhido aparece acima do Catcoon e fica oculto durante a possessão. Apague o nome e salve para ocultar o texto.
-- Buscar a bolinha, caçar, receber carinho ou passar tempo juntos e ganhar objetos moldam a personalidade. Aceita pétalas, pinhas, bolotas, sementes de graveto e pedras como presentes. A atividade mais praticada prevalece a partir de seis pontos na categoria.
-- **Brincalhão** recupera 1 de sanidade da Yuna por devolução elegível, até duas vezes por dia. **Caçador** causa 20% mais dano a presas pequenas fora da possessão. **Carinhoso** dá até 1 de sanidade por minuto à Yuna próxima enquanto cochila. **Colecionador** tem 20% de chance de variar o presente natural da bola de pelo.
 - O mapa da dona mostra a coleira no local do companheiro ou sobre o tronco, quando ele está dentro. O nome, o comportamento escolhido e a personalidade acompanham o morador nas entradas, saídas e recarregamentos.
+
+### Personalidades do Catcoon
+
+Sua rotina diária molda uma das quatro personalidades (ativas com a **Coleira do Vínculo** equipada):
+
+| Personalidade | Como treinar | Limite de hábito/dia | Bônus com coleira |
+| --- | --- | ---: | --- |
+| **Brincalhão (Playful)** | Devolver a Bolinha de Palha | 2 | Recupera **+1 de sanidade** por devolução elegível (até 2×/dia) |
+| **Caçador (Hunter)** | Abater presas pequenas perto da Yuna | 1 | **+20% de dano** a presas pequenas fora da possessão |
+| **Carinhoso (Affectionate)** | Carinho ou 60 s de companhia | 1 | Até **+1 de sanidade/min** à Yuna próxima enquanto cochila |
+| **Colecionador (Collector)** | Dar pétalas, pinha, bolota, cone de graveto ou pedra | 1 | **20% de chance** de variar o presente natural da bola de pelo |
+
+- A atividade mais praticada prevalece a partir de **6 pontos** na categoria; outra categoria assume quando ultrapassar a pontuação da atual.
+- Cada categoria **acima de 6 pontos** perde **1 ponto por dia perdido** sem praticar a atividade, até o piso mínimo de **6 pontos** (categorias abaixo de 6 não sofrem decaimento).
+- Os presentes de colecionador também dão **+1 de confiança** até **3×/dia** e são consumidos sem entrar no inventário do Catcoon nem no depósito do tronco oco.
 
 ### Nível do Catcoon
 

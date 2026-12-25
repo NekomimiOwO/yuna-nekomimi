@@ -5,6 +5,7 @@ local Bond = require("yuna_catcoon_bond")
 local Companion = {}
 local COLLAR = "yuna_catcoon_collar"
 local PERSONALITIES = { "playful", "hunter", "affectionate", "collector" }
+local HABIT_FLOOR = 6
 local GIFTS = { petals = true, pinecone = true, acorn = true, twiggy_nut = true, rocks = true }
 -- The vanilla Catcoon hunts smallcreature targets. Keep the companion's
 -- safety exclusions and use the same prey tag instead of prey or bird alone.
@@ -40,11 +41,42 @@ local function NearbyOwner(cat)
     end
 end
 
+local function DecayHabits(record)
+    local habits = record and record.habits
+    if not habits then return end
+    local day = TheWorld.state.cycles
+    if habits.day == nil then
+        habits.day = day
+        habits.today = habits.today or {}
+        return
+    end
+    if day == habits.day then return end
+    if day < habits.day then
+        habits.day = day
+        habits.today = {}
+        return
+    end
+    local elapsed = day - habits.day
+    local done = habits.today
+    for _, key in ipairs(PERSONALITIES) do
+        local value = habits[key] or 0
+        if value > HABIT_FLOOR then
+            local missed = (done and (done[key] or 0) > 0) and (elapsed - 1) or elapsed
+            if missed > 0 then
+                habits[key] = math.max(HABIT_FLOOR, value - missed)
+            end
+        end
+    end
+    habits.day = day
+    habits.today = {}
+end
+
 local function Personality(record)
     local habits = record and record.habits
     if not habits then return "none" end
+    DecayHabits(record)
     local best = habits.personality
-    local score = habits[best] or 5
+    local score = habits[best] or (HABIT_FLOOR - 1)
     for _, key in ipairs(PERSONALITIES) do
         if (habits[key] or 0) > score then
             best, score = key, habits[key]
@@ -56,12 +88,9 @@ end
 
 local function Train(record, kind)
     record.habits = record.habits or {}
+    DecayHabits(record)
     local habits = record.habits
-    local day = TheWorld.state.cycles
-    if habits.day ~= day or not habits.today then
-        habits.day = day
-        habits.today = {}
-    end
+    habits.today = habits.today or {}
     local limit = kind == "playful" and 2 or 1
     local count = habits.today[kind] or 0
     if count >= limit then return false end

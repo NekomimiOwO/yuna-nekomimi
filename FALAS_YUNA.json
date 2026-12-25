@@ -1,7 +1,7 @@
 {
   "personagem": "Yuna",
-  "versao_mod": "1.9.70",
-  "total_falas_personalizadas_ativas": 67,
+  "versao_mod": "1.9.81",
+  "total_falas_personalizadas_ativas": 68,
   "como_revisar": [
     "Use FALAS_YUNA.md para ler os textos lado a lado. O campo id identifica cada fala nas traduções da Yuna.",
     "O total soma falas automáticas e de exame. Mensagens de estado, exames genéricos de itens, perfil, falas silenciosas e adaptações do jogo aparecem à parte.",
@@ -160,14 +160,14 @@
     },
     {
       "id": "bond_fish",
-      "trigger": "Na primeira vez do dia em que Yuna dá peixe ao Catcoon.",
+      "trigger": "Ao dar peixe ao Catcoon (até 2×/dia com ganho de confiança).",
       "pt_BR": "Guardei o melhor pedaço pra você. Não conta pra minha barriga.",
       "en": "I saved you the best bit. Don't tell my tummy.",
       "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
       "id": "bond_meat",
-      "trigger": "Na primeira vez do dia em que Yuna dá outra carne ao Catcoon.",
+      "trigger": "Ao dar outra carne ao Catcoon (até 2×/dia com ganho de confiança).",
       "pt_BR": "Calma, dentinho! Meus dedos ainda estão aí.",
       "en": "Easy, little teeth! My fingers are still there.",
       "arquivo": "scripts/yuna_catcoon_bond.lua"
@@ -209,9 +209,16 @@
     },
     {
       "id": "bond_company",
-      "trigger": "Ao ganhar confiança por acumular 60 s no dia com o Catcoon seguindo Yuna a até 10 unidades.",
+      "trigger": "Ao ganhar confiança por acumular 60 s com o Catcoon seguindo Yuna a até 10 unidades (até 2×/dia).",
       "pt_BR": "Gosto de ouvir seus passinhos junto dos meus.",
       "en": "I like having your little footsteps next to mine.",
+      "arquivo": "scripts/yuna_catcoon_bond.lua"
+    },
+    {
+      "id": "bond_gift",
+      "trigger": "Ao dar um presente de colecionador (pétalas, pinha, bolota, cone de graveto ou pedra) ao Catcoon (até 3×/dia com ganho de confiança).",
+      "pt_BR": "Um tesourinho só pra você.",
+      "en": "A little treasure just for you.",
       "arquivo": "scripts/yuna_catcoon_bond.lua"
     },
     {
