@@ -4,11 +4,20 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.84](versoes/yuna_nekomimi-1.9.84.zip)
+> **Pacote atual** — [Yuna 2.0.0](versoes/yuna_nekomimi-2.0.0.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.0 — Lançamento Público (Steam Workshop)
+
+- **Marco de lançamento público:** consolida mais de 100 versões de desenvolvimento, testes automatizados em inglês e português (`en` e `pt_BR`), servidores dedicados isolados (`0 LUA ERROR`) e sessões reais em multiplayer.
+- **Yuna — Postura Selvagem, Capuz e Dieta:** atributos configuráveis (`150/150/150`, `100` mana/estamina), postura de quatro (`Z`) com visão noturna, garras e sangramento (`27,2`/`34` de dano, `15%` de chance de erro por ser cega de um olho), capuz retrátil (`H`, `70%` contra chuva), dieta carnívora com exceção de mel e receitas das duas varas de pesca liberadas desde o início.
+- **Projeção Espiritual, Possessão, Blink e Guizo:** projeção (`X`) viva e fantasma com HUD próprio de vida e recargas, Blink (`Botão do Meio`), Meditação (`V`), recarga do Guizo (`Shift + V`) e retorno de emergência (`1 HP`, `20` de sanidade, bloqueios `90%/80%/70%` por `5 min`).
+- **Tocas Exploráveis:** tocas de coelho, montinhos de toupeira e troncos ocos de Catcoon com salas virtuais próprias e convite para aliados (`Shift + botão direito` por `10 s`).
+- **Companheiro Catcoon:** Bolinha de Palha, confiança até `20/dia` (com proteção de progresso `-10` em morte selvagem), Coleira do Vínculo (`Follow` acompanhando no próprio tronco, `Stay`, `Free` e `Go Home` com descanso até vida cheia), `4` personalidades com decaimento diário no piso `6`, progressão até nível `20` (`455 HP`, `44` de dano), regeneração proporcional (`100%` em `1` dia no cochilo ou tronco), `+20 HP` ao dar carne ou peixe, Kit de Mudança e sistema de vidas/ritual espiritual.
+- **Idiomas e Pacote Público:** inglês padrão e português do Brasil (`207` textos em paridade), com `93` arquivos de execução limpos sincronizados em `yuna_nekomimi_public`.
 
 ## 1.9.84 — Regeneração proporcional do Catcoon (100% em 1 dia)
 
