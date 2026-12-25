@@ -1,6 +1,6 @@
 {
   "personagem": "Yuna",
-  "versao_mod": "2.0.1",
+  "versao_mod": "2.0.2",
   "total_falas_personalizadas_ativas": 68,
   "como_revisar": [
     "Use FALAS_YUNA.md para ler os textos lado a lado. O campo id identifica cada fala nas traduções da Yuna.",

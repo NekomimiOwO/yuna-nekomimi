@@ -854,14 +854,18 @@ end
 local function ReleaseFollowingCatcoon(exit, player)
     local child = exit and exit.resident
     if not child or not child:IsValid() or child.prefab ~= "catcoon"
-        or child._yuna_den_follow ~= player or child:IsInLimbo()
-        or child._yuna_pilot or child._yuna_homebound
+        or child:IsInLimbo() or child._yuna_pilot or child._yuna_homebound
         or not child.components.health or child.components.health:IsDead()
         or not Inside(exit, child) then return end
     local bond = child._yuna_bond
     local profile = bond and bond.collar
     if (bond and bond.retreating) or (profile and profile.order ~= "follow") then
         child._yuna_den_follow = nil
+        return
+    end
+    if child._yuna_den_follow ~= player
+        and not (bond ~= nil and bond.owner == player.userid
+            and profile ~= nil and profile.order == "follow") then
         return
     end
     local hole = exit.hole

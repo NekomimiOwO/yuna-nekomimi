@@ -4,11 +4,16 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.1](versoes/yuna_nekomimi-2.0.1.zip)
+> **Pacote atual** — [Yuna 2.0.2](versoes/yuna_nekomimi-2.0.2.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.2 — Catcoon em Seguir sai do tronco junto com Yuna
+
+- **Correção em `ReleaseFollowingCatcoon` (`yuna_burrow.lua`).** Quando o Catcoon já estava descansando dentro do tronco oco (normal ou movido com o Kit de Mudança), Yuna entrava, mudava a ordem para **Seguir** e saía antes dele caminhar para fora, `_yuna_den_follow` continuava `nil` e `Close` guardava o Catcoon de volta. Agora, quando a própria dona (`bond.owner == player.userid`) sai com o Catcoon em ordem **`follow`**, ele sai imediatamente junto para a superfície — mantendo `Stay`, `Free` e `Go Home` lá dentro e impedindo que convidados levem o Catcoon da dona.
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Incluindo **upgrade de save real** (`v2.0.1` → `v2.0.2`): mundo salvo na `2.0.1` com `Mochi` (nível 20, XP `12`, confiança `100`, `9` vidas, em tronco movido) recarregado intacto (`SAVE_UPGRADE: PASS`), além de `FOLLOW_CRAFTED_EXIT: PASS`, `STAY_INSIDE_OK: PASS` e `GUEST_NO_STEAL: PASS`.
 
 ## 2.0.1 — Correção da cura no tronco movido e virada do dia
 
