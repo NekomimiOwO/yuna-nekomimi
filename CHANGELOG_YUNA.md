@@ -4,11 +4,19 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.81](versoes/yuna_nekomimi-1.9.81.zip)
+> **Pacote atual** — [Yuna 1.9.82](versoes/yuna_nekomimi-1.9.82.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 1.9.82 — Seguidor nas tocas, acompanhamento no tronco, distância de Follow e caça em Livre
+
+- **Correção crítica: seguidores não teletransportam mais para dentro de tocas virtuais.** `Burrow.BlockFollowerPorting` (`AddComponentPostInit("follower")`) e `PauseFollowerLeashing`/`ResumeFollowerLeashing` pausam o leashing nativo do DST (`Follower:TryPorting`) enquanto o líder estiver dentro de uma toca (`_yuna_burrow ~= nil`). Isso corrige o erro `"I can't do that."` ao abrir o menu do Catcoon (`_yuna_den_home ~= player._yuna_burrow`) e impede seguidores de ficarem presos fora do mapa.
+- **Catcoon em `Follow` entra no próprio tronco oco com Yuna.** Ao entrar no tronco oco dele enquanto ele está em `follow` (até 24 unidades da entrada), `BringFollowingCatcoon` o traz para dentro como morador interativo (`_yuna_den_home = exit`, `_yuna_den_follow = player`), onde o menu e as interações funcionam normalmente. Ele permanece lá enquanto Yuna estiver visitando e sai junto com ela ao voltar à superfície — a menos que receba ordem **Ficar**, **Livre** ou **Voltar para casa**.
+- **Distância de `Follow` ajustada.** O nó `Follow` da `catcoonbrain` agora usa `max_dist = 8` e `target_dist = 4` (em vez dos `25`/`6` nativos do DST) apenas para Catcoons vinculados seguindo Yuna, mantendo o comportamento vanilla para outros jogadores.
+- **Caça em modo `Livre` corrigida.** Removida a exigência de `NearbyOwner(inst)` em `combat.targetfn` e ampliado o raio de busca de `6` para `12` unidades, permitindo que o Catcoon em `Hunt` (inclusive em `Free` longe da dona) persiga e ataque coelhos e pássaros no chão.
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Testado com pasta temporária `yuna_nekomimi_srvtest` (removida ao final) confirmando: leashing pausado em toca de coelho; entrada e saída acompanhando Yuna no próprio tronco oco (`Companion.Menu == true`, `CanLeave == false` durante a visita); `Free` dentro do tronco mantendo `childreninside = 1`; `Follow` em `4`/`8` para Yuna (`6`/`25` para Wilson); e `Free + Hunt` mirando `crow` no chão a 9 unidades com Yuna a 30 unidades (ignorando pássaro voando).
 
 ## 1.9.81 — Presentes de colecionador, limites diários equilibrados e decaimento de personalidade
 

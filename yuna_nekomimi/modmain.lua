@@ -434,6 +434,7 @@ AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(open_den, "dig_
 AddStategraphState("wilson", Burrow.state)
 AddPlayerPostInit(Burrow.AttachGuest)
 AddComponentPostInit("playeractionpicker", Burrow.AttachGuestPicker)
+AddComponentPostInit("follower", Burrow.BlockFollowerPorting)
 AddComponentAction("SCENE", "yuna_passage", Burrow.Collect)
 local function AddBurrowEntrance(inst)
     if GLOBAL.TheWorld.ismastersim then inst:AddComponent("yuna_passage") end

@@ -4,6 +4,7 @@ local Environment = require("yuna_burrow_environment")
 local BurrowStock = require("yuna_mole_burrow")
 local CatRoutine = require("yuna_catcoon_routine")
 local CatcoonBurrow = require("yuna_catcoon_burrow")
+local Bond = require("yuna_catcoon_bond")
 local Burrow = {}
 local RESIDENT_PREFABS = { rabbithole = "rabbit", molehill = "mole", catcoonden = "catcoon" }
 local GUEST_OPEN = "yuna_den_guest_open"
@@ -263,6 +264,7 @@ local function ClearResident(exit)
             profile.order, profile.x, profile.z = "follow", nil, nil
         end
         child._yuna_den_home = nil
+        child._yuna_den_follow = nil
         child._yuna_den_running = nil
     end
     exit.resident = nil
@@ -788,6 +790,100 @@ local function SetUnderground(player, inside)
     player:PushEvent("yunadenviewdirty")
 end
 
+local function PauseFollowerLeashing(player)
+    local leader = player.components.leader
+    if leader == nil then return end
+    for follower in pairs(leader.followers) do
+        if follower:IsValid() and follower.components.follower ~= nil then
+            follower.components.follower:StopLeashing()
+        end
+    end
+end
+
+local function ResumeFollowerLeashing(player)
+    local leader = player.components.leader
+    if leader == nil then return end
+    for follower in pairs(leader.followers) do
+        if follower:IsValid() and follower.components.follower ~= nil then
+            follower.components.follower:StartLeashing()
+            if follower:IsAsleep() and not follower.components.follower.noleashing then
+                follower:PushEvent("entitysleep")
+            end
+        end
+    end
+end
+
+function Burrow.BlockFollowerPorting(follower)
+    local start = follower.StartLeashing
+    if start == nil then return end
+    follower.StartLeashing = function(self, ...)
+        if self.leader ~= nil and self.leader._yuna_burrow ~= nil then
+            self:StopLeashing()
+            return
+        end
+        return start(self, ...)
+    end
+end
+
+local function BringFollowingCatcoon(exit, player)
+    local hole = exit.hole
+    if exit.closing or exit.resident ~= nil or not hole or not hole:IsValid()
+        or hole.prefab ~= "catcoonden" then return end
+    local spawner = hole.components.childspawner
+    local leader = player.components.leader
+    if spawner == nil or leader == nil then return end
+    for cat in pairs(leader.followers) do
+        if cat:IsValid() and cat.prefab == "catcoon" and spawner.childrenoutside[cat]
+            and not cat:IsInLimbo() and not cat._yuna_pilot and not cat._yuna_move
+            and not cat._yuna_den_home and not cat._yuna_homebound
+            and cat.components.health and not cat.components.health:IsDead()
+            and cat:GetDistanceSqToInst(hole) <= RESIDENT_RETURN_RANGE * RESIDENT_RETURN_RANGE then
+            local bond = cat._yuna_bond
+            local profile = bond and bond.collar
+            if not (bond and bond.retreating)
+                and (not profile or profile.order == "follow") then
+                if hole.CacheItemsAtHome then hole:CacheItemsAtHome(cat) end
+                PlaceResident(exit, cat)
+                cat._yuna_den_follow = player
+                return
+            end
+        end
+    end
+end
+
+local function ReleaseFollowingCatcoon(exit, player)
+    local child = exit and exit.resident
+    if not child or not child:IsValid() or child.prefab ~= "catcoon"
+        or child._yuna_den_follow ~= player or child:IsInLimbo()
+        or child._yuna_pilot or child._yuna_homebound
+        or not child.components.health or child.components.health:IsDead()
+        or not Inside(exit, child) then return end
+    local bond = child._yuna_bond
+    local profile = bond and bond.collar
+    if (bond and bond.retreating) or (profile and profile.order ~= "follow") then
+        child._yuna_den_follow = nil
+        return
+    end
+    local hole = exit.hole
+    local origin = hole and hole:IsValid() and hole:GetPosition() or Vector3(exit.sx, 0, exit.sz)
+    local radius = hole and hole:IsValid() and (.5 + hole:GetPhysicsRadius(0) + child:GetPhysicsRadius(0)) or 1
+    local offset = FindWalkableOffset(origin, math.random() * TWOPI, radius, 8, false, true,
+        function(pt) return not TheWorld.Map:IsPointNearHole(pt) end)
+    local landing = offset and origin + offset or origin
+    if child.components.locomotor then child.components.locomotor:Stop() end
+    child:ClearBufferedAction()
+    ClearResident(exit)
+    Move(child, landing.x, landing.z)
+    if child.components.knownlocations then
+        child.components.knownlocations:RememberLocation("home", origin)
+    end
+    child.sg:GoToState("idle")
+    if hole and hole:IsValid() then Dust(hole) end
+    if player:IsValid() and not player:HasTag("playerghost") then
+        Bond.MaintainLoyalty(child, player)
+    end
+end
+
 local function Leave(player, removing)
     local exit = player._yuna_burrow
     if exit == nil then return end
@@ -804,6 +900,8 @@ local function Leave(player, removing)
             player:SnapCamera()
         end
         SetUnderground(player, false)
+        ReleaseFollowingCatcoon(exit, player)
+        ResumeFollowerLeashing(player)
     end
     if not next(exit.visitors) then Close(exit) end
 end
@@ -1042,6 +1140,8 @@ local function Arrive(player)
             if exit then
                 exit.visitors[player] = true
                 player._yuna_burrow = exit
+                PauseFollowerLeashing(player)
+                BringFollowingCatcoon(exit, player)
                 Environment.Shelter(player, exit, true)
                 SetUnderground(player, true)
                 exit.components.virtualroomset:TeleportEntities({player}, exit.cx, 0, exit.cz, 0)

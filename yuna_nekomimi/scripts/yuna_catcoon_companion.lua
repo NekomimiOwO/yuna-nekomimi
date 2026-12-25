@@ -362,9 +362,11 @@ function Companion.Command(player, guid, command, text)
         end
         cat.components.follower:StopFollowing()
         cat._yuna_homebound = true
+        cat._yuna_den_follow = nil
     elseif command == "free" then
         profile.x, profile.z = nil, nil
         cat._yuna_homebound = nil
+        cat._yuna_den_follow = nil
         cat.components.follower:StopFollowing()
         if cat._yuna_den_home then
             Routine.Arrive(cat._yuna_bond)
@@ -377,6 +379,7 @@ function Companion.Command(player, guid, command, text)
         local x, _, z = cat.Transform:GetWorldPosition()
         profile.x, profile.z = x, z
         cat._yuna_homebound = nil
+        cat._yuna_den_follow = nil
     elseif command == "follow" then
         profile.x, profile.z = nil, nil
         cat._yuna_homebound = nil
@@ -558,6 +561,18 @@ function Companion.ConfigureBrain(brain)
     stop.parent = root
     for i, node in ipairs(root.children) do
         if node.name == "Follow" then
+            local base_target = node.target_dist or 6
+            local base_max = node.max_dist or 25
+            local function IsYunaFollower(inst)
+                local leader = inst.components.follower and inst.components.follower:GetLeader()
+                return Bond.IsYuna(leader) and inst._yuna_bond ~= nil
+            end
+            node.target_dist_fn = function(inst)
+                return IsYunaFollower(inst) and 4 or base_target
+            end
+            node.max_dist_fn = function(inst)
+                return IsYunaFollower(inst) and 8 or base_max
+            end
             table.insert(root.children, i, stop)
             return
         end
@@ -579,9 +594,8 @@ function Companion.Attach(cat)
             return IsPrey(prey) and prey or nil
         end
         if profile.hunt and profile.order ~= "home" and not inst._yuna_homebound and not inst._yuna_move
-            and not inst._yuna_fetch_ball and not inst._yuna_den_home and MenuWaitOwner(inst) == nil
-            and NearbyOwner(inst) then
-            return FindEntity(inst, 6, function(target)
+            and not inst._yuna_fetch_ball and not inst._yuna_den_home and MenuWaitOwner(inst) == nil then
+            return FindEntity(inst, 12, function(target)
                 return IsPrey(target) and combat:CanTarget(target)
             end, { "_health" }, DO_NOT_HUNT, PREY)
         end

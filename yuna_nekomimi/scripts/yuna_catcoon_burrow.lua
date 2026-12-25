@@ -60,6 +60,10 @@ end
 function CatcoonBurrow.CanLeave(exit, child)
     local hole = exit.hole
     local spawner = hole.components.childspawner
+    local escort = child._yuna_den_follow
+    if escort ~= nil and exit.visitors ~= nil and exit.visitors[escort] then
+        return false
+    end
     return not CatcoonBurrow.IndoorStay(exit, child) and spawner ~= nil and spawner.childrenoutside[child] ~= nil
         and spawner.spawning and hole.lives_left > 0
         and (spawner.canspawnfn == nil or spawner.canspawnfn(hole))

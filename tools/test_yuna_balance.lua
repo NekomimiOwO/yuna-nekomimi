@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.81" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.82" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -4722,3 +4722,99 @@ do
     TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
 end
 print("OK: collector gift trust, inventory isolation, and personality daily decay")
+
+-- 1.9.82: follower burrow porting block, escort flag, tighter Follow distances,
+-- and Free/Hunt targeting grounded birds without requiring Yuna nearby.
+do
+    local Burrow = require("yuna_burrow")
+    local CatcoonBurrow = require("yuna_catcoon_burrow")
+    local Companion = require("yuna_catcoon_companion")
+    local Bond = require("yuna_catcoon_bond")
+
+    -- BlockFollowerPorting pauses leashing while leader is inside a burrow.
+    local stopped, started = 0, 0
+    local follower = {
+        leader = { _yuna_burrow = {} },
+        StopLeashing = function() stopped = stopped + 1 end,
+        StartLeashing = function() started = started + 1 end,
+    }
+    Burrow.BlockFollowerPorting(follower)
+    follower:StartLeashing()
+    assert(stopped == 1 and started == 0, "must block leashing while leader is inside burrow")
+    follower.leader._yuna_burrow = nil
+    follower:StartLeashing()
+    assert(stopped == 1 and started == 1, "must allow leashing on surface")
+
+    -- CatcoonBurrow.CanLeave keeps escorting Catcoon inside while owner is visiting.
+    local owner = entity("yuna")
+    owner.userid = "KU_ESCORT"
+    local den = entity("catcoonden")
+    den.lives_left = 5
+    den.components.childspawner = { childrenoutside = {}, spawning = true }
+    local escort = entity("catcoon")
+    den.components.childspawner.childrenoutside[escort] = true
+    local exit = { hole = den, cx = 0, cz = 0, visitors = { [owner] = true } }
+    escort._yuna_den_follow = owner
+    assert(not CatcoonBurrow.CanLeave(exit, escort), "escort must stay inside while owner visits")
+    exit.visitors[owner] = nil
+    assert(CatcoonBurrow.CanLeave(exit, escort), "escort may leave once owner leaves")
+    exit.visitors[owner] = true
+    escort._yuna_den_follow = nil
+    assert(CatcoonBurrow.CanLeave(exit, escort), "cleared escort may leave")
+
+    -- Companion.ConfigureBrain tightens Follow distance (4/8) only for Yuna-bonded followers.
+    local old_while, old_run, old_face, old_wander = WhileNode, RunAway, FaceEntity, Wander
+    WhileNode = function(_, name) return { name = name } end
+    RunAway = function() return {} end
+    FaceEntity = function() return {} end
+    Wander = function() return {} end
+    local follow_node = { name = "Follow", target_dist = 6, max_dist = 25 }
+    local brain = { inst = entity("catcoon"), bt = { root = { children = { follow_node } } } }
+    Companion.ConfigureBrain(brain)
+    WhileNode, RunAway, FaceEntity, Wander = old_while, old_run, old_face, old_wander
+    local wilson = entity("wilson")
+    local cat_y = entity("catcoon")
+    cat_y._yuna_bond = { owner = owner.userid, players = {} }
+    cat_y.components.follower = { GetLeader = function() return owner end }
+    assert(follow_node.target_dist_fn(cat_y) == 4 and follow_node.max_dist_fn(cat_y) == 8)
+    cat_y.components.follower = { GetLeader = function() return wilson end }
+    assert(follow_node.target_dist_fn(cat_y) == 6 and follow_node.max_dist_fn(cat_y) == 25)
+
+    -- Free + Hunt targets grounded birds up to 12 units away even when Yuna is far.
+    local old_find = FindEntity
+    local crow = entity("crow")
+    crow:AddTag("smallcreature")
+    crow:AddTag("bird")
+    crow.components.health.currenthealth = 25
+    local seen_radius
+    FindEntity = function(_, radius, fn, must, cant, oneof)
+        seen_radius = radius
+        assert(radius == 12)
+        if crow:HasAnyTag(oneof) and not crow:HasAnyTag(cant) and fn(crow) then
+            return crow
+        end
+    end
+    local hunter = entity("catcoon")
+    hunter.components.combat = {
+        target = nil, CanTarget = yes, CalcDamage = function() return 25 end,
+        SetTarget = noop, DoAttack = noop, DropTarget = noop,
+    }
+    hunter.components.sleeper = { IsAsleep = no, SetSleepTest = noop }
+    hunter.components.named = { SetName = noop }
+    hunter.components.sanityaura = {}
+    hunter.AddComponent = noop
+    hunter.IsNear = no -- Yuna is far away
+    hunter._yuna_bond = { owner = owner.userid, collar = { order = "free", hunt = true }, players = {} }
+    Companion.Attach(hunter)
+    assert(hunter.components.combat.targetfn(hunter) == crow and seen_radius == 12,
+        "free+hunt must target grounded bird within 12 units without owner nearby")
+    crow:AddTag("flight")
+    assert(hunter.components.combat.targetfn(hunter) == nil,
+        "free+hunt must ignore flying bird")
+    crow:RemoveTag("flight")
+    hunter._yuna_bond.collar.hunt = false
+    assert(hunter.components.combat.targetfn(hunter) == nil,
+        "peace mode must not hunt bird")
+    FindEntity = old_find
+end
+print("OK: 1.9.82 burrow follower isolation, escort, Follow 4/8, and Free+Hunt bird targeting")
