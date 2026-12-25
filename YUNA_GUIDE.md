@@ -99,9 +99,9 @@ Before fitting a collar, examine the Catcoon to see trust and today's progress. 
 | Pet | +2 | 3 |
 | Stay close for 60 seconds while it follows Yuna | +2 | 1 |
 
-Each pair can earn up to **10 points per day**. Give food directly to the Catcoon. It accepts regular and monster meat raw, cooked or dried, fish, eggs and meals DST classifies as meat. At 100 trust, one surface Catcoon becomes your companion. The bond stays with the resident inside its hollow stump. Only its owner can feed it, play fetch with it or possess it. In Follow mode it resumes following when Yuna is nearby. At 20 or more trust, automatic gifts have a one-day cooldown.
+Each pair can earn up to **20 points per day**. Give food directly to the Catcoon. It accepts regular and monster meat raw, cooked or dried, fish, eggs and meals DST classifies as meat. At 100 trust, one surface Catcoon becomes your companion. The bond stays with the resident inside its hollow stump. Only its owner can feed it, play fetch with it or possess it. In Follow mode it resumes following when Yuna is nearby. At 20 or more trust, automatic gifts have a one-day cooldown.
 
-Hitting it costs 15 trust. From day four without food, it loses 2 trust per active day. Time offline does not count. Hunger never ends companionship or sends it home. Spirit lives preserve the bond after death. Only initial taming requires 100 trust. The companion remains yours and accepts orders even at zero trust.
+Hitting it costs 15 trust. From day four without food, it loses 2 trust per active day. Time offline does not count. Hunger never ends companionship or sends it home. If an untamed Catcoon being bonded dies while its hollow stump is intact, it loses **10 trust** and the remaining progress stays in the stump for the next Catcoon (dropping to 0 clears the bond). Spirit lives preserve the bond after death. Only initial taming requires 100 trust. The companion remains yours and accepts orders even at zero trust.
 
 ### Moving your Catcoon
 
@@ -298,9 +298,9 @@ The dedicated bell slot has a bronze frame and a blue-green crescent background.
 | Revive with a charge | As a free ghost, right-click the remains from your latest death within 5 units. You return with 1 HP. Other revival methods preserve the charge. |
 | Recharge | While alive, equip the empty bell or keep it in your inventory. Press Shift + V. Completing the 3 s ritual spends 50 mana and 1 Nightmare Fuel. Interruption or losing the bell preserves the resources. |
 | Replace a lost bell | With no bell on you, craft an empty one under Character or Magic with 2 Gold Nuggets, 1 Silk and 1 Nightmare Fuel. |
-| Emergency revival | With an empty or missing bell, use your own remains to return with 1 HP. The cooldown is 5 minutes of game time. |
+| Emergency revival | With an empty or missing bell, use your own remains to return with 1 HP and 20 sanity. The cooldown is 5 minutes of game time. |
 
-Emergency revival temporarily locks **90% of health and sanity and 70% of hunger**. At the default maximum of 150, your usable caps start at 15 health, 15 sanity and 45 hunger. The blue area shrinks over 5 minutes. Unlocking capacity does not refill it. Your base stats stay intact. Charge and exhaustion persist across saves. You can recharge and use a charged bell during exhaustion without resetting the timer.
+Emergency revival returns with 1 HP and 20 sanity, and temporarily locks **90% of health, 80% of sanity and 70% of hunger**. At the default maximum of 150, your usable caps start at 15 health, 30 sanity and 45 hunger. The blue area shrinks over 5 minutes. Unlocking capacity does not refill it. Your base stats stay intact. Charge and exhaustion persist across saves. You can recharge and use a charged bell during exhaustion without resetting the timer.
 
 ## Credits
 

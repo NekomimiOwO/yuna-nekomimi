@@ -1,6 +1,6 @@
 local L = require("yuna_strings")
 local Bell = {}
-local COST, CHANNEL, DURATION = 50, 3, 300
+local COST, CHANNEL, DURATION, EMERGENCY_SANITY = 50, 3, 300, 20
 local MISSING, EMPTY, CHARGED = 0, 1, 2
 
 local function IsYuna(inst)
@@ -130,17 +130,19 @@ end
 
 -- The component maxima are the base for percentages, starvation and insanity.
 -- Only the available space changes. A stricter native penalty still takes priority.
-function Bell.Ceiling(base, seconds, food)
+function Bell.Ceiling(base, seconds, kind)
     if seconds <= 0 then return base end
-    local reduction = food and 70 or 90
+    local reduction = (kind == true or kind == "hunger") and 70
+        or (kind == "sanity" and 80)
+        or 90
     local limit = math.floor(base * (100 * DURATION - reduction * seconds) / (100 * DURATION) + .5)
     return math.max(1, math.min(base - 1, limit))
 end
 
 function Bell.AttachLimits(inst)
     local health, hunger, sanity = inst.components.health, inst.components.hunger, inst.components.sanity
-    local function limit(base, food)
-        return Bell.Ceiling(base, inst._yuna_exhaustion:value() or 0, food)
+    local function limit(base, kind)
+        return Bell.Ceiling(base, inst._yuna_exhaustion:value() or 0, kind)
     end
 
     -- Health:SetVal already uses GetMaxWithPenalty for healing and SetPercent.
@@ -169,7 +171,7 @@ function Bell.AttachLimits(inst)
     -- without adding a new effigy penalty (and a HUD pulse) every second.
     local sanity_max = sanity.GetMaxWithPenalty
     sanity.GetMaxWithPenalty = function(self)
-        return math.min(sanity_max(self), limit(self.max))
+        return math.min(sanity_max(self), limit(self.max, "sanity"))
     end
     local change_sanity = sanity.DoDelta
     sanity.DoDelta = function(self, delta, ...)
@@ -373,9 +375,16 @@ function Bell.OnHuman(inst)
         end
         return
     end
+    local function ApplyEmergencySanity(ent)
+        local sanity = ent.components.sanity
+        if sanity ~= nil then
+            sanity:SetCurrent(math.min(EMERGENCY_SANITY, sanity:GetMaxWithPenalty()))
+        end
+    end
     inst.components.health:SetCurrentHealth(1)
     if pending.emergency then
         SetDuration(inst, DURATION)
+        ApplyEmergencySanity(inst)
         Say(inst, L.exhausted)
     else
         if IsBell(pending.bell) then
@@ -388,6 +397,7 @@ function Bell.OnHuman(inst)
     inst:DoTaskInTime(0, function(ent)
         if ent:IsValid() and not ent:HasTag("playerghost") and not ent.components.health:IsDead() then
             ent.components.health:SetCurrentHealth(1)
+            if pending.emergency then ApplyEmergencySanity(ent) end
             ent.components.health:ForceUpdateHUD(true)
         end
     end)

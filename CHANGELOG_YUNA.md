@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.79](versoes/yuna_nekomimi-1.9.79.zip)
+> **Pacote atual** — [Yuna 1.9.80](versoes/yuna_nekomimi-1.9.80.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.80 — Progresso preservado na morte do Catcoon em domesticação
+
+- **Progresso de domesticação preservado (`-10` de confiança).** Quando um Catcoon ainda não domesticado (`not bond.owner`) morre com seu tronco oco intacto, ele perde apenas **10 de confiança** (uma única vez, independentemente da ordem dos eventos `death` e `onchildkilledfn`) e o vínculo restante (incluindo `_yuna_fetch_trust`) fica salvo no tronco para o próximo Catcoon. Se a confiança chegar a `0` ou se o tronco queimar, o vínculo é limpo. A morte continua consumindo uma vida selvagem do tronco e mantendo a chance normal de drop de Fragmento da Alma.
+- **Sanidade no retorno de emergência.** O retorno de emergência agora volta com **20 de sanidade** (além de 1 HP), e o bloqueio temporário de sanidade passou de 90% para **80%** (teto inicial de 30 em 150 base, ou 25–40 nas demais opções configuráveis), com overlay da barra e tooltips atualizados.
+- **Limite diário de confiança do Catcoon aumentado para 20.** `DAILY_LIMIT` subiu de `10` para **`20` pontos por dia** por dupla (somando exatamente buscar `+6`, carne `+2`, peixe `+4`, carinho `+6` e companhia `+2`), com os textos `+/20` atualizados ao examinar o Catcoon e no painel da coleira.
 
 ## 1.9.79 — Varas de pesca iniciais, carinho oculto quando esgotado e pausa segura no menu do Catcoon
 

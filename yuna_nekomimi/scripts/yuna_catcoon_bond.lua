@@ -5,7 +5,7 @@ local Bond = {}
 
 local DAY = TUNING.TOTAL_DAY_TIME
 local TICK = 5
-local DAILY_LIMIT = 10
+local DAILY_LIMIT = 20
 local PET_TRUST = 40
 local REMARK_INTERVAL = 18
 local POINTS = { fetch = 2, meat = 2, fish = 4, pet = 2, company = 2 }

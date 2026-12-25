@@ -16,7 +16,7 @@ Yuna - The Nekomimi
 - X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
 - V meditates to recover mana, stamina and sanity. Healing spends stamina and a little hunger. Shift + V charges the Spirit Bell.
 - Middle mouse blinks up to 5.5 units for 20 mana (4 s cooldown).
-- Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
+- Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival starts at 1 HP and 20 sanity, locking 90% of health, 80% of sanity and 70% of hunger. The limits recover over 5 minutes.
 - H raises the hood. With no hat, gain 70% rain protection.
 - Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat causes no health damage and half the usual sanity loss. Honey and honey-based foods are the exception to her meat diet. Knows both fishing rod recipes from the start.
 - Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
@@ -32,7 +32,7 @@ Yuna - Gata Espiritual
 - X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
 - V medita para recuperar mana, estamina e sanidade. Curar vida gasta estamina e pouca fome. Shift + V recarrega o Guizo Espiritual.
 - O botão do meio usa Blink de até 5,5 unidades por 20 de mana (4 s de recarga).
-- Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
+- Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência volta com 1 HP e 20 de sanidade, bloqueando 90% da vida, 80% da sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 - H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
 - Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Carne de monstro não tira vida e causa metade da perda normal de sanidade. Mel e derivados são a exceção à dieta de carne. Já conhece as receitas das varas de pesca desde o início.
 - Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.79"
+version = "1.9.80"
 
 forumthread = ""
 

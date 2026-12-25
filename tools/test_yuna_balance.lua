@@ -436,8 +436,9 @@ player.dist=0
 Spirit.Possess(player,0,bones)
 assert(player._yuna_return and charged(player) and not bones.removed)
 assert(not Bell.TryReturn(player,bones))
+c.sanity.current=120
 confirm(player)
-assert(bones.removed and not charged(player) and c.health.currenthealth==1)
+assert(bones.removed and not charged(player) and c.health.currenthealth==1 and c.sanity.current==120)
 assert(c.health.maxhealth==150 and player._yuna_exhaustion:value()==0)
 confirm(other)
 assert(charged(other) and not foreignBones.removed)
@@ -452,17 +453,18 @@ assert(player._yuna_exhaustion:value()==0)
 c.health.penalty=.25
 confirm(player)
 assert(c.health.maxhealth==150 and c.hunger.max==150 and c.sanity.max==150)
-assert(c.health:GetMaxWithPenalty()==15 and c.sanity:GetMaxWithPenalty()==15)
-assert(c.health.currenthealth==1 and c.hunger.current==45 and c.sanity.current==15)
+assert(c.health:GetMaxWithPenalty()==15 and c.sanity:GetMaxWithPenalty()==30)
+assert(c.health.currenthealth==1 and c.hunger.current==45 and c.sanity.current==20)
+assert(Bell.Ceiling(125,300,"sanity")==25)
 assert(c.health.penalty==.25 and player._yuna_exhaustion:value()==300)
 local blocked=die(player)
 assert(not Bell.TryReturn(player,blocked))
 now=150
 tick(player,1)
 assert(c.health.maxhealth==150 and c.sanity.max==150 and c.hunger.max==150)
-assert(c.health:GetMaxWithPenalty()==83 and c.sanity:GetMaxWithPenalty()==83)
+assert(c.health:GetMaxWithPenalty()==83 and c.sanity:GetMaxWithPenalty()==90)
 assert(Bell.Ceiling(150,150,true)==98)
-assert(c.health.currenthealth==1 and c.hunger.current==45 and c.sanity.current==15)
+assert(c.health.currenthealth==1 and c.hunger.current==45 and c.sanity.current==20)
 local save={is_ghost=true}
 player:OnSave(save)
 local bs={}
@@ -553,8 +555,8 @@ tick(reloaded,1)
 assert(reloaded._yuna_exhaustion:value()==0 and reloaded.components.health.maxhealth==150)
 assert(Bell.TryReturn(reloaded,blocked))
 confirm(reloaded)
-near(reloaded.components.sanity:GetMaxWithPenalty(),15)
-print("OK: no mana emergency, fixed bases, 10/30/10% caps, 150 s save/load, ghost possession, retry at exactly 300 s")
+near(reloaded.components.sanity:GetMaxWithPenalty(),30)
+print("OK: no mana emergency, fixed bases, 10/30/20% caps, 150 s save/load, ghost possession, retry at exactly 300 s")
 local q=create()
 local inv=q.components.inventory
 spend_charge(q)
@@ -689,7 +691,7 @@ for sec=1,300 do
     last=ceiling
 end
 assert(last==150 and x.components.hunger.max==150 and x.components.sanity.max==150)
-assert(x.components.hunger.current==45 and x.components.sanity.current==15)
+assert(x.components.hunger.current==45 and x.components.sanity.current==20)
 local monster=animal(500,500)
 monster:AddTag("epic")
 die(x)
@@ -704,20 +706,20 @@ do
     stats.health:SetCurrentHealth(100)
     stats.hunger:DoDelta(150)
     stats.sanity:DoDelta(150)
-    assert(stats.health.currenthealth==15 and stats.hunger.current==45 and stats.sanity.current==15)
+    assert(stats.health.currenthealth==15 and stats.hunger.current==45 and stats.sanity.current==30)
     stats.hunger:DoDelta(-5)
     stats.sanity:DoDelta(-2)
     now=now+150
     Bell.Tick(patient)
-    assert(stats.health.currenthealth==15 and stats.hunger.current==40 and stats.sanity.current==13)
+    assert(stats.health.currenthealth==15 and stats.hunger.current==40 and stats.sanity.current==28)
     stats.health.penalty=.25
     stats.sanity:DoDelta(200)
     stats.hunger:DoDelta(200)
-    assert(stats.sanity.current==83 and stats.hunger.current==98)
+    assert(stats.sanity.current==90 and stats.hunger.current==98)
     now=now+150
     Bell.Tick(patient)
     near(stats.health:GetMaxWithPenalty(),112.5)
-    assert(stats.sanity.current==83 and stats.hunger.current==98)
+    assert(stats.sanity.current==90 and stats.hunger.current==98)
     stats.hunger:DoDelta(200)
     stats.sanity:DoDelta(200)
     assert(stats.sanity.current==150 and stats.hunger.current==150)
@@ -730,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.79" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.80" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -1547,7 +1549,7 @@ hud:OnUpdate(.03)
 assert(hud.exhaustion.str==(pt and "Exaustão\n5:00" or "Exhaustion\n5:00"))
 near(hud.frozen_health.fraction,.1)
 near(hud.frozen_hunger.fraction,.3)
-near(hud.frozen_sanity.fraction,.1)
+near(hud.frozen_sanity.fraction,.2)
 assert(hud.frozen_hunger.visible)
 ThePlayer._yuna_exhaustion:set(0)
 hud:OnUpdate(.03)
@@ -2958,7 +2960,7 @@ local function TestCompanionProgress()
     land(p)
     land(other)
     assert(cat.components.follower:GetLeader() == p and cat.components.follower.loyalty == 100)
-    -- Ten distinct days are required even with unlimited food and throws.
+    -- Seven distinct days are required even with unlimited food and throws (DAILY_LIMIT = 20).
     local Bond = require("yuna_catcoon_bond")
     local cycles, time = TheWorld.state.cycles, TheWorld.state.time
     local age = 0
@@ -2966,6 +2968,8 @@ local function TestCompanionProgress()
     TheWorld.state.time = 0
     local buddy = neutral_catcoon()
     buddy.IsNear, buddy.IsAsleep, buddy.ForceFacePoint = yes, no, noop
+    buddy.sg.GoToState, buddy.components.locomotor.Clear = noop, noop
+    buddy.components.combat.DropTarget = function(self) self.target = nil end
     local function feed(animal, player, food)
         local item = entity(food)
         item.components.inventoryitem = {}
@@ -2975,7 +2979,7 @@ local function TestCompanionProgress()
         trader.onaccept(animal, player, item)
         return true
     end
-    for day=1,10 do
+    for day=1,7 do
         TheWorld.state.cycles = day
         for _, fn in ipairs(buddy.watched.cycles or {}) do fn(buddy, day) end
         if buddy._yuna_bond then
@@ -2983,13 +2987,38 @@ local function TestCompanionProgress()
         end
         for i=1,5 do Bond.Returned(buddy, p) end
         local record = buddy._yuna_bond.players[p.userid]
-        assert(record.trust==10*(day-1)+6)
-        assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
-        assert(record.today.points==8)
-        assert(feed(buddy,p,"fishmeat"))
-        assert(record.trust==day*10 and record.today.points==10)
-        assert((buddy._yuna_bond.owner==p.userid)==(day==10))
-        assert(not buddy:HasTag("yuna_pettable"))
+        if day==1 then
+            local desc = buddy.components.inspectable.getspecialdescription(buddy, p)
+            assert(desc and desc:find("/20", 1, true), "examine text must show /20")
+        end
+        if day<=3 then
+            assert(record.trust==12*(day-1)+6)
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
+            assert(record.today.points==8)
+            assert(feed(buddy,p,"fishmeat"))
+            assert(record.trust==day*12 and record.today.points==12)
+            assert(not buddy:HasTag("yuna_pettable") and not buddy._yuna_bond.owner)
+        elseif day<=6 then
+            local base = 36 + 20*(day-4)
+            assert(record.trust==base+6)
+            assert(feed(buddy,p,"meat") and feed(buddy,p,"meat"))
+            assert(record.today.points==8)
+            assert(feed(buddy,p,"fishmeat"))
+            assert(record.trust==base+12 and record.today.points==12)
+            assert(buddy:HasTag("yuna_pettable"))
+            assert(Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}))
+            assert(record.trust==base+18 and record.today.points==18 and not buddy:HasTag("yuna_pettable"))
+            local follower = buddy.components.follower
+            follower.leader = p
+            local tick = buddy._yuna_care_task.fn
+            for i=1,12 do tick(buddy) end
+            follower.leader = nil
+            assert(record.trust==base+20 and record.today.points==20 and not buddy._yuna_bond.owner)
+        else
+            assert(record.trust==100 and record.today.points==4)
+            assert(buddy._yuna_bond.owner==p.userid)
+            assert(not buddy:HasTag("yuna_pettable"))
+        end
         assert(buddy:HasTag("yuna_catcoon_bonding"))
         assert(p:TargetForceAttackOnly(buddy))
     end
@@ -4387,3 +4416,112 @@ do
     GLOBAL.resolvefilepath, GLOBAL.CRAFTING_ATLAS = prev_res, prev_atlas
 end
 print("OK: starting fishing rod recipes and Yuna-only Character tab")
+
+-- Untamed Catcoon death preserves bonding progress in its home stump with a -10 trust penalty.
+do
+    local Bond = require("yuna_catcoon_bond")
+    local Fetch = require("yuna_fetch")
+    local Home = require("yuna_catcoon_home")
+    local old_ondeath = Bond.OnDeath
+    local old_cycles = TheWorld.state.cycles
+    TheWorld.state.cycles = 1
+    Bond.OnDeath = Home.CatDied
+
+    local function make_wild_stump()
+        local den = entity("catcoonden")
+        den.OnSave, den.OnLoad = function() return nil end, noop
+        den.lives_left = 5
+        local spawner = {
+            childreninside = 0,
+            childrenoutside = {},
+            SetSpawnedFn = function(self, fn) self.onspawned = fn end,
+            onchildkilledfn = function(inst)
+                inst.lives_left = inst.lives_left - 1
+            end,
+        }
+        den.components.childspawner = spawner
+        Fetch.AttachStump(den)
+        Home.AttachStump(den)
+        return den, spawner
+    end
+
+    local function make_wild_cat(den, spawner, players, fetch_trust)
+        local cat = entity("catcoon")
+        cat.OnSave, cat.OnLoad = function() return nil end, noop
+        cat.components.homeseeker = { home = den }
+        cat.components.health = { IsDead = no, currenthealth = 150, maxhealth = 150 }
+        cat.components.trader = { test = no, onaccept = noop, SetAcceptTest = function(self, fn) self.test = fn end }
+        cat.components.inspectable = {}
+        cat.components.combat = {}
+        cat.components.follower = { GetLeader = noop }
+        cat.PickRandomGift = noop
+        cat._yuna_fetch_trust = fetch_trust
+        cat.DoPeriodicTask = function() return { Cancel = noop } end
+        Bond.Attach(cat)
+        if players then Bond.Restore(cat, { players = players }) end
+        spawner.childrenoutside[cat] = true
+        return cat
+    end
+
+    -- 1. Listener order 1: Bond "death" fires before spawner.onchildkilledfn
+    local den1, sp1 = make_wild_stump()
+    local cat1 = make_wild_cat(den1, sp1, { YunaA = { trust = 45 }, YunaB = { trust = 8 } }, { YunaA = 2 })
+    cat1:PushEvent("death")
+    sp1.childrenoutside[cat1] = nil
+    sp1.onchildkilledfn(den1, cat1)
+    assert(den1.lives_left == 4, "wild death must spend a stump life")
+    assert(den1._yuna_bond ~= nil and not den1._yuna_bond.owner)
+    assert(den1._yuna_bond.players.YunaA.trust == 35)
+    assert(den1._yuna_bond.players.YunaB == nil)
+    assert(den1._yuna_fetch_trust and den1._yuna_fetch_trust.YunaA == 2)
+    assert(not cat1._yuna_bond and not cat1._yuna_companion_death)
+
+    -- Save/load persistence while the untamed bond sits on the stump
+    local saved = {}
+    den1:OnSave(saved)
+    local den1_loaded = make_wild_stump()
+    den1_loaded:OnLoad(saved)
+    assert(den1_loaded._yuna_bond and den1_loaded._yuna_bond.players.YunaA.trust == 35)
+    assert(den1_loaded._yuna_fetch_trust and den1_loaded._yuna_fetch_trust.YunaA == 2)
+
+    -- Replacement Catcoon inherits trust=35, bonding tag, and not pettable (<40)
+    local next1 = make_wild_cat(den1, sp1, nil)
+    sp1.onspawned(den1, next1)
+    assert(next1._yuna_bond and next1._yuna_bond.players.YunaA.trust == 35)
+    assert(next1:HasTag("yuna_catcoon_bonding") and not next1:HasTag("yuna_pettable"))
+    assert(next1._yuna_fetch_trust and next1._yuna_fetch_trust.YunaA == 2)
+    assert(not den1._yuna_bond)
+
+    -- 2. Listener order 2: spawner.onchildkilledfn fires before Bond "death" (no double penalty)
+    local den2, sp2 = make_wild_stump()
+    local cat2 = make_wild_cat(den2, sp2, { YunaA = { trust = 55 } })
+    sp2.childrenoutside[cat2] = nil
+    sp2.onchildkilledfn(den2, cat2)
+    cat2:PushEvent("death")
+    assert(den2.lives_left == 4)
+    assert(den2._yuna_bond and den2._yuna_bond.players.YunaA.trust == 45)
+    local next2 = make_wild_cat(den2, sp2, nil)
+    sp2.onspawned(den2, next2)
+    assert(next2._yuna_bond and next2._yuna_bond.players.YunaA.trust == 45)
+    assert(next2:HasTag("yuna_catcoon_bonding") and next2:HasTag("yuna_pettable"))
+
+    -- 3. Trust <= 10 clears the bond instead of storing an empty bond on the stump
+    local den3, sp3 = make_wild_stump()
+    local cat3 = make_wild_cat(den3, sp3, { YunaA = { trust = 10 } })
+    cat3:PushEvent("death")
+    sp3.childrenoutside[cat3] = nil
+    sp3.onchildkilledfn(den3, cat3)
+    assert(den3.lives_left == 4 and den3._yuna_bond == nil)
+
+    -- 4. Burning a stump that holds an untamed bond forgets it cleanly
+    local den4, sp4 = make_wild_stump()
+    local cat4 = make_wild_cat(den4, sp4, { YunaA = { trust = 30 } })
+    cat4:PushEvent("death")
+    assert(den4._yuna_bond and den4._yuna_bond.players.YunaA.trust == 20)
+    den4:PushEvent("onburnt")
+    assert(den4._yuna_bond == nil)
+
+    Bond.OnDeath = old_ondeath
+    TheWorld.state.cycles = old_cycles
+end
+print("OK: untamed Catcoon death preserves bond on stump with -10 trust penalty")

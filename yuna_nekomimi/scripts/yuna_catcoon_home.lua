@@ -93,6 +93,34 @@ local function Reserve(den, state)
     if state.empty then Retire() end
 end
 
+local function Source(cat)
+    return cat.components.homeseeker and cat.components.homeseeker.home or nil
+end
+
+local function PreserveWildBond(cat, former_den)
+    local bond = cat and cat._yuna_bond
+    if not bond or bond.owner or cat._yuna_wild_bond_saved then return end
+    cat._yuna_wild_bond_saved = true
+    local den = former_den or Source(cat)
+    local spawner = den and den:IsValid() and den.prefab == "catcoonden" and den.components.childspawner or nil
+    if not spawner or den:HasTag("burnt") or den._yuna_house or den._yuna_bond then return end
+    if former_den ~= den and not spawner.childrenoutside[cat] then return end
+    local kept, has_trust = {}, false
+    for id, record in pairs(bond.players or {}) do
+        local trust = math.max(0, (record.trust or 0) - 10)
+        if trust > 0 then
+            record.trust = trust
+            kept[id] = record
+            has_trust = true
+        end
+    end
+    if not has_trust then return end
+    bond.players = kept
+    den._yuna_fetch_trust = cat._yuna_fetch_trust
+    cat._yuna_fetch_trust = nil
+    Bond.Move(cat, den)
+end
+
 function Home.AttachStump(den)
     if not TheWorld.ismastersim then return end
     den:ListenForEvent("onburnt", Home.StumpLost)
@@ -102,10 +130,15 @@ function Home.AttachStump(den)
         if child and child._yuna_companion_death then return end
         if child and child._yuna_bond and child._yuna_bond.owner then
             Home.CatDied(child, inst)
-        elseif onkilled then
-            local lives_before = inst.lives_left
-            onkilled(inst, child)
-            Fragment.AfterWildDeath(inst, child, lives_before)
+        else
+            if child and child._yuna_bond and not child._yuna_bond.owner then
+                PreserveWildBond(child, inst)
+            end
+            if onkilled then
+                local lives_before = inst.lives_left
+                onkilled(inst, child)
+                Fragment.AfterWildDeath(inst, child, lives_before)
+            end
         end
     end
     local inspect = den.components.inspectable
@@ -136,10 +169,6 @@ function Home.AttachStump(den)
             if data.yuna_house.spirit then Suspend(inst) end
         end
     end
-end
-
-local function Source(cat)
-    return cat.components.homeseeker and cat.components.homeseeker.home or nil
 end
 
 local function Check(move)
@@ -428,7 +457,12 @@ end
 
 function Home.CatDied(cat, former_den)
     local bond = cat._yuna_bond
-    if not bond or not bond.owner or cat._yuna_companion_death then return end
+    if not bond then return end
+    if not bond.owner then
+        PreserveWildBond(cat, former_den)
+        return
+    end
+    if cat._yuna_companion_death then return end
     cat._yuna_companion_death = true
     Progress.OnDeath(bond)
     local den = former_den or Source(cat)
@@ -465,7 +499,11 @@ end
 
 function Home.StumpLost(den)
     local state, bond = den._yuna_house, den._yuna_bond
-    if not bond or not bond.owner then return end
+    if not bond then return end
+    if not bond.owner then
+        Bond.Forget(den)
+        return
+    end
     if state and state.spirit then
         local origin = ReopenOrigin(bond)
         if origin then

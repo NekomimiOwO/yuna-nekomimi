@@ -81,7 +81,7 @@ local function AddFrozenMeter(badge)
     return overlay
 end
 
-local function UpdateFrozenMeter(overlay, stat, seconds, food)
+local function UpdateFrozenMeter(overlay, stat, seconds, kind)
     if overlay == nil then return end
     if seconds == 0 or stat == nil then
         overlay:Hide()
@@ -89,7 +89,7 @@ local function UpdateFrozenMeter(overlay, stat, seconds, food)
     end
     local base = stat:Max()
     if base <= 0 then return end
-    overlay:GetAnimState():SetPercent("anim", Bell.Ceiling(base, seconds, food) / base)
+    overlay:GetAnimState():SetPercent("anim", Bell.Ceiling(base, seconds, kind) / base)
     overlay:Show()
 end
 
@@ -110,7 +110,7 @@ function YunaManaBadge:RefreshMana()
         if replica ~= nil and (self.frozen_health ~= nil or self.frozen_hunger ~= nil or self.frozen_sanity ~= nil) then
             UpdateFrozenMeter(self.frozen_health, replica.health, seconds)
             UpdateFrozenMeter(self.frozen_hunger, replica.hunger, seconds, true)
-            UpdateFrozenMeter(self.frozen_sanity, replica.sanity, seconds)
+            UpdateFrozenMeter(self.frozen_sanity, replica.sanity, seconds, "sanity")
         end
         self.exhaustion:SetString(seconds > 0 and (L.exhaustion .. Bell.Time(seconds)) or "")
     end

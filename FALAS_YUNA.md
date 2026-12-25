@@ -151,7 +151,7 @@ O jogo substitui `%d` por um número. A descrição do tronco pode combinar o n�
 
 | Quando aparece | Português (Brasil) | English |
 |---|---|---|
-| Ao examinar um Catcoon com registro de confiança, sem acesso ao painel da coleira. Os números indicam confiança e ganho de hoje.<br>`bond_status` | Confiança %d/100. Hoje +%d/10. | Trust %d/100. Today +%d/10. |
+| Ao examinar um Catcoon com registro de confiança, sem acesso ao painel da coleira. Os números indicam confiança e ganho de hoje.<br>`bond_status` | Confiança %d/100. Hoje +%d/20. | Trust %d/100. Today +%d/20. |
 | Ao examinar o próprio tronco. O jogo insere o número de vidas e pode acrescentar uma das três frases abaixo.<br>`spirit_lives` | Vidas espirituais restantes: %d. | Spiritual lives remaining: %d. |
 | Enquanto a alma ainda está a caminho do novo lar.<br>`spirit_on_its_way` | O espírito dele ainda está a caminho. | Its spirit is still finding its way here. |
 | Enquanto o Catcoon aguarda o retorno no tronco.<br>`spirit_resting` | O espírito dele descansa aqui por um dia. | Its spirit is resting here for a day. |
