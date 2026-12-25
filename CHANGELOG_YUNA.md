@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.78](versoes/yuna_nekomimi-1.9.78.zip)
+> **Pacote atual** — [Yuna 1.9.79](versoes/yuna_nekomimi-1.9.79.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 206 textos em cada idioma.
 
 ---
+
+## 1.9.79 — Varas de pesca iniciais, carinho oculto quando esgotado e pausa segura no menu do Catcoon
+
+- **Varas de pesca liberadas desde o início.** Yuna já conhece as receitas originais de `fishingrod` e `oceanfishingrod` (`Builder:AddRecipe` no spawn, `OnLoad` e `ms_playerseamlessswaped`), sem precisar de Máquina de Ciência, sem dar sanidade grátis de protótipo e sem afetar outros personagens. Ambas aparecem na aba de personagem da Yuna sem duplicar receitas.
+- **Carinho oculto quando não há mais ganho no dia.** Tanto a ação de botão direito (`yuna_pettable`) quanto o botão de carinho no menu da coleira (`yuna_catcoon_panel.lua`) somem automaticamente quando não resta ganho elegível de confiança ou satisfação no dia, reaparecendo na virada do dia (`WatchWorldState("cycles")`) ou se confiança/satisfação caírem.
+- **Pausa segura do Catcoon com o menu aberto.** Enquanto o menu da coleira está aberto, o Catcoon para e olha para Yuna por até 30 s via nó de prioridade na `catcoonbrain` abaixo de pânico e fuga (nunca `StopBrain`), cancelando imediatamente ao fechar (`OnDestroy` com guard para desconexão/troca de shard), enviar ordem, afastar-se, entrar em combate/perigo, morrer, entrar no tronco ou ir para limbo.
 
 ## 1.9.78 — Carinho no Catcoon (3×/dia) e hover de fantasma sem piscada
 

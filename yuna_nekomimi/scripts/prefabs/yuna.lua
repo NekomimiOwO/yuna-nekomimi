@@ -528,8 +528,21 @@ local function OnSave(inst, data)
     end
 end
 
+local STARTING_RECIPES = { "fishingrod", "oceanfishingrod" }
+
+local function GrantStartingRecipes(inst)
+    local builder = inst.components.builder
+    if builder == nil or builder.AddRecipe == nil then return end
+    for _, recname in ipairs(STARTING_RECIPES) do
+        if builder.KnowsRecipe == nil or not builder:KnowsRecipe(recname, true) then
+            builder:AddRecipe(recname)
+        end
+    end
+end
+
 local function OnLoad(inst, data)
     Bell.Load(inst, data)
+    GrantStartingRecipes(inst)
 
     if data ~= nil then
         if type(data.yuna_hairball_remaining) == "number" and data.yuna_hairball_remaining > 0 then
@@ -773,6 +786,7 @@ local master_postinit = function(inst)
     inst:ListenForEvent("ms_respawnedfromghost", onbecamehuman)
     inst:ListenForEvent("ms_becameghost", onbecameghost)
     inst:ListenForEvent("ms_playerseamlessswaped", function(player)
+        GrantStartingRecipes(player)
         if player:HasTag("playerghost") then
             onbecameghost(player)
         else
@@ -780,6 +794,7 @@ local master_postinit = function(inst)
         end
     end)
 
+    GrantStartingRecipes(inst)
     ApplyHoodVisuals(inst)
     UpdateYunaCombat(inst)
     UpdateYunaNightVision(inst)

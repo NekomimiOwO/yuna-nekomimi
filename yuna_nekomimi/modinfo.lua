@@ -18,7 +18,7 @@ Yuna - The Nekomimi
 - Middle mouse blinks up to 5.5 units for 20 mana (4 s cooldown).
 - Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival locks 90% of health and sanity and 70% of hunger. The limits recover over 5 minutes.
 - H raises the hood. With no hat, gain 70% rain protection.
-- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat causes no health damage and half the usual sanity loss. Honey and honey-based foods are the exception to her meat diet.
+- Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat causes no health damage and half the usual sanity loss. Honey and honey-based foods are the exception to her meat diet. Knows both fishing rod recipes from the start.
 - Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
 - Play fetch to befriend a Catcoon. Earn its trust to tame one companion, give it a collar and build it a home. Its spirit can return through a hollow stump.
 
@@ -34,7 +34,7 @@ Yuna - Gata Espiritual
 - O botão do meio usa Blink de até 5,5 unidades por 20 de mana (4 s de recarga).
 - Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência bloqueia 90% da vida e sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 - H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
-- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Carne de monstro não tira vida e causa metade da perda normal de sanidade. Mel e derivados são a exceção à dieta de carne.
+- Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Carne de monstro não tira vida e causa metade da perda normal de sanidade. Mel e derivados são a exceção à dieta de carne. Já conhece as receitas das varas de pesca desde o início.
 - Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.
 - Brinque de buscar para ganhar a confiança de um Catcoon. Domestique um companheiro, dê uma coleira a ele e construa seu lar. O espírito dele pode voltar pelo tronco.
 
@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "1.9.78"
+version = "1.9.79"
 
 forumthread = ""
 

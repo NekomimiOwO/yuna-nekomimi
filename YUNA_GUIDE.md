@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.78** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.79** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.78.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.79.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -42,7 +42,7 @@ If you rebind meditation, hold Shift and press your new key to charge the bell.
 
 ## Starting stats
 
-Yuna starts with **150 health, 150 hunger, 150 sanity, 100 mana and 100 stamina**. She carries two pond fish, a twig and a piece of flint. Her hood starts down and her Spirit Bell starts equipped with one charge. The host can change her base health, hunger, sanity, claw damage, starting hood, night vision and feral speed and hunger settings. The values below use the defaults.
+Yuna starts with **150 health, 150 hunger, 150 sanity, 100 mana and 100 stamina**. She carries two pond fish, a twig and a piece of flint. Her hood starts down and her Spirit Bell starts equipped with one charge. She knows both fishing rod recipes (`fishingrod` and `oceanfishingrod`) from the start without needing a Science Machine, and both appear in her character crafting tab. The host can change her base health, hunger, sanity, claw damage, starting hood, night vision and feral speed and hunger settings. The values below use the defaults.
 
 - **Dusk.** Yuna is immune to light-based sanity drain at dusk wherever she is. In caves, she follows the cave clock. Auras and wetness still affect sanity.
 
@@ -89,7 +89,7 @@ After **three completed returns**, the same wild Catcoon follows Yuna for 120 se
 
 ### Taming a Catcoon
 
-Before fitting a collar, examine the Catcoon to see trust and today's progress. After that, the panel shows the numbers and examining your companion gives a line from Yuna. At 20 trust it may approach Yuna. At 40, right-click a calm Catcoon to pet it.
+Before fitting a collar, examine the Catcoon to see trust and today's progress. After that, the panel shows the numbers and examining your companion gives a line from Yuna. At 20 trust it may approach Yuna. At 40, right-click a calm Catcoon to pet it. The pet option (both right-click and the collar menu button) hides when no eligible trust or contentment gain remains for the day, and reappears the next day (or if contentment/trust drops).
 
 | Care | Trust | Daily limit |
 |---|---:|---:|
@@ -115,7 +115,7 @@ The empty kit and abandoned stump cannot spawn animals. The new home only releas
 
 The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Trying earlier shows current trust progress without consuming the collar. Catcoons with trust above 0 are protected from left-click attacks (both claws and weapons); use `Ctrl + click` to attack. Then right-click your Catcoon to open its menu.
 
-- The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow**, **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks only for targets with the same small-creature tag that wild Catcoons hunt, such as rabbits and grounded birds. **Peaceful** stops it from starting hunts.
+- The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. While the menu is open, the Catcoon stays still facing Yuna (up to 30 s), resuming immediately when the menu closes, an order is given, Yuna walks away, or danger appears. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow**, **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks only for targets with the same small-creature tag that wild Catcoons hunt, such as rabbits and grounded birds. **Peaceful** stops it from starting hunts.
 - In **Hunt**, a companion outside and within 16 units of Yuna can help against an enemy she is fighting. The enemy must be within 12 units of the Catcoon. It needs strictly more current HP than its opponent and over 40% of its own maximum HP. It avoids bosses, players and allied pets. Hounds, spiders and bees within 9 units of the target count as part of the pack, along with nearby enemies already attacking the pair. Against multiple opponents, it needs more HP than their combined current HP plus half their combined base damage.
 - If it loses that advantage, or faces danger in Peaceful mode, it retreats to a safe stump for at least 30 seconds, then resumes its prior order. With no safe stump it tries to run away. Special lines while examining or interacting play occasionally, with a shared 18-second interval.
 - The collar panel shows level, XP and HP. An autonomous finishing blow earns 8 XP on natural prey or 20 XP on an enemy fought with Yuna. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP increases by 5 per level up to level 10, then by 17 at level 11, 19 at level 12 and 2 more each level thereafter. The Catcoon has 195 HP and 34 damage at level 10, 420 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.

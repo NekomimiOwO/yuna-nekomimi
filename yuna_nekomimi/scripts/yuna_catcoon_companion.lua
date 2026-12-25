@@ -11,6 +11,8 @@ local GIFTS = { petals = true, pinecone = true, acorn = true, twiggy_nut = true,
 local PREY = { "smallcreature" }
 local DO_NOT_HUNT = { "player", "catcoon", "monster", "hostile", "epic", "companion",
     "wall", "structure", "flight", "INLIMBO", "notarget", "invisible" }
+local MENU_HOLD_SECONDS = 30
+local BattleTarget, EvadeTarget, ClearMenuWait, MenuWaitOwner
 
 local function GetOwner(cat)
     return cat._yuna_bond and cat._yuna_bond.owner
@@ -176,7 +178,7 @@ end
 local function CanUse(cat, player, range)
     return LocalPlayerCanUse(cat, player) and GetOwner(cat) == player.userid
         and cat._yuna_den_home == player._yuna_burrow
-        and not cat._yuna_pilot and not cat.components.health:IsDead() and cat:IsNear(player, range or 4)
+        and not cat._yuna_pilot and cat.components.health and not cat.components.health:IsDead() and cat:IsNear(player, range or 4)
 end
 
 function Companion.CollectFit(item, player, cat, actions, right)
@@ -235,13 +237,36 @@ function Companion.Menu(act)
     if not profile or not CanUse(cat, player) then return false end
     local record = Bond.GetRecord(cat, player)
     local care = Bond.CheckCare(player, record)
+    local can_pet = Bond.CanPetGain(cat, record)
     local level, xp, next_xp = Progress.Status(cat._yuna_bond)
     local health = cat.components.health
+    local sleeper = cat.components.sleeper
+    if not (sleeper and sleeper:IsAsleep()) and not cat._yuna_move
+        and not (cat._yuna_bond and cat._yuna_bond.retreating)
+        and EvadeTarget(cat) == nil and cat._yuna_duel_target == nil then
+        local target = cat.components.combat and cat.components.combat.target
+        if not (target and BattleTarget(target)) then
+            if target and IsPrey(target) and cat.components.combat.DropTarget then
+                cat.components.combat:DropTarget()
+            end
+            cat._yuna_menu_wait = { player = player, until_time = GetTime() + MENU_HOLD_SECONDS }
+            cat._yuna_den_running = nil
+            if not (cat.sg and cat.sg:HasStateTag("busy")) and cat.ClearBufferedAction then
+                cat:ClearBufferedAction()
+            end
+            if cat.components.locomotor and cat.components.locomotor.Stop then
+                cat.components.locomotor:Stop()
+            end
+            if cat.ForceFacePoint and player.Transform and player.Transform.GetWorldPosition then
+                cat:ForceFacePoint(player.Transform:GetWorldPosition())
+            end
+        end
+    end
     SendModRPCToClient(GetClientModRPC("yuna_catcoon", "menu"), player.userid,
         cat.GUID, record.trust, care,
         care < 40, Personality(record), profile.name or "", profile.order, profile.hunt,
         Bond.Today(record), Bond.LivesLeft(cat), level, xp, next_xp,
-        math.ceil(health.currenthealth), health.maxhealth)
+        math.ceil(health.currenthealth), health.maxhealth, can_pet)
     return true
 end
 
@@ -261,6 +286,15 @@ end
 function Companion.Command(player, guid, command, text)
     if type(guid) ~= "number" or type(command) ~= "string" then return end
     local cat = Ents[guid]
+    if command == "close" then
+        if cat and cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
+            ClearMenuWait(cat)
+        end
+        return
+    end
+    if cat and cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
+        ClearMenuWait(cat)
+    end
     local profile = cat and Profile(cat)
     if command == "name" then
         -- The animal keeps wandering while the player types. Never redirect
@@ -343,6 +377,7 @@ function Companion.MayFollow(cat)
 end
 
 function Companion.GoingHome(cat, bond)
+    ClearMenuWait(cat)
     cat._yuna_homebound = nil
     if cat._yuna_companion_death or cat.prefab ~= "catcoon" then return end
     local profile = bond.collar
@@ -362,7 +397,7 @@ end
 local UNSAFE_TARGET = { "epic", "player", "companion", "catcoon", "structure", "wall", "INLIMBO", "notarget" }
 local PACK_TAGS = { "hound", "spider", "bee" }
 
-local function BattleTarget(target)
+BattleTarget = function(target)
     if not target or not target:IsValid() or not target.components.combat
         or not target.components.health or target.components.health:IsDead()
         or target:HasAnyTag(UNSAFE_TARGET) then return false end
@@ -399,9 +434,46 @@ local function HasHealthAdvantage(cat, enemy, owner)
     return health.currenthealth > enemy_hp + (count > 1 and damage * .5 or 0)
 end
 
-local function EvadeTarget(cat)
+EvadeTarget = function(cat)
     local target = cat._yuna_evade_target
     return target and target:IsValid() and cat._yuna_evade_until > GetTime() and target or nil
+end
+
+ClearMenuWait = function(cat)
+    if cat then cat._yuna_menu_wait = nil end
+end
+
+MenuWaitOwner = function(cat)
+    if not cat or not cat:IsValid() then
+        ClearMenuWait(cat)
+        return nil
+    end
+    local wait = cat._yuna_menu_wait
+    if not wait then return nil end
+    local player = wait.player
+    local bond = cat._yuna_bond
+    if GetTime() >= wait.until_time
+        or not bond or not bond.owner
+        or not Bond.IsYuna(player) or bond.owner ~= player.userid
+        or cat._yuna_den_home ~= player._yuna_burrow
+        or cat._yuna_pilot or cat._yuna_move
+        or bond.retreating or EvadeTarget(cat) ~= nil or cat._yuna_duel_target ~= nil
+        or cat:IsInLimbo() or (cat.components.health and cat.components.health:IsDead())
+        or (cat.components.sleeper and cat.components.sleeper:IsAsleep())
+        or not cat:IsNear(player, 8) then
+        cat._yuna_menu_wait = nil
+        return nil
+    end
+    local target = cat.components.combat and cat.components.combat.target
+    if target and BattleTarget(target) then
+        cat._yuna_menu_wait = nil
+        return nil
+    end
+    return player
+end
+
+function Companion.IsWaitingForMenu(cat)
+    return MenuWaitOwner(cat) ~= nil
 end
 
 local function CanContinueDuel(cat, enemy)
@@ -437,6 +509,14 @@ function Companion.ConfigureBrain(brain)
     evade.parent = root
     table.insert(root.children, math.min(4, #root.children + 1), evade)
 
+    local wait_menu = WhileNode(function()
+        return MenuWaitOwner(cat) ~= nil
+    end, "Wait while collar menu is open", FaceEntity(cat, MenuWaitOwner, function(inst, target)
+        return MenuWaitOwner(inst) == target
+    end))
+    wait_menu.parent = root
+    table.insert(root.children, math.min(5, #root.children + 1), wait_menu)
+
     local stop = WhileNode(function()
         local profile = Profile(cat)
         return profile and profile.order == "stay" and not cat._yuna_homebound
@@ -470,7 +550,8 @@ function Companion.Attach(cat)
             return IsPrey(prey) and prey or nil
         end
         if profile.hunt and profile.order ~= "home" and not inst._yuna_homebound and not inst._yuna_move
-            and not inst._yuna_fetch_ball and not inst._yuna_den_home and NearbyOwner(inst) then
+            and not inst._yuna_fetch_ball and not inst._yuna_den_home and MenuWaitOwner(inst) == nil
+            and NearbyOwner(inst) then
             return FindEntity(inst, 6, function(target)
                 return IsPrey(target) and combat:CanTarget(target)
             end, { "_health" }, DO_NOT_HUNT, PREY)
@@ -548,6 +629,7 @@ function Companion.Attach(cat)
         end
     end)
     cat:ListenForEvent("attacked", function(inst, data)
+        ClearMenuWait(inst)
         local bond = inst._yuna_bond
         if inst._yuna_pilot or not bond or not bond.owner or inst._yuna_den_home
             or inst._yuna_move or inst.components.health:IsDead() then return end
@@ -563,6 +645,7 @@ function Companion.Attach(cat)
     local sleeper = cat.components.sleeper
     local sleep_test = sleeper.sleeptestfn
     sleeper:SetSleepTest(function(inst)
+        if MenuWaitOwner(inst) ~= nil then return false end
         local profile = Profile(inst)
         if profile and profile.order == "stay" and not inst._yuna_pilot
             and not inst._yuna_homebound and not inst._yuna_fetch_ball and not inst._yuna_move
@@ -594,7 +677,13 @@ function Companion.Attach(cat)
         end
         return prefab
     end
-    cat:ListenForEvent("death", RemoveAdornment)
+    cat:ListenForEvent("enterlimbo", ClearMenuWait)
+    cat:ListenForEvent("yuna_catcoon_retreat", ClearMenuWait)
+    cat:ListenForEvent("onremove", ClearMenuWait)
+    cat:ListenForEvent("death", function(inst)
+        ClearMenuWait(inst)
+        RemoveAdornment(inst)
+    end)
 end
 
 local function MarkerTarget(cat)

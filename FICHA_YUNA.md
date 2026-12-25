@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **1.9.78** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **1.9.79** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -24,7 +24,7 @@ As opções do mod permitem mudar as teclas, o capuz inicial, a visão noturna, 
 | Estamina máxima | 100 |
 | Dano das garras fora da forma selvagem | 27,2 |
 
-Ela começa com mana e estamina cheias, capuz abaixado e um Guizo Espiritual equipado com uma carga. O inventário inicial padrão inclui dois peixes de lago, um graveto e uma pederneira. Vida, fome, sanidade, dano das garras, velocidade e gasto de fome no modo selvagem podem variar conforme as opções do mundo.
+Ela começa com mana e estamina cheias, capuz abaixado e um Guizo Espiritual equipado com uma carga. O inventário inicial padrão inclui dois peixes de lago, um graveto e uma pederneira. Ela já conhece as receitas das duas varas de pesca (`fishingrod` e `oceanfishingrod`) desde o início, sem precisar de Máquina de Ciência, e ambas aparecem na aba de personagem. Vida, fome, sanidade, dano das garras, velocidade e gasto de fome no modo selvagem podem variar conforme as opções do mundo.
 
 - **Entardecer.** Yuna fica imune à perda de sanidade pela luz ao entardecer, onde estiver. Nas cavernas, vale a fase do relógio local. Auras e umidade continuam afetando a sanidade.
 
@@ -72,7 +72,7 @@ Depois de **três devoluções completas**, o mesmo Catcoon selvagem segue Yuna 
 
 ### Domesticação do Catcoon
 
-Antes de colocar a coleira, examine o Catcoon para conferir a confiança e o progresso de hoje. Depois, esses valores ficam no painel e Yuna comenta sobre ele ao examiná-lo. A partir de 20 pontos ele pode se aproximar por curiosidade. Aos 40, use o botão direito para **Acariciar Catcoon** quando ele estiver tranquilo.
+Antes de colocar a coleira, examine o Catcoon para conferir a confiança e o progresso de hoje. Depois, esses valores ficam no painel e Yuna comenta sobre ele ao examiná-lo. A partir de 20 pontos ele pode se aproximar por curiosidade. Aos 40, use o botão direito para **Acariciar Catcoon** quando ele estiver tranquilo. A opção de carinho (no botão direito e no menu da coleira) fica oculta quando não há mais ganho elegível de confiança ou satisfação para o dia e reaparece no dia seguinte (ou se a satisfação/confiança cair).
 
 | Cuidado | Confiança | Limite por dia |
 |---|---:|---:|
@@ -98,7 +98,7 @@ O kit vazio e o tronco abandonado não geram animais. O novo lar só libera o pr
 
 A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Depois de domesticar o Catcoon (100 de confiança), pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Tentar colocá-la antes mostra o progresso de confiança sem consumir o item. Catcoons com confiança maior que 0 ficam protegidos do clique esquerdo (garras e armas); use `Ctrl + clique` para atacar. Em seguida, clique nele com o botão direito para abrir o menu.
 
-- O menu mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens atuais. Você pode editar o nome (até 32 caracteres, com confirmação por Enter ou pelo botão) e pedir para **Seguir**, **Ficar**, **Livre**, **Voltar para casa** ou receber **Carinho**. **Caçar** procura só alvos com a mesma marca de criatura pequena que o Catcoon selvagem usa para caçar, como coelhos e pássaros no chão. **Pacífico** evita iniciar caçadas.
+- O menu mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens atuais. Enquanto o menu está aberto, o Catcoon fica parado olhando para Yuna (por até 30 s) e volta a agir assim que o menu fecha, uma ordem é enviada, Yuna se afasta ou surge perigo. Você pode editar o nome (até 32 caracteres, com confirmação por Enter ou pelo botão) e pedir para **Seguir**, **Ficar**, **Livre**, **Voltar para casa** ou receber **Carinho**. **Caçar** procura só alvos com a mesma marca de criatura pequena que o Catcoon selvagem usa para caçar, como coelhos e pássaros no chão. **Pacífico** evita iniciar caçadas.
 - Em **Caçar**, o companheiro na superfície e a até 16 unidades da Yuna pode ajudar contra uma criatura que ela enfrenta. Ele precisa estar a até 12 unidades do alvo, ter mais vida atual que o adversário e manter mais de 40% da própria vida máxima. Nunca aceita duelos contra chefes, jogadores ou companheiros aliados. Para cães, aranhas e abelhas, contabiliza o grupo no raio de 9 unidades do alvo. Também conta inimigos próximos que já estejam atacando a dupla. Com vários inimigos, exige vida acima da soma de HP atual deles mais metade da soma do dano base por golpe.
 - Se perder essa vantagem ou estiver em Pacífico diante de um perigo, interrompe a luta e procura o tronco. Fica abrigado por pelo menos 30 segundos e depois retoma a ordem anterior. Sem um tronco utilizável, tenta se afastar do inimigo. As falas especiais ao examinar ou interagir são ocasionais e compartilham um intervalo de 18 segundos.
 - A **satisfação** começa em 100% na domesticação e cai **10 pontos percentuais por dia ativo da dona**. O aviso de fome surge abaixo de 40%. Mesmo a zero ele continua domesticado e obedece. A primeira leitura de um vínculo antigo converte o medidor anterior.

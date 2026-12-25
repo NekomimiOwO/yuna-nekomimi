@@ -258,6 +258,81 @@ AddCharacterRecipe("yuna_catcoon_collar", {
     image = "yuna_catcoon_collar.tex",
 }, { "TOOLS" })
 
+local YUNA_CHARACTER_FISHING = { "fishingrod", "oceanfishingrod" }
+
+AddClassPostConstruct("widgets/redux/craftingmenu_widget", function(self)
+    local old_ApplyFilters = self.ApplyFilters
+    self.ApplyFilters = function(widget, ...)
+        old_ApplyFilters(widget, ...)
+        if widget.owner == nil or widget.owner.prefab ~= "yuna"
+            or widget.current_filter_name ~= "CHARACTER"
+            or widget.crafting_hud == nil or widget.crafting_hud.valid_recipes == nil then
+            return
+        end
+        local existing = {}
+        for _, entry in ipairs(widget.filtered_recipes) do
+            if entry.recipe ~= nil then
+                existing[entry.recipe.name] = true
+            end
+        end
+        local added = false
+        for _, recipe_name in ipairs(YUNA_CHARACTER_FISHING) do
+            local data = widget.crafting_hud.valid_recipes[recipe_name]
+            if data ~= nil and not existing[recipe_name]
+                and not data.meta.hide_due_to_missing_skin
+                and data.meta.build_state ~= "hide" then
+                table.insert(widget.filtered_recipes, data)
+                added = true
+            end
+        end
+        if added then
+            if widget.crafting_hud:IsCraftingOpen() then
+                widget:UpdateRecipeGrid(widget.focus and not GLOBAL.TheFrontEnd.tracking_mouse)
+            elseif widget.recipe_grid ~= nil then
+                widget.recipe_grid.dirty = true
+            end
+        end
+    end
+
+    local old_UpdateFilterButtons = self.UpdateFilterButtons
+    self.UpdateFilterButtons = function(widget, ...)
+        old_UpdateFilterButtons(widget, ...)
+        if widget.owner == nil or widget.owner.prefab ~= "yuna"
+            or widget.filter_buttons == nil or widget.crafting_hud == nil
+            or widget.crafting_hud.valid_recipes == nil then
+            return
+        end
+        local button = widget.filter_buttons["CHARACTER"]
+        if button == nil then return end
+        local has_buffered = false
+        local extra_can_build = 0
+        local has_unlocked = false
+        for _, recipe_name in ipairs(YUNA_CHARACTER_FISHING) do
+            local data = widget.crafting_hud.valid_recipes[recipe_name]
+            if data ~= nil then
+                if data.meta.can_build then
+                    extra_can_build = extra_can_build + 1
+                    if data.meta.build_state == "buffered" then
+                        has_buffered = true
+                    end
+                elseif data.meta.build_state == "no_ingredients" then
+                    has_unlocked = true
+                end
+            end
+        end
+        if button.bg ~= nil then
+            if has_buffered then
+                button.bg:SetTexture(GLOBAL.resolvefilepath(GLOBAL.CRAFTING_ATLAS), "filterslot_bg_buffered.tex")
+            elseif (button.num_can_build or 0) == 0 and extra_can_build > 0 then
+                button.bg:SetTexture(GLOBAL.resolvefilepath(GLOBAL.CRAFTING_ATLAS), "filterslot_bg_highlight.tex")
+            end
+        end
+        if has_unlocked then
+            button.has_unlocked = true
+        end
+    end
+end)
+
 local Home = require("yuna_catcoon_home")
 local Fragment = require("yuna_catcoon_fragment")
 CatcoonAction("YUNA_APPLY_CATCOON_FRAGMENT", L.fragment_apply, Home.UseFragment)

@@ -730,7 +730,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.78" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.79" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -2726,7 +2726,8 @@ do
     local panel=require("widgets/yuna_catcoon_panel")
     for _,name in ipairs({"Teste",""}) do
         buttons=0
-        panel.ctor(widget(),1,85,0,true,"none",name,"follow",false,6,9,3,2,56,138,160)
+        local inst=widget()
+        panel.ctor(inst,1,85,0,true,"none",name,"follow",false,6,9,3,2,56,138,160,true)
         assert(box.value==name and box.prompt==(name=="") and buttons==7)
         local oldrpc,oldsend,oldfront=GetModRPC,SendModRPCToServer,TheFrontEnd
         local calls=0
@@ -2738,8 +2739,38 @@ do
         TheFrontEnd={PopScreen=noop}
         box.OnTextEntered("Lua")
         box.OnTextEntered("Lua")
+        panel.OnDestroy(inst)
         assert(calls==1)
         GetModRPC,SendModRPCToServer,TheFrontEnd=oldrpc,oldsend,oldfront
+    end
+    buttons=0
+    local inst_no_pet=widget()
+    panel.ctor(inst_no_pet,1,85,0,true,"none","Teste","follow",false,6,9,3,2,56,138,160,false)
+    assert(buttons==6)
+    do
+        local oldrpc,oldsend=GetModRPC,SendModRPCToServer
+        local close_calls=0
+        GetModRPC=function(_,action) return action end
+        SendModRPCToServer=function(action,id,cmd,value)
+            assert(action=="command" and id==1 and cmd=="close" and value==nil)
+            close_calls=close_calls+1
+        end
+        panel.OnDestroy(inst_no_pet)
+        panel.OnDestroy(inst_no_pet)
+        assert(close_calls==1)
+        -- Disconnect / shard transition: OnDestroy must not error or send RPCs.
+        local prev_player, prev_world = ThePlayer, TheWorld
+        local inst_dc = widget()
+        panel.ctor(inst_dc,1,85,0,true,"none","Teste","follow",false,6,9,3,2,56,138,160,false)
+        ThePlayer = nil
+        panel.OnDestroy(inst_dc)
+        local inst_nw = widget()
+        panel.ctor(inst_nw,1,85,0,true,"none","Teste","follow",false,6,9,3,2,56,138,160,false)
+        ThePlayer, TheWorld = prev_player, nil
+        panel.OnDestroy(inst_nw)
+        ThePlayer, TheWorld = prev_player, prev_world
+        assert(close_calls==1)
+        GetModRPC,SendModRPCToServer=oldrpc,oldsend
     end
     package.loaded["widgets/screen"],package.loaded["widgets/redux/templates"],UICOLOURS=oldscreen,oldtemplates,colors
     package.loaded["widgets/yuna_catcoon_panel"]=nil
@@ -2946,6 +2977,10 @@ local function TestCompanionProgress()
     end
     for day=1,10 do
         TheWorld.state.cycles = day
+        for _, fn in ipairs(buddy.watched.cycles or {}) do fn(buddy, day) end
+        if buddy._yuna_bond then
+            assert(buddy:HasTag("yuna_pettable")== (day>=5))
+        end
         for i=1,5 do Bond.Returned(buddy, p) end
         local record = buddy._yuna_bond.players[p.userid]
         assert(record.trust==10*(day-1)+6)
@@ -2954,7 +2989,7 @@ local function TestCompanionProgress()
         assert(feed(buddy,p,"fishmeat"))
         assert(record.trust==day*10 and record.today.points==10)
         assert((buddy._yuna_bond.owner==p.userid)==(day==10))
-        assert(buddy:HasTag("yuna_pettable")== (day>=4))
+        assert(not buddy:HasTag("yuna_pettable"))
         assert(buddy:HasTag("yuna_catcoon_bonding"))
         assert(p:TargetForceAttackOnly(buddy))
     end
@@ -3007,6 +3042,8 @@ local function TestCompanionProgress()
     buddy:PushEvent("attacked",{attacker=p})
     assert(record.trust==85)
     TheWorld.state.cycles=11
+    for _, fn in ipairs(buddy.watched.cycles or {}) do fn(buddy, 11) end
+    assert(buddy:HasTag("yuna_pettable"))
     local hound=entity("hound")
     hound:AddTag("monster")
     buddy.components.combat.target=hound
@@ -3014,11 +3051,15 @@ local function TestCompanionProgress()
     local rabbit=entity("rabbit")
     rabbit:AddTag("smallcreature")
     buddy.components.combat.target=rabbit
-    assert(Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}))
+    assert(Bond.Pet({doer=p,target=buddy}))
+    assert(buddy:HasTag("yuna_pettable"))
+    assert(Bond.Pet({doer=p,target=buddy}))
     assert(not buddy.components.combat.target)
-    assert(record.trust==89)
-    assert(Bond.Pet({doer=p,target=buddy}) and Bond.Pet({doer=p,target=buddy}))
-    assert(record.trust==91 and record.today.pet==3 and record.today.points==6)
+    assert(record.trust==89 and buddy:HasTag("yuna_pettable"))
+    assert(Bond.Pet({doer=p,target=buddy}))
+    assert(record.trust==91 and record.today.pet==3 and record.today.points==6 and not buddy:HasTag("yuna_pettable"))
+    assert(Bond.Pet({doer=p,target=buddy}))
+    assert(record.trust==91 and record.today.pet==3 and record.today.points==6 and not buddy:HasTag("yuna_pettable"))
     local follower=buddy.components.follower
     follower.leader=p
     follower.StopFollowing=function(self) self.leader=nil end
@@ -3046,14 +3087,32 @@ local function TestCompanionProgress()
             local called=false
             den.lives_left=6
             GetClientModRPC=function(mod,key) assert(mod=="yuna_catcoon") return key end
-            SendModRPCToClient=function(key,id,guid,trust,care,hungry,personality,name,order,hunt,points,lives,level,xp,next_xp,hp,max_hp)
+            SendModRPCToClient=function(key,id,guid,trust,care,hungry,personality,name,order,hunt,points,lives,level,xp,next_xp,hp,max_hp,can_pet)
                 assert(key=="menu" and id==p.userid and guid==buddy.GUID)
                 assert(trust==89 and care==50 and not hungry and name=="Teste" and not hunt)
                 assert(points==8 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==150)
+                assert(can_pet==false)
                 called=true
             end
             assert(Companion.Menu({doer=p,target=buddy}) and called)
+            assert(Companion.IsWaitingForMenu(buddy))
+            Companion.Command(p,buddy.GUID,"close")
+            assert(not Companion.IsWaitingForMenu(buddy))
+            assert(Companion.Menu({doer=p,target=buddy}) and Companion.IsWaitingForMenu(buddy))
+            local saved_now=now
+            now=now+30
+            assert(not Companion.IsWaitingForMenu(buddy))
+            now=saved_now
             assert(not Companion.Menu({doer=other,target=buddy}))
+            -- Invalid/removed host while menu is open must never crash on check or stale RPC.
+            do
+                local dead = { valid = false, _yuna_menu_wait = { player = p, until_time = now + 30 }, IsValid = no }
+                assert(not Companion.IsWaitingForMenu(dead) and dead._yuna_menu_wait == nil)
+                local stale = buddy.GUID + 99999
+                for _, cmd in ipairs({ "follow", "stay", "home", "free", "pet", "name", "close" }) do
+                    Companion.Command(p, stale, cmd, "Ghost")
+                end
+            end
             -- Stability regressions: old save fields, nil aura observer, and death during duel retreat.
             assert(Bond.CheckCare(p,{trust=100})==100)
             Bond.Restore(buddy,{owner=p.userid,players={[p.userid]={trust=100}}})
@@ -3066,6 +3125,10 @@ local function TestCompanionProgress()
             buddy.components.sleeper={IsAsleep=no,WakeUp=noop,SetSleepTest=noop}
             buddy.AddComponent=noop
             Companion.Attach(buddy)
+            buddy._yuna_menu_wait={player=p,until_time=now+30}
+            assert(Companion.IsWaitingForMenu(buddy))
+            buddy:PushEvent("yuna_catcoon_retreat")
+            assert(not Companion.IsWaitingForMenu(buddy))
             assert(buddy.components.sanityaura.aurafn(buddy,nil)==0)
             local foe=entity("spider")
             foe:AddTag("monster")
@@ -3249,6 +3312,24 @@ local function TestCompanionProgress()
         assert(not buddy._yuna_show_name:value() and not buddy:HasTag("yuna_collared"))
     end
     assert(feed(buddy,p,"fishmeat") and follower.leader==p and record.fed==age)
+    -- Tamed Catcoon at 100 trust / 90 contentment hides pet once contentment reaches 100 (even after 2 pets).
+    do
+        local prev_cycle = TheWorld.state.cycles
+        local fresh = neutral_catcoon()
+        fresh.IsNear, fresh.IsAsleep, fresh.ForceFacePoint = yes, no, noop
+        fresh.sg.GoToState = noop
+        fresh.components.locomotor.Clear = noop
+        fresh.components.combat.DropTarget = noop
+        TheWorld.state.cycles = prev_cycle + 10
+        local rec = { trust = 100, fed = age, contentment = 90, care_age = age }
+        Bond.Restore(fresh, { owner = p.userid, players = { [p.userid] = rec }, gift_due = 100000 })
+        assert(fresh:HasTag("yuna_pettable") and Bond.CanPetGain(fresh, rec))
+        assert(Bond.Pet({ doer = p, target = fresh }))
+        assert(rec.contentment == 95 and fresh:HasTag("yuna_pettable") and Bond.CanPetGain(fresh, rec))
+        assert(Bond.Pet({ doer = p, target = fresh }))
+        assert(rec.contentment == 100 and not fresh:HasTag("yuna_pettable") and not Bond.CanPetGain(fresh, rec))
+        TheWorld.state.cycles = prev_cycle
+    end
     local fade
     local soul = entity("yuna_catcoon_lost_soul")
     soul.Transform.SetPosition = noop
@@ -4246,3 +4327,63 @@ do
     assert(pig:IsValid() and not pig.removed, "animal must stay valid when living Yuna returns")
 end
 print("OK: 1.9.77 regression checks (ghost RMB/HOST_EVENTS/X never delete host, living FloatFree removes only yuna_spirit)")
+
+-- Starting fishing rod recipes and Yuna-only Character tab display
+do
+    local p_fish = create()
+    local known = {}
+    p_fish.components.builder = {
+        AddRecipe = function(_, name) known[name] = true end,
+        KnowsRecipe = function(_, name) return known[name] == true end,
+    }
+    p_fish:OnLoad(nil)
+    assert(known.fishingrod and known.oceanfishingrod, "Yuna must know both fishing rods on load")
+    known = {}
+    p_fish:PushEvent("ms_playerseamlessswaped")
+    assert(known.fishingrod and known.oceanfishingrod, "Yuna must regain fishing rods after seamless swap")
+
+    local hook = assert(widget_hooks["widgets/redux/craftingmenu_widget"], "missing craftingmenu_widget hook")
+    local function make_widget(prefab)
+        local bg_tex
+        local w = {
+            owner = { prefab = prefab },
+            current_filter_name = "CHARACTER",
+            filtered_recipes = { { recipe = { name = "yuna_catcoon_collar" }, meta = { build_state = "no_ingredients" } } },
+            crafting_hud = {
+                valid_recipes = {
+                    fishingrod = { recipe = { name = "fishingrod" }, meta = { build_state = "no_ingredients", can_build = false } },
+                    oceanfishingrod = { recipe = { name = "oceanfishingrod" }, meta = { build_state = "crafted", can_build = true } },
+                },
+                IsCraftingOpen = yes,
+            },
+            filter_buttons = {
+                CHARACTER = {
+                    num_can_build = 0,
+                    has_unlocked = false,
+                    bg = { SetTexture = function(_, _, tex) bg_tex = tex end },
+                },
+            },
+            UpdateRecipeGrid = noop,
+            ApplyFilters = noop,
+            UpdateFilterButtons = noop,
+        }
+        hook(w)
+        return w, function() return bg_tex end
+    end
+    local prev_res, prev_atlas = GLOBAL.resolvefilepath, GLOBAL.CRAFTING_ATLAS
+    GLOBAL.resolvefilepath = function(x) return x end
+    GLOBAL.CRAFTING_ATLAS = "atlas"
+    local yw, ybg = make_widget("yuna")
+    yw:ApplyFilters()
+    assert(#yw.filtered_recipes == 3, "Yuna CHARACTER tab must include both fishing rods")
+    yw:ApplyFilters()
+    assert(#yw.filtered_recipes == 3, "fishing rods must not duplicate on repeated filter calls")
+    yw:UpdateFilterButtons()
+    assert(yw.filter_buttons.CHARACTER.has_unlocked and ybg() == "filterslot_bg_highlight.tex")
+    local ww, wbg = make_widget("wilson")
+    ww:ApplyFilters()
+    ww:UpdateFilterButtons()
+    assert(#ww.filtered_recipes == 1 and wbg() == nil, "other characters must not get Yuna fishing tab entries")
+    GLOBAL.resolvefilepath, GLOBAL.CRAFTING_ATLAS = prev_res, prev_atlas
+end
+print("OK: starting fishing rod recipes and Yuna-only Character tab")

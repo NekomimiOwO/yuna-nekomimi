@@ -4,7 +4,7 @@ local Text = require("widgets/text")
 local TEMPLATES = require("widgets/redux/templates")
 
 local Routine = require("yuna_catcoon_routine")
-local Panel = Class(Screen, function(self, guid, trust, care, hungry, personality, name, order, hunt, today, lives, level, xp, xp_next, hp, max_hp)
+local Panel = Class(Screen, function(self, guid, trust, care, hungry, personality, name, order, hunt, today, lives, level, xp, xp_next, hp, max_hp, can_pet)
     Screen._ctor(self, "YunaCatcoon")
     self:AddChild(TEMPLATES.BackgroundTint())
     local root = self:AddChild(TEMPLATES.ScreenRoot())
@@ -12,10 +12,18 @@ local Panel = Class(Screen, function(self, guid, trust, care, hungry, personalit
         { text = L.collar_close, cb = function() TheFrontEnd:PopScreen(self) end },
     }))
     local sent = false
+    local function Dispatch(action, value)
+        if TheWorld ~= nil and ThePlayer ~= nil and ThePlayer:IsValid() then
+            local rpc = GetModRPC("yuna_catcoon", "command")
+            if rpc ~= nil then
+                SendModRPCToServer(rpc, guid, action, value)
+            end
+        end
+    end
     local function Send(action, value)
         if sent then return end
         sent = true
-        SendModRPCToServer(GetModRPC("yuna_catcoon", "command"), guid, action, value)
+        Dispatch(action, value)
         TheFrontEnd:PopScreen(self)
     end
     local function Button(label, x, y, action)
@@ -46,13 +54,31 @@ local Panel = Class(Screen, function(self, guid, trust, care, hungry, personalit
     Button(L.collar_follow, -202, -42, function() Send("follow") end)
     Button(L.collar_stay, 0, -42, function() Send("stay") end)
     Button(L.collar_home, 202, -42, function() Send("home") end)
-    Button(hunt and L.collar_peace or L.collar_hunt, -202, -102,
-        function() Send(hunt and "peace" or "hunt") end)
-    Button(L.collar_free, 0, -102, function() Send("free") end)
-    Button(L.bond_pet, 202, -102, function() Send("pet") end)
+    if can_pet ~= false then
+        Button(hunt and L.collar_peace or L.collar_hunt, -202, -102,
+            function() Send(hunt and "peace" or "hunt") end)
+        Button(L.collar_free, 0, -102, function() Send("free") end)
+        Button(L.bond_pet, 202, -102, function() Send("pet") end)
+    else
+        Button(hunt and L.collar_peace or L.collar_hunt, -101, -102,
+            function() Send(hunt and "peace" or "hunt") end)
+        Button(L.collar_free, 101, -102, function() Send("free") end)
+    end
     if hungry then Label(L.collar_hungry, -154, 25) end
+    self._yuna_notify_close = function()
+        if sent then return end
+        sent = true
+        Dispatch("close")
+    end
     self.default_focus = dialog
 end)
+
+function Panel:OnDestroy()
+    if self._yuna_notify_close then self._yuna_notify_close() end
+    if Panel._base and Panel._base.OnDestroy then
+        Panel._base.OnDestroy(self)
+    end
+end
 
 function Panel:OnControl(control, down)
     if Panel._base.OnControl(self, control, down) then return true end

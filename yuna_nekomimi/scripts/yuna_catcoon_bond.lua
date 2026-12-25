@@ -65,11 +65,30 @@ end
 
 Bond.Forget = Forget
 
+local function CanPetGain(cat, record)
+    local bond = cat and cat._yuna_bond
+    if not bond or not record then return false end
+    local is_owner = bond.owner ~= nil
+    if not is_owner and (record.trust or 0) < PET_TRUST then return false end
+    local today = record.today
+    local same_day = today ~= nil and today.day == TheWorld.state.cycles
+    local pets = same_day and (today.pet or 0) or 0
+    if pets >= DAILY_CAP.pet then return false end
+    local points = same_day and (today.points or 0) or 0
+    local trust_gain = (record.trust or 0) < 100 and points < DAILY_LIMIT
+    if not is_owner then return trust_gain end
+    return trust_gain or (record.contentment or 100) < 100
+end
+
+Bond.CanPetGain = CanPetGain
+
 local function UpdatePetTag(cat)
-    local bonding, pettable = cat._yuna_bond.owner ~= nil, cat._yuna_bond.owner ~= nil
-    for _, record in pairs(cat._yuna_bond.players) do
-        if record.trust > 0 then bonding = true end
-        if record.trust >= PET_TRUST then pettable = true end
+    local bond = cat._yuna_bond
+    if not bond or not bond.players then return end
+    local bonding, pettable = bond.owner ~= nil, false
+    for _, record in pairs(bond.players) do
+        if (record.trust or 0) > 0 then bonding = true end
+        if CanPetGain(cat, record) then pettable = true end
     end
     if bonding then cat:AddTag("yuna_catcoon_bonding")
     else cat:RemoveTag("yuna_catcoon_bonding") end
@@ -247,6 +266,7 @@ local function Reward(cat, player, kind, gain)
     end
     if Bond.OnActivity then Bond.OnActivity(cat, player, record, kind) end
     if (today[kind] or 0) >= (DAILY_CAP[kind] or 1) then
+        UpdatePetTag(cat)
         if kind == "pet" then Speak(player, kind, record) end
         return record
     end
@@ -256,6 +276,7 @@ local function Reward(cat, player, kind, gain)
     today[kind] = (today[kind] or 0) + 1
     local points = math.min(POINTS[kind], DAILY_LIMIT - today.points, 100 - record.trust)
     if points <= 0 then
+        UpdatePetTag(cat)
         if kind ~= "company" and (kind ~= "fetch" or bond.owner or leader == player) then
             Speak(player, kind, record)
         end
@@ -265,12 +286,12 @@ local function Reward(cat, player, kind, gain)
     record.trust = record.trust + points
     if bond.owner and old < 20 and record.trust >= 20 then GiftTimer(cat) end
     today.points = today.points + points
-    UpdatePetTag(cat)
     if record.trust == 100 and not bond.owner then
         Tame(cat, player, record)
     elseif kind ~= "fetch" or bond.owner or leader == player then
         Speak(player, kind, record)
     end
+    UpdatePetTag(cat)
     return record
 end
 
@@ -313,6 +334,7 @@ Tick = function(cat)
         end
         Routine.Outside(cat)
     end
+    UpdatePetTag(cat)
     if cat._yuna_den_home then return end
     local follower = cat.components.follower
     local player = follower:GetLeader()
@@ -455,6 +477,11 @@ function Bond.Pet(act)
 end
 
 function Bond.Attach(cat)
+    if cat.WatchWorldState then
+        cat:WatchWorldState("cycles", function(inst)
+            if inst._yuna_bond then UpdatePetTag(inst) end
+        end)
+    end
     cat:ListenForEvent("onremove", Forget)
     cat:ListenForEvent("death", function(inst)
         if Bond.OnDeath then Bond.OnDeath(inst) end
