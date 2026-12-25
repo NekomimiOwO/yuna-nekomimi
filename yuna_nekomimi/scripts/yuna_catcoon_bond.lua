@@ -5,6 +5,7 @@ local Bond = {}
 
 local DAY = TUNING.TOTAL_DAY_TIME
 local TICK = 5
+local MEAT_HEAL = 20
 local DAILY_LIMIT = 20
 local PET_TRUST = 40
 local REMARK_INTERVAL = 18
@@ -220,6 +221,11 @@ function Bond.Restore(inst, bond)
     if inst.prefab == "catcoon" then
         UpdatePetTag(inst)
         if bond.owner then
+            if bond.stored_hp ~= nil and bond.stored_at ~= nil then
+                local elapsed = math.max(0, TimeOfDay() - bond.stored_at)
+                bond.stored_hp = bond.stored_hp + math.floor(elapsed / TICK)
+            end
+            bond.stored_at = nil
             Progress.Apply(inst)
             GiftTimer(inst)
             if Bond.OnCollarChanged then Bond.OnCollarChanged(inst) end
@@ -236,6 +242,7 @@ function Bond.Move(from, to)
         if bond.owner and from.prefab == "catcoon" and not from._yuna_companion_death
             and not from.components.health:IsDead() then
             bond.stored_hp = from.components.health.currenthealth
+            bond.stored_at = TimeOfDay()
         end
         if Bond.OnGoingHome then Bond.OnGoingHome(from, bond) end
     end
@@ -314,7 +321,15 @@ Tick = function(cat)
         local record = bond.players[bond.owner]
         local nap = sleeper and sleeper:IsAsleep() and not sleeper:IsInDeepSleep()
             and sleeper:GetTimeAsleep() >= TICK
-        if nap and health:IsHurt() then health:DoDelta(1, true, "yuna_catcoon_nap") end
+        local in_stump = cat._yuna_den_home ~= nil and not (cat.components.combat and cat.components.combat.target)
+        if (nap or in_stump) and health:IsHurt() then
+            health:DoDelta(1, true, nap and "yuna_catcoon_nap" or "yuna_catcoon_den")
+        end
+        if bond.heal_to_full and not health:IsHurt() then
+            bond.heal_to_full = nil
+            bond.rest_until = nil
+            if cat._yuna_den_home then cat._yuna_den_home.resident_exit_at = GetTime() end
+        end
         for _, owner in ipairs(AllPlayers) do
             if owner.userid == bond.owner and owner.components.age then
                 active_owner = owner
@@ -440,7 +455,18 @@ local function HookTrader(cat)
         if inst._yuna_bond and inst._yuna_bond.owner and Bond.MayFollow and not Bond.MayFollow(inst) then
             inst.components.follower:StopFollowing()
         end
-        if kind and not hostile then Reward(inst, giver, kind, gain) end
+        if kind and not hostile then
+            local health = inst.components.health
+            if health and health.DoDelta and not health:IsDead() then
+                health:DoDelta(MEAT_HEAL, nil, "yuna_catcoon_feed")
+                if inst._yuna_bond and inst._yuna_bond.heal_to_full and not health:IsHurt() then
+                    inst._yuna_bond.heal_to_full = nil
+                    inst._yuna_bond.rest_until = nil
+                    if inst._yuna_den_home then inst._yuna_den_home.resident_exit_at = GetTime() end
+                end
+            end
+            Reward(inst, giver, kind, gain)
+        end
         if inst._yuna_bond and inst._yuna_bond.owner then GiftTimer(inst) end
     end
 end

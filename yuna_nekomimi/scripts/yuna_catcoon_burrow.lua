@@ -64,6 +64,10 @@ function CatcoonBurrow.CanLeave(exit, child)
     if escort ~= nil and exit.visitors ~= nil and exit.visitors[escort] then
         return false
     end
+    local bond = child._yuna_bond
+    if bond and bond.heal_to_full and child.components.health and child.components.health:IsHurt() then
+        return false
+    end
     return not CatcoonBurrow.IndoorStay(exit, child) and spawner ~= nil and spawner.childrenoutside[child] ~= nil
         and spawner.spawning and hole.lives_left > 0
         and (spawner.canspawnfn == nil or spawner.canspawnfn(hole))

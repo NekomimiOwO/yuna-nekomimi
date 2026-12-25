@@ -64,6 +64,8 @@ end
 
 function Progress.OnDeath(bond)
     bond.stored_hp = nil
+    bond.stored_at = nil
+    bond.heal_to_full = nil
     local level, xp, required = Progress.Status(bond)
     if level > 1 then
         bond.level = level - 1

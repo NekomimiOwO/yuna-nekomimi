@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **1.9.82** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **1.9.83** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.82.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-1.9.83.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -121,10 +121,10 @@ The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nug
 - If it loses that advantage, or faces danger in Peaceful mode, it retreats to a safe stump for at least 30 seconds, then resumes its prior order. With no safe stump it tries to run away. Special lines while examining or interacting play occasionally, with a shared 18-second interval.
 - The collar panel shows level, XP and HP. An autonomous finishing blow earns 8 XP on natural prey or 20 XP on an enemy fought with Yuna. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP increases by 5 per level up to level 10, then by 17 at level 11, 19 at level 12 and 2 more each level thereafter. The Catcoon has 195 HP and 34 damage at level 10, 420 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.
 - **Contentment** starts at 100% on taming and falls by **10 percentage points per active day** of the owner. Older saves convert the previous meter on first check. Hunger shows below 40%. Orders and ownership still work at zero.
-- Fish adds 50 points, large meat 35, small meat 20 and monster meat 15. The first three completed fetches each add 8 and the first three pets each add 5 per day. A light nap observed after 5 seconds inside the stump adds 10 and one outside near Yuna adds 5, once each per day. A closed stump storing its resident as a count does not simulate naps.
+- Fish adds 50 points, large meat 35, small meat 20 and monster meat 15. Giving meat or fish to a tame companion also heals **20 HP**. The first three completed fetches each add 8 and the first three pets each add 5 per day. A light nap observed after 5 seconds inside the stump adds 10 and one outside near Yuna adds 5, once each per day. Resting inside its hollow stump (open or closed) heals **+1 HP every 5 s**, matching light naps (without double-healing while napping inside).
 - Each companion receives one **Straw Ball**, including in older saves. It goes into the stump or the companion's inventory if the home is unavailable or full. Taking the ball does not generate a replacement.
 - **Stay** sets a home point on the surface. The Catcoon wanders and returns near that point. It may walk about 12 units away. Inside a stump, Stay keeps it in the room until you select Follow or Free, or the visit ends.
-- **Go home** requests one trip. The order switches to Free on arrival. If the surface AI sleeps during your visit, the mod simulates a clear trip of up to 24 units. If the Catcoon crosses the entrance while the panel is open, reopen it near your companion before giving another order.
+- **Go home** requests one trip. The order switches to Free on arrival. If the Catcoon is **hurt**, it stays resting inside its hollow stump until reaching **full health** (or until you order **Follow**). If the surface AI sleeps during your visit, the mod simulates a clear trip of up to 24 units. If the Catcoon crosses the entrance while the panel is open, reopen it near your companion before giving another order.
 - **Free** alternates roaming and rest, independently of Hunt or Peaceful. Lower trust favours longer rests within each contentment range. Rain, a full inventory, combat and pathfinding can affect timing. Entering a resting companion's home preserves its deadline.
 
 | Trust | Bond | Time until it tries to go home in Free mode |

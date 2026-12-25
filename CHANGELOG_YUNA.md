@@ -4,11 +4,18 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 1.9.82](versoes/yuna_nekomimi-1.9.82.zip)
+> **Pacote atual** — [Yuna 1.9.83](versoes/yuna_nekomimi-1.9.83.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 1.9.83 — Cura do Catcoon no tronco oco e com carne/peixe
+
+- **Regeneração dentro do tronco oco (`+1 HP` a cada `5 s`).** Descansar no tronco oco agora regenera vida na mesma taxa do cochilo leve (`+1 HP` a cada `5 s`), tanto no tronco fechado (`bond.stored_at` em `Bond.Move`/`Bond.Restore`, limpo em `Progress.OnDeath`) quanto no tronco aberto visitado (`cat._yuna_den_home`, sem curar em dobro caso esteja cochilando lá dentro).
+- **Cura ao dar carne ou peixe (`+20 HP`).** Entregar carne ou peixe (`kind == "meat" or kind == "fish"`) a um Catcoon domesticado agora cura **`+20` de vida** (`yuna_catcoon_feed`, limitado à vida máxima e ignorado se hostil ou em presentes não comestíveis de colecionador).
+- **Voltar para casa mantém o Catcoon ferido descansando até a vida cheia.** Ao usar **Voltar para casa** com o Catcoon ferido, `Routine.Recover` (`bond.heal_to_full`) segura o morador dentro do tronco até recuperar 100% da vida (no tronco aberto ou fechado) ou até receber ordem **Seguir** (ou atingir vida cheia por alimentação/tick).
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Testado com pasta temporária `yuna_nekomimi_srvtest` (removida ao final) confirmando: presente de colecionador (`petals`) sem curar (`100 -> 100`), carne/peixe/carne de monstro curando `+20 HP` com teto (`100 -> 120 -> 140 -> 150`), regeneração acordado no tronco aberto (`120 -> 123` em 3 ticks), **Voltar para casa** no tronco fechado segurando até `200 s` e devolvendo com `150 HP` (`stored_at == nil`), e `CanLeave` bloqueado enquanto ferido com `heal_to_full` até receber **Seguir**.
 
 ## 1.9.82 — Seguidor nas tocas, acompanhamento no tronco, distância de Follow e caça em Livre
 

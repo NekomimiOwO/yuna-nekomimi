@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="1.9.82" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="1.9.83" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -3326,6 +3326,7 @@ local function TestCompanionProgress()
             SetOccupiedFn=function(self,fn) self.onoccupied=fn end,GoHome=noop}
         den.components.childspawner=sp
         room.Open(exit,function(e,c) e.resident=c c._yuna_den_home=e end)
+        buddy.components.health.currenthealth=buddy.components.health.maxhealth
         assert(sp:GoHome(buddy))
         assert(not buddy._yuna_homebound and profile.order=="free" and exit.resident==buddy)
         local rt=require("yuna_catcoon_routine")
@@ -4136,8 +4137,12 @@ do
     h:SetMaxHealth(150)
     h:SetCurrentHealth(140)
     h.IsHurt=function(self) return self.currenthealth<self.maxhealth end
-    cat._yuna_den_home={}
+    cat._yuna_den_home=nil
+    cat.components.follower={GetLeader=noop}
+    cat.components.combat={target=nil}
     local elapsed,light,deep=4.99,true,false
+    cat.IsAsleep=function() return light end
+    cat.IsNear=no
     cat.components.sleeper={
         IsAsleep=function() return light end,
         IsInDeepSleep=function() return deep end,
@@ -4166,6 +4171,7 @@ do
     light=false
     task.fn(cat)
     assert(h.currenthealth==141)
+    cat._yuna_den_home={}
     light=true
     for i=1,12 do task.fn(cat) end
     assert(h.currenthealth==150 and r.contentment==35)
@@ -4818,3 +4824,183 @@ do
     FindEntity = old_find
 end
 print("OK: 1.9.82 burrow follower isolation, escort, Follow 4/8, and Free+Hunt bird targeting")
+
+-- 1.9.83: hollow stump healing (+1 HP / 5 s, open and closed) and meat/fish +20 HP heal.
+do
+    local Bond = require("yuna_catcoon_bond")
+    local Progress = require("yuna_catcoon_progress")
+    local old_cycles, old_time = TheWorld.state.cycles, TheWorld.state.time
+    local old_companions = TheWorld._yuna_companions
+    local old_isgift, old_ongift = Bond.IsGift, Bond.OnGift
+    TheWorld._yuna_companions = {}
+    Bond.IsGift = function(item) return item and item.prefab == "petals" end
+    Bond.OnGift = noop
+    TheWorld.state.cycles, TheWorld.state.time = 10, 0
+
+    local owner = entity("yuna")
+    owner.userid = "KU_HEAL_OWNER"
+    owner.components.leader = { AddFollower = noop }
+    owner.components.age = { GetAge = function() return 0 end }
+    owner._yuna_is_fish = function(item) return item.prefab == "fishmeat" end
+
+    local function make_heal_cat()
+        local cat = entity("catcoon")
+        local last_cause, heals = nil, 0
+        cat.components.health = {
+            currenthealth = 110,
+            maxhealth = 150,
+            IsDead = function(self) return self.currenthealth <= 0 end,
+            IsHurt = function(self) return self.currenthealth < self.maxhealth end,
+            SetCurrentHealth = function(self, v) self.currenthealth = v end,
+            DoDelta = function(self, amount, _, cause)
+                self.currenthealth = math.max(0, math.min(self.maxhealth, self.currenthealth + amount))
+                last_cause = cause
+                heals = heals + 1
+            end,
+        }
+        cat.components.combat = { target = nil, CalcDamage = function() return 25 end }
+        cat.components.follower = { GetLeader = function(self) return self.leader end, AddLoyaltyTime = noop, StopFollowing = noop }
+        cat.components.inspectable = {}
+        cat.components.sleeper = {
+            asleep = false, deep = false, elapsed = 0,
+            IsAsleep = function(self) return self.asleep end,
+            IsInDeepSleep = function(self) return self.deep end,
+            GetTimeAsleep = function(self) return self.elapsed end,
+        }
+        cat.components.trader = {
+            test = no,
+            onaccept = function(_, _, item) if item and item.Remove then item:Remove() end end,
+            SetAcceptTest = function(self, fn) self.test = fn end,
+        }
+        cat.components.trader.inst = cat
+        Bond.Attach(cat)
+        local bond = { owner = owner.userid, players = { [owner.userid] = { trust = 100, fed = 0, contentment = 50 } } }
+        Bond.Restore(cat, bond)
+        return cat, function() return last_cause, heals end, function() last_cause, heals = nil, 0 end
+    end
+
+    local den = entity("catcoonden")
+    den.components.childspawner = { childreninside = 0 }
+
+    -- Closed stump healing: 0s -> 110, 35s -> 117 (+7), 100s from 145 -> clamped to 150.
+    local cat, stat, reset = make_heal_cat()
+    Bond.Move(cat, den)
+    assert(den._yuna_bond.stored_hp == 110 and den._yuna_bond.stored_at ~= nil)
+    local restored = make_heal_cat()
+    Bond.Restore(restored, den._yuna_bond)
+    assert(restored.components.health.currenthealth == 110 and restored._yuna_bond.stored_at == nil)
+
+    restored.components.health.currenthealth = 110
+    Bond.Move(restored, den)
+    TheWorld.state.time = 35 / 480
+    local restored2 = make_heal_cat()
+    Bond.Restore(restored2, den._yuna_bond)
+    assert(restored2.components.health.currenthealth == 117 and restored2._yuna_bond.stored_at == nil,
+        "closed stump must heal +1 HP per 5s")
+
+    restored2.components.health.currenthealth = 145
+    Bond.Move(restored2, den)
+    TheWorld.state.time = 135 / 480
+    local restored3 = make_heal_cat()
+    Bond.Restore(restored3, den._yuna_bond)
+    assert(restored3.components.health.currenthealth == 150)
+
+    -- Death clears stored_at as well as stored_hp.
+    restored3._yuna_bond.stored_hp, restored3._yuna_bond.stored_at = 99, 10
+    Progress.OnDeath(restored3._yuna_bond)
+    assert(restored3._yuna_bond.stored_hp == nil and restored3._yuna_bond.stored_at == nil)
+
+    -- Open stump healing: awake inside stump heals +1 (yuna_catcoon_den), napping inside heals once (yuna_catcoon_nap).
+    local open_cat, open_stat, open_reset = make_heal_cat()
+    open_cat.components.health.currenthealth = 120
+    open_cat._yuna_den_home = {}
+    open_cat._yuna_care_task.fn(open_cat)
+    local cause, count = open_stat()
+    assert(open_cat.components.health.currenthealth == 121 and cause == "yuna_catcoon_den" and count == 1)
+    open_reset()
+    open_cat.components.sleeper.asleep, open_cat.components.sleeper.elapsed = true, 5
+    open_cat._yuna_care_task.fn(open_cat)
+    cause, count = open_stat()
+    assert(open_cat.components.health.currenthealth == 122 and cause == "yuna_catcoon_nap" and count == 1,
+        "must not double-heal while napping inside open stump")
+    open_reset()
+    open_cat.components.sleeper.asleep = false
+    open_cat.components.combat.target = entity("spider")
+    open_cat._yuna_care_task.fn(open_cat)
+    assert(open_cat.components.health.currenthealth == 122)
+
+    -- Feeding meat/fish heals +20 HP (clamped at max); collector gifts and hostile feedings do not heal.
+    local fed_cat = make_heal_cat()
+    fed_cat.components.health.currenthealth = 100
+    local function feed_item(prefab, foodtype)
+        local item = entity(prefab)
+        item.components.inventoryitem = {}
+        if foodtype then item.components.edible = { foodtype = foodtype } end
+        fed_cat.components.trader.onaccept(fed_cat, owner, item)
+    end
+    feed_item("petals", nil)
+    assert(fed_cat.components.health.currenthealth == 100, "collector gift must not heal")
+    feed_item("meat", FOODTYPE.MEAT)
+    assert(fed_cat.components.health.currenthealth == 120, "meat must heal +20 HP")
+    feed_item("fishmeat", FOODTYPE.MEAT)
+    assert(fed_cat.components.health.currenthealth == 140, "fish must heal +20 HP")
+    feed_item("monstermeat", FOODTYPE.MEAT)
+    assert(fed_cat.components.health.currenthealth == 150, "heal must clamp at maxhealth")
+    fed_cat.components.health.currenthealth = 90
+    fed_cat.components.combat.target = owner
+    feed_item("meat", FOODTYPE.MEAT)
+    assert(fed_cat.components.health.currenthealth == 90, "hostile feeding must not heal")
+
+    -- Go home while hurt keeps Catcoon resting inside until full HP or Follow order.
+    local Companion = require("yuna_catcoon_companion")
+    local Routine = require("yuna_catcoon_routine")
+    local CatcoonBurrow = require("yuna_catcoon_burrow")
+    local home_cat = make_heal_cat()
+    home_cat.components.health.currenthealth = 110
+    home_cat.IsNear = yes
+    home_cat._yuna_bond.collar = { order = "home", hunt = false }
+    local home_den = entity("catcoonden")
+    home_den.lives_left = 5
+    home_den.components.childspawner = { childrenoutside = { [home_cat] = true }, spawning = true }
+    local home_exit = { hole = home_den, cx = 0, cz = 0, visitors = {} }
+    home_cat._yuna_den_home = home_exit
+    Companion.GoingHome(home_cat, home_cat._yuna_bond)
+    assert(home_cat._yuna_bond.heal_to_full == true and Routine.Wait(home_cat._yuna_bond) >= 200,
+        "going home hurt must schedule full recovery rest")
+    assert(not CatcoonBurrow.CanLeave(home_exit, home_cat),
+        "hurt Catcoon sent home must stay inside stump")
+
+    -- Follow order overrides heal_to_full immediately.
+    Ents[home_cat.GUID] = home_cat
+    home_cat._yuna_den_home = nil
+    owner._yuna_burrow = nil
+    Companion.Command(owner, home_cat.GUID, "follow")
+    assert(home_cat._yuna_bond.heal_to_full == nil and home_cat._yuna_bond.rest_until == nil)
+    home_cat._yuna_den_home = home_exit
+    assert(CatcoonBurrow.CanLeave(home_exit, home_cat))
+
+    -- Reaching full HP via Tick inside open stump clears heal_to_full.
+    home_cat._yuna_bond.heal_to_full = true
+    home_cat._yuna_bond.rest_until = 999999
+    home_cat.components.health.currenthealth = 149
+    home_cat._yuna_care_task.fn(home_cat)
+    assert(home_cat.components.health.currenthealth == 150
+        and home_cat._yuna_bond.heal_to_full == nil and home_cat._yuna_bond.rest_until == nil)
+
+    -- Reaching full HP via feeding inside open stump also clears heal_to_full.
+    home_cat._yuna_bond.heal_to_full = true
+    home_cat._yuna_bond.rest_until = 999999
+    home_cat.components.health.currenthealth = 140
+    local meat = entity("meat")
+    meat.components.inventoryitem = {}
+    meat.components.edible = { foodtype = FOODTYPE.MEAT }
+    home_cat.components.trader.onaccept(home_cat, owner, meat)
+    assert(home_cat.components.health.currenthealth == 150
+        and home_cat._yuna_bond.heal_to_full == nil and home_cat._yuna_bond.rest_until == nil)
+    Ents[home_cat.GUID] = nil
+
+    Bond.IsGift, Bond.OnGift = old_isgift, old_ongift
+    TheWorld._yuna_companions = old_companions
+    TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
+end
+print("OK: 1.9.83 stump healing (open/closed), meat/fish +20 HP heal, and go-home recovery")

@@ -50,12 +50,20 @@ function Routine.Shelter(bond)
     bond.trip_at = nil
 end
 
+function Routine.Recover(bond, seconds)
+    if not bond or (seconds or 0) <= 0 then return end
+    bond.heal_to_full = true
+    bond.rest_until = math.max(bond.rest_until or 0, Now() + seconds)
+    bond.trip_at = nil
+end
+
 function Routine.Wait(bond)
     if bond and bond.rest_until then return math.max(0, bond.rest_until - Now()) end
 end
 
 function Routine.Depart(bond)
     if bond and bond.owner then
+        bond.heal_to_full = nil
         bond.rest_until = nil
         bond.trip_at = bond.collar and bond.collar.order == "free"
             and Now() + OUTSIDE[Rank(bond.players[bond.owner].trust)] or nil

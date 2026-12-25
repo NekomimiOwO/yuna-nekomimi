@@ -394,6 +394,7 @@ function Companion.Command(player, guid, command, text)
         cat.components.combat:DropTarget()
     end
     if command ~= "free" then
+        cat._yuna_bond.heal_to_full = nil
         cat._yuna_bond.trip_at, cat._yuna_bond.rest_until = nil, nil
         if cat._yuna_den_home then cat._yuna_den_home.resident_exit_at = GetTime() end
     end
@@ -413,12 +414,20 @@ function Companion.GoingHome(cat, bond)
     cat._yuna_homebound = nil
     if cat._yuna_companion_death or cat.prefab ~= "catcoon" then return end
     local profile = bond.collar
+    local sent_home = profile ~= nil and profile.order == "home"
     if profile then
-        if profile.order == "home" or cat._yuna_settling_home then
+        if sent_home or cat._yuna_settling_home then
             profile.order = "free"
             profile.x, profile.z = nil, nil
         end
         if profile.order == "free" then Routine.Arrive(bond) end
+    end
+    local health = sent_home and cat.components.health or nil
+    if health and not health:IsDead() and health.IsHurt and health:IsHurt() then
+        local missing = math.ceil(math.max(0, (health.maxhealth or 0) - (health.currenthealth or 0)))
+        if missing > 0 then
+            Routine.Recover(bond, missing * 5)
+        end
     end
     if bond.retreating then
         bond.retreating = nil
