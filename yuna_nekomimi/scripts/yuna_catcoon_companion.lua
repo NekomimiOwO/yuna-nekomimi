@@ -691,14 +691,17 @@ function Companion.Attach(cat)
     cat:ListenForEvent("killed", function(inst, data)
         local victim = data and data.victim
         if not GetOwner(inst) or inst._yuna_pilot or not victim or not victim:IsValid() then return end
+        local xp = Progress.KillXP(victim)
         if IsPreyType(victim) then
-            Progress.Award(inst, 8)
+            if xp > 0 then Progress.Award(inst, xp) end
             local player = NearbyOwner(inst)
             local record = player and Bond.GetRecord(inst, player)
             if record then Train(record, "hunter") end
         elseif victim == inst._yuna_duel_target then
             inst._yuna_duel_target, inst._yuna_duel_owner = nil, nil
-            Progress.Award(inst, 20)
+            if xp > 0 then Progress.Award(inst, xp) end
+        elseif xp > 0 then
+            Progress.Award(inst, xp)
         end
     end)
     cat:ListenForEvent("attacked", function(inst, data)
@@ -715,28 +718,48 @@ function Companion.Attach(cat)
             Flee(inst, attacker)
         end
     end)
+    local prox = cat.components.playerprox
+    if prox ~= nil and prox.onnear ~= nil then
+        local on_near = prox.onnear
+        prox:SetOnPlayerNear(function(inst, player)
+            local bond = inst._yuna_bond
+            if bond and bond.owner and player and player.userid == bond.owner and Bond.IsYuna(player) then
+                return
+            end
+            return on_near(inst, player)
+        end)
+    end
     local sleeper = cat.components.sleeper
     local sleep_test = sleeper.sleeptestfn
     sleeper:SetSleepTest(function(inst)
-        if MenuWaitOwner(inst) ~= nil then return false end
+        local bond = inst._yuna_bond
+        if MenuWaitOwner(inst) ~= nil
+            or inst._yuna_pilot or inst._yuna_homebound or inst._yuna_fetch_ball or inst._yuna_move
+            or (bond and bond.retreating) or EvadeTarget(inst) ~= nil then
+            return false
+        end
         local profile = Profile(inst)
-        if profile and profile.order == "stay" and not inst._yuna_pilot
-            and not inst._yuna_homebound and not inst._yuna_fetch_ball and not inst._yuna_move
+        if profile and (profile.order == "stay" or profile.order == "free")
             and not inst.sg:HasAnyStateTag("busy", "moving") and not combat.target
             and not TheWorld.state.israining and not sleeper:IsAsleep()
             and GetTime() - (inst.last_wake_time or 0) >= inst.nap_interval then
+            inst.nap_length = math.random(TUNING.MIN_CATNAP_LENGTH or 20, TUNING.MAX_CATNAP_LENGTH or 40)
             inst.last_sleep_time = GetTime()
             return true
         end
-        return sleep_test(inst)
+        return sleep_test ~= nil and sleep_test(inst) or false
     end)
     cat:AddComponent("sanityaura")
+    cat.components.sanityaura.max_distsq = 64
+    cat.components.sanityaura.fallofffn = function(_, _, distsq)
+        return distsq <= 36 and 1 or (distsq / 36)
+    end
     cat.components.sanityaura.aurafn = function(inst, player)
         local bond = inst._yuna_bond
         if player and bond and bond.players and sleeper and Profile(inst)
             and player.userid == bond.owner and not inst._yuna_pilot
             and sleeper:IsAsleep() and Personality(bond.players[bond.owner]) == "affectionate" then
-            return 1 / 60
+            return 8 / 60
         end
         return 0
     end
@@ -790,6 +813,37 @@ local function ReactToOwnerCombat(player, threat, was_attacked)
     end
 end
 
+local function IsLivingCompanion(pet, userid)
+    if not pet or not pet:IsValid() or GetOwner(pet) ~= userid then return false end
+    if pet.prefab == "catcoon" then
+        return not pet._yuna_companion_death and pet.components.health ~= nil
+            and not pet.components.health:IsDead()
+    end
+    if pet.prefab == "catcoonden" then
+        return not (pet._yuna_house and pet._yuna_house.spirit)
+    end
+    return false
+end
+
+local function AwardOwnerKill(player, victim)
+    if not player or not player:IsValid() or player.prefab ~= "yuna"
+        or not player.userid or player.userid == ""
+        or not victim or not victim:IsValid() or victim._yuna_owner_xp_paid then
+        return
+    end
+    local xp = Progress.OwnerKillXP(victim)
+    if xp <= 0 then return end
+    local pet = TheWorld._yuna_companions and TheWorld._yuna_companions[player.userid]
+    if IsLivingCompanion(pet, player.userid) then
+        if victim == pet then return end
+        victim._yuna_owner_xp_paid = true
+        Progress.Award(pet, xp)
+    elseif TheWorld:HasTag("cave") and player._yuna_has_catcoon then
+        victim._yuna_owner_xp_paid = true
+        player._yuna_pending_catcoon_xp = (player._yuna_pending_catcoon_xp or 0) + xp
+    end
+end
+
 function Companion.Track(player)
     local function OnAttack(inst, data)
         if data then ReactToOwnerCombat(inst, data.target, false) end
@@ -799,12 +853,38 @@ function Companion.Track(player)
     player:ListenForEvent("attacked", function(inst, data)
         if data then ReactToOwnerCombat(inst, data.attacker, true) end
     end)
+    player:ListenForEvent("killed", function(inst, data)
+        if data and data.victim then AwardOwnerKill(inst, data.victim) end
+    end)
+    if TheWorld.ListenForEvent and not TheWorld._yuna_kill_xp_hook then
+        TheWorld._yuna_kill_xp_hook = true
+        TheWorld:ListenForEvent("entity_death", function(_, data)
+            local victim = data and data.inst
+            local afflicter = data and data.afflicter
+            if not victim or not afflicter or not afflicter:IsValid() then return end
+            local owner = afflicter.prefab == "yuna" and afflicter or afflicter._yuna_pilot
+            if owner ~= nil then
+                AwardOwnerKill(owner, victim)
+            end
+        end)
+    end
     local marker
     player:DoPeriodicTask(1, function(inst)
         local pet = inst.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[inst.userid]
         local has_pet = pet and pet:IsValid() and GetOwner(pet) == inst.userid
         if has_pet then inst:AddTag("yuna_catcoon_owner")
         else inst:RemoveTag("yuna_catcoon_owner") end
+        if not TheWorld:HasTag("cave") then
+            local alive_pet = has_pet and IsLivingCompanion(pet, inst.userid)
+            inst._yuna_has_catcoon = alive_pet and true or false
+            if alive_pet and (inst._yuna_pending_catcoon_xp or 0) > 0 then
+                local pending = inst._yuna_pending_catcoon_xp
+                inst._yuna_pending_catcoon_xp = nil
+                Progress.Award(pet, pending)
+            elseif not has_pet then
+                inst._yuna_pending_catcoon_xp = nil
+            end
+        end
         local target = has_pet and MarkerTarget(pet)
         if marker and (not marker:IsValid() or marker._target ~= target) then
             if marker:IsValid() then marker:Remove() end

@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **2.0.3** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **2.0.4** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -139,7 +139,7 @@ Sua rotina diária molda uma das quatro personalidades (ativas com a **Coleira d
 | --- | --- | ---: | --- |
 | **Brincalhão (Playful)** | Devolver a Bolinha de Palha | 2 | Recupera **+1 de sanidade** por devolução elegível (até 2×/dia) |
 | **Caçador (Hunter)** | Abater presas pequenas perto da Yuna | 1 | **+20% de dano** a presas pequenas fora da possessão |
-| **Carinhoso (Affectionate)** | Carinho ou 60 s de companhia | 1 | Até **+1 de sanidade/min** à Yuna próxima enquanto cochila |
+| **Carinhoso (Affectionate)** | Carinho ou 60 s de companhia | 1 | **+8 de sanidade/min** à Yuna próxima enquanto cochila (100% até 6 u, queda suave até 8 u; não acorda com a dona por perto) |
 | **Colecionador (Collector)** | Dar pétalas, pinha, bolota, cone de graveto ou pedra | 1 | **20% de chance** de variar o presente natural da bola de pelo |
 
 - A atividade mais praticada prevalece a partir de **6 pontos** na categoria; outra categoria assume quando ultrapassar a pontuação da atual.
@@ -148,7 +148,7 @@ Sua rotina diária molda uma das quatro personalidades (ativas com a **Coleira d
 
 ### Nível do Catcoon
 
-O painel da coleira mostra nível, XP e vida. Cada presa natural abatida pelo Catcoon rende **8 XP**. Um inimigo abatido enquanto ele ajuda Yuna rende **20 XP**. O último golpe precisa ser do Catcoon agindo por conta própria. O nível 2 requer 32 XP e cada etapa seguinte custa 12 XP a mais até o nível 10. Do nível 10 para o 11 são 160 XP, e cada etapa seguinte custa 24 XP a mais, até o nível 20. São 720 XP do nível 1 ao 10 e mais 2.680 XP do 10 ao 20. Cada nível soma 1 de dano base. A vida máxima ganha 5 por nível até o 10. Depois, os ganhos são 17 no nível 11, 19 no 12 e mais 2 a cada nível seguinte. Subir de nível preserva a vida atual.
+O painel da coleira mostra nível, XP e vida. O companheiro vivo ganha **XP baseado na vida máxima** do alvo abatido: `1,6 × √VidaMáx` (arredondado, `×1,5` para chefes `epic`, limitado entre **2 e 600** — ex.: 8 XP para coelho/pássaro de 25 HP, 16 XP para aranha de 100 HP, 20 XP para cão de 150 HP, 32 XP para Aranha Guerreira de 400 HP, 152 XP para Deerclops de 4.000 HP, 398 XP para Dragonfly de 27.500 HP). Qualquer abate feito pela própria Yuna — incluindo corpo a corpo, sangramento feral, animais possuídos que não sejam o próprio Catcoon, com o companheiro dentro do tronco ou até nas Cavernas (entregue ao voltar à superfície) — rende **50% desse XP** (mínimo 1). Jogadores, paredes, estruturas, companheiros, alvos `nolife` (como Lureplant), Abigail, lacaios das sombras e balões não concedem XP. O nível 2 requer 32 XP e cada etapa seguinte custa 12 XP a mais até o nível 10. Do nível 10 para o 11 são 160 XP, e cada etapa seguinte custa 24 XP a mais, até o nível 20. São 720 XP do nível 1 ao 10 e mais 2.680 XP do 10 ao 20. Cada nível soma 1 de dano base. A vida máxima ganha 5 por nível até o 10. Depois, os ganhos são 17 no nível 11, 19 no 12 e mais 2 a cada nível seguinte. Subir de nível preserva a vida atual.
 
 | Nível | Vida máxima | Dano base | XP acumulado | Presas comuns desde o nível 1 |
 |---:|---:|---:|---:|---:|
@@ -173,7 +173,7 @@ O painel da coleira mostra nível, XP e vida. Cada presa natural abatida pelo Ca
 | 19 | 420 | 43 | 3024 | 378 |
 | 20 | 455 | 44 | 3400 | 425 |
 
-A coluna de presas supõe apenas abates de 8 XP, sem mortes. No nível 20, o mesmo total equivale a **170 abates de 20 XP**. As duas fontes de XP podem se misturar e o excedente de uma subida passa para a seguinte.
+A coluna de presas supõe apenas abates de 8 XP (25 HP, coelho/pássaro), sem mortes. Criaturas maiores e chefes dão mais XP (`1,6 × √VidaMáx`, `×1,5` para `epic`, limite 600), e abates da própria Yuna em qualquer lugar compartilham 50% desse XP. O excedente de uma subida passa para a seguinte.
 
 A 5 presas por dia desde o nível 1, o nível 19 leva cerca de 76 dias e o nível 20 leva 85 dias. Um ciclo padrão de quatro estações dura 70 dias, ou 9 h 20 min com o mundo avançando. O tempo real de progressão também depende de quando o Catcoon é domesticado e de quantos golpes finais ele consegue dar.
 

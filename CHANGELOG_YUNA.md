@@ -4,11 +4,19 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.3](versoes/yuna_nekomimi-2.0.3.zip)
+> **Pacote atual** — [Yuna 2.0.4](versoes/yuna_nekomimi-2.0.4.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.4 — XP do Catcoon por vida + 50% dos abates, Carinhoso sem queda brusca, sono no caminho e giro do Mosling
+
+- **XP do Catcoon por vida máxima e compartilhamento de 50% (`yuna_catcoon_progress.lua`, `yuna_catcoon_companion.lua`, `yuna.lua`).** Abates próprios do Catcoon agora rendem `1,6 × √VidaMáx` (arredondado, `×1,5` para chefes `epic`, limitado entre `2` e `600`, excluindo jogadores, paredes, estruturas, companheiros, alvos `nolife`, Abigail, lacaios das sombras e balões). Qualquer abate feito pela Yuna em qualquer lugar — incluindo corpo a corpo, sangramento feral, animais possuídos que não sejam o próprio Catcoon, com o companheiro dentro do tronco fechado ou nas Cavernas (acumulado e entregue ao voltar à superfície) — concede **50% desse XP** sem duplicação.
+- **Personalidade Carinhoso (`yuna_catcoon_companion.lua`).** A aura de cochilo subiu de `1/60` para **`8/60` (`+8` sanidade/min)** com `max_distsq = 64` e queda suave (`100%` até `6 u`, queda gradual até `8 u`), sem o colapso de `1/distância²`. O `playerprox` não acorda o Catcoon domesticado quando a própria dona se aproxima (estranhos e Catcoons selvagens continuam acordando), e cochilos estão liberados tanto em **Ficar** quanto em **Livre**.
+- **Catcoon não dorme mais no caminho para casa (`yuna_catcoon_companion.lua`).** `sleeper:SetSleepTest` agora bloqueia o fallback para o `SleepTest` nativo sempre que `_yuna_homebound`, `bond.retreating`, `_yuna_move`, `_yuna_fetch_ball`, `EvadeTarget`, `_yuna_pilot` ou o menu aberto estiverem ativos.
+- **Giro do Mosling em possessão (`yuna_projection.lua`).** `DriveSpinning` permite mover e virar com WASD durante `spinning` (`SetMoveDir` + `RunInDirection`), acerta alvo clicado, último alvo atacado ou inimigo hostil/em combate de perto sem exigir `need_target`, e salva/restaura `keeptargetfn` do `mossling` ao soltar a posse.
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Upgrade de save real (`v2.0.3` → `v2.0.4`) e regressão completa: `YTEST_P1_SAVED OK`, `YTEST_AURA_PROX: PASS`, `YTEST_HOME_SLEEP: PASS`, `YTEST_XP_SHARE: PASS` e `YTEST_MOSSLING_SPIN: PASS`.
 
 ## 2.0.3 — Proteção das abelhas de Bee Box e trava defensiva na possessão
 

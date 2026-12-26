@@ -522,6 +522,19 @@ local function OnSave(inst, data)
     data.yuna_quad_up = inst._yuna_quad_up or false
     data.yuna_mana = inst._yuna_mana_val
     data.yuna_stamina = inst._yuna_stamina_val
+    if not TheWorld:HasTag("cave") then
+        local pet = inst.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[inst.userid]
+        local alive_pet = pet ~= nil and pet:IsValid() and pet._yuna_bond ~= nil and pet._yuna_bond.owner == inst.userid
+            and ((pet.prefab == "catcoon" and not pet._yuna_companion_death and pet.components.health ~= nil and not pet.components.health:IsDead())
+                or (pet.prefab == "catcoonden" and not (pet._yuna_house and pet._yuna_house.spirit)))
+        inst._yuna_has_catcoon = alive_pet and true or false
+    end
+    if inst._yuna_has_catcoon then
+        data.yuna_has_catcoon = true
+    end
+    if inst._yuna_pending_catcoon_xp ~= nil and inst._yuna_pending_catcoon_xp > 0 then
+        data.yuna_catcoon_xp = inst._yuna_pending_catcoon_xp
+    end
     local hairball_remaining = (inst._yuna_hairball_ready_at or 0) - GetTime()
     if hairball_remaining > 0 then
         data.yuna_hairball_remaining = hairball_remaining
@@ -559,6 +572,10 @@ local function OnLoad(inst, data)
         end
         if data.yuna_mana ~= nil and type(data.yuna_mana) == "number" then
             inst:SetYunaMana(data.yuna_mana)
+        end
+        inst._yuna_has_catcoon = data.yuna_has_catcoon == true
+        if type(data.yuna_catcoon_xp) == "number" and data.yuna_catcoon_xp > 0 then
+            inst._yuna_pending_catcoon_xp = data.yuna_catcoon_xp
         end
     end
 

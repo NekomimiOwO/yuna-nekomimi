@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.3" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.4" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -4044,6 +4044,7 @@ do
     local index={[owner.userid]=cat}
     TheWorld._yuna_companions=index
     cat._yuna_bond={owner=owner.userid,collar={name="Teste"}}
+    cat.components.health:SetMaxHealth(150)
     local icons={}
     SpawnPrefab=function(prefab)
         assert(prefab=="globalmapicon")
@@ -5268,3 +5269,379 @@ do
     FindEntity = old_find
 end
 print("OK: Bee Box bees protected from tamed Catcoon hunting, attacks, and CATPLAYAIR play")
+
+-- HP-based Catcoon XP, 50% owner kill share anywhere (including Caves/stump),
+-- Affectionate aura falloff & owner proximity, and Mosling spinning drive.
+do
+    local Progress = require("yuna_catcoon_progress")
+    local Companion = require("yuna_catcoon_companion")
+    local Bond = require("yuna_catcoon_bond")
+
+    local function mob(prefab, max_hp, tags)
+        local m = entity(prefab)
+        m.components.health = { maxhealth = max_hp, currenthealth = max_hp, IsDead = no }
+        for _, tag in ipairs(tags or {}) do m:AddTag(tag) end
+        return m
+    end
+
+    assert(Progress.KillXP(mob("butterfly", 1)) == 2)
+    assert(Progress.KillXP(mob("rabbit", 25)) == 8)
+    assert(Progress.KillXP(mob("spider", 100)) == 16)
+    assert(Progress.KillXP(mob("hound", 150)) == 20)
+    assert(Progress.KillXP(mob("pigman", 250)) == 25)
+    assert(Progress.KillXP(mob("spider_warrior", 400)) == 32)
+    assert(Progress.KillXP(mob("deerclops", 4000, { "epic" })) == 152)
+    assert(Progress.KillXP(mob("moose", 6000, { "epic" })) == 186)
+    assert(Progress.KillXP(mob("dragonfly", 27500, { "epic" })) == 398)
+    assert(Progress.KillXP(mob("mega_boss", 200000, { "epic" })) == 600)
+    assert(Progress.OwnerKillXP(mob("rabbit", 25)) == 4)
+    assert(Progress.OwnerKillXP(mob("spider", 100)) == 8)
+    assert(Progress.OwnerKillXP(mob("deerclops", 4000, { "epic" })) == 76)
+    assert(Progress.OwnerKillXP(mob("butterfly", 1)) == 1)
+
+    for _, excl in ipairs({ "player", "playerghost", "wall", "structure", "companion", "nolife", "abigail", "shadowminion", "balloon", "FX", "DECOR" }) do
+        assert(Progress.KillXP(mob("excluded", 500, { excl })) == 0, excl)
+    end
+    local p_mob = mob("fake_player", 150)
+    p_mob.isplayer = true
+    assert(Progress.KillXP(p_mob) == 0)
+
+    -- Progress.Award supports living catcoon and living catcoonden, blocks spirit/pilot.
+    local cat_xp = entity("catcoon")
+    cat_xp.components.health:SetMaxHealth(150)
+    cat_xp.components.combat = { defaultdamage = 25, SetDefaultDamage = function(self, v) self.defaultdamage = v end }
+    cat_xp._yuna_bond = { owner = "KU_XP", players = { KU_XP = { trust = 100 } } }
+    assert(Progress.Award(cat_xp, 10) == true and cat_xp._yuna_bond.xp == 10)
+    cat_xp._yuna_pilot = true
+    assert(Progress.Award(cat_xp, 10) == false and cat_xp._yuna_bond.xp == 10)
+    cat_xp._yuna_pilot = nil
+
+    local den_xp = entity("catcoonden")
+    den_xp._yuna_bond = { owner = "KU_XP", players = { KU_XP = { trust = 100 } } }
+    assert(Progress.Award(den_xp, 40) == true and den_xp._yuna_bond.level == 2 and den_xp._yuna_bond.xp == 8)
+    den_xp._yuna_house = { spirit = true }
+    assert(Progress.Award(den_xp, 20) == false and den_xp._yuna_bond.xp == 8)
+    den_xp._yuna_house = nil
+
+    -- Owner kill share via killed & entity_death, deduplication, feral/possessed kills, self-kill blocked,
+    -- and Cave pending XP save/load + flush on surface.
+    local old_listen, old_has_tag, old_companions = TheWorld.ListenForEvent, TheWorld.HasTag, TheWorld._yuna_companions
+    local old_hook = TheWorld._yuna_kill_xp_hook
+    local world_events = {}
+    TheWorld.ListenForEvent = function(_, name, fn)
+        world_events[name] = world_events[name] or {}
+        table.insert(world_events[name], fn)
+    end
+    TheWorld._yuna_kill_xp_hook = nil
+    local is_cave = false
+    TheWorld.HasTag = function(_, tag) return tag == "cave" and is_cave end
+    local function fire_world(name, data)
+        for _, fn in ipairs(world_events[name] or {}) do fn(TheWorld, data) end
+    end
+
+    local owner = create()
+    owner.userid = "KU_XP"
+    local owner_tick
+    owner.DoPeriodicTask = function(_, seconds, fn)
+        if seconds == 1 then owner_tick = fn end
+        return { Cancel = noop }
+    end
+    TheWorld._yuna_companions = { KU_XP = cat_xp }
+    Companion.Track(owner)
+    assert(owner_tick ~= nil)
+    owner_tick(owner)
+    assert(owner._yuna_has_catcoon == true)
+
+    -- Deduplication: both entity_death and killed on same spider grant +8 XP once.
+    local spider = mob("spider", 100)
+    fire_world("entity_death", { inst = spider, afflicter = owner })
+    owner:PushEvent("killed", { victim = spider })
+    assert(cat_xp._yuna_bond.xp == 18)
+
+    -- Non-Catcoon possessed animal kill grants 50% XP.
+    local wild_pig = entity("pigman")
+    wild_pig._yuna_pilot = owner
+    local hound = mob("hound", 150)
+    fire_world("entity_death", { inst = hound, afflicter = wild_pig })
+    assert(cat_xp._yuna_bond.xp == 28)
+
+    -- Self-kill grants 0 XP.
+    cat_xp.components.health.maxhealth = 150
+    fire_world("entity_death", { inst = cat_xp, afflicter = owner })
+    assert(cat_xp._yuna_bond.xp == 28)
+
+    -- Cave pending XP: save from surface, enter caves, kill Deerclops (+76 XP), save/load, flush on surface.
+    local surf_save = {}
+    owner:OnSave(surf_save)
+    assert(surf_save.yuna_has_catcoon == true)
+
+    is_cave = true
+    TheWorld._yuna_companions = {}
+    local cave_owner = create(surf_save)
+    cave_owner.userid = "KU_XP"
+    local cave_tick
+    cave_owner.DoPeriodicTask = function(_, seconds, fn)
+        if seconds == 1 then cave_tick = fn end
+        return { Cancel = noop }
+    end
+    Companion.Track(cave_owner)
+    cave_tick(cave_owner)
+    local boss = mob("deerclops", 4000, { "epic" })
+    fire_world("entity_death", { inst = boss, afflicter = cave_owner })
+    assert(cave_owner._yuna_pending_catcoon_xp == 76)
+    local cave_save = {}
+    cave_owner:OnSave(cave_save)
+    assert(cave_save.yuna_catcoon_xp == 76 and cave_save.yuna_has_catcoon == true)
+
+    -- No pre-tame Cave XP accumulation.
+    local untamed_yuna = create({ yuna_has_catcoon = false })
+    untamed_yuna.userid = "KU_NO_PET"
+    Companion.Track(untamed_yuna)
+    local cave_spider = mob("spider", 100)
+    fire_world("entity_death", { inst = cave_spider, afflicter = untamed_yuna })
+    assert(untamed_yuna._yuna_pending_catcoon_xp == nil)
+
+    -- Return to surface and flush pending XP into companion.
+    is_cave = false
+    TheWorld._yuna_companions = { KU_XP = cat_xp }
+    local back_owner = create(cave_save)
+    back_owner.userid = "KU_XP"
+    local back_tick
+    back_owner.DoPeriodicTask = function(_, seconds, fn)
+        if seconds == 1 then back_tick = fn end
+        return { Cancel = noop }
+    end
+    Companion.Track(back_owner)
+    back_tick(back_owner)
+    assert(back_owner._yuna_pending_catcoon_xp == nil and cat_xp._yuna_bond.level == 3 and cat_xp._yuna_bond.xp == 28)
+
+    -- Stump-stored Catcoon receives 50% XP directly on den bond.
+    TheWorld._yuna_companions = { KU_XP = den_xp }
+    local pig = mob("pigman", 250)
+    owner:PushEvent("killed", { victim = pig })
+    assert(den_xp._yuna_bond.level == 2 and den_xp._yuna_bond.xp == 20)
+
+    TheWorld.ListenForEvent = old_listen
+    TheWorld.HasTag = old_has_tag
+    TheWorld._yuna_companions = old_companions
+    TheWorld._yuna_kill_xp_hook = old_hook
+
+    -- Affectionate aura falloff, +8/min value, free+stay sleep test, and playerprox owner guard.
+    local aff_cat = entity("catcoon")
+    local prox_wakes = 0
+    local sleeper_asleep = true
+    local sleep_fn
+    aff_cat.components.combat = { target = nil, CalcDamage = function() return 25 end, SetTarget = noop, DoAttack = noop, DropTarget = noop }
+    aff_cat.components.named = {}
+    aff_cat.components.sanityaura = {}
+    aff_cat.components.sleeper = {
+        IsAsleep = function() return sleeper_asleep end,
+        WakeUp = function() prox_wakes = prox_wakes + 1 end,
+        SetSleepTest = function(_, fn) sleep_fn = fn end,
+        sleeptestfn = no,
+    }
+    local prox = {
+        onnear = function() if sleeper_asleep then prox_wakes = prox_wakes + 1 end end,
+        SetOnPlayerNear = function(self, fn) self.onnear = fn end,
+    }
+    aff_cat.components.playerprox = prox
+    aff_cat.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+    aff_cat.PickRandomGift = noop
+    aff_cat.last_wake_time = -999
+    aff_cat.nap_interval = 30
+    aff_cat._yuna_bond = {
+        owner = owner.userid,
+        collar = { order = "free", hunt = false },
+        players = { [owner.userid] = { trust = 100, habits = { day = TheWorld.state.cycles, affectionate = 8, personality = "affectionate" } } },
+    }
+    Companion.Attach(aff_cat)
+    assert(aff_cat.components.sanityaura.max_distsq == 64)
+    assert(aff_cat.components.sanityaura.fallofffn(aff_cat, owner, 0) == 1)
+    assert(aff_cat.components.sanityaura.fallofffn(aff_cat, owner, 36) == 1)
+    near(aff_cat.components.sanityaura.fallofffn(aff_cat, owner, 49), 49 / 36)
+    near(aff_cat.components.sanityaura.aurafn(aff_cat, owner), 8 / 60)
+    -- Owner approaching must not wake tamed Catcoon; stranger still wakes it.
+    local stranger = entity("wilson")
+    stranger.userid = "KU_STRANGER"
+    prox.onnear(aff_cat, owner)
+    assert(prox_wakes == 0)
+    prox.onnear(aff_cat, stranger)
+    assert(prox_wakes == 1)
+    -- Untamed Catcoon still wakes on Yuna.
+    local saved_owner = aff_cat._yuna_bond.owner
+    aff_cat._yuna_bond.owner = nil
+    prox.onnear(aff_cat, owner)
+    assert(prox_wakes == 2)
+    aff_cat._yuna_bond.owner = saved_owner
+    -- Free + stay orders both permit napping when nap_interval elapsed.
+    sleeper_asleep = false
+    local old_israining = TheWorld.state.israining
+    TheWorld.state.israining = false
+    aff_cat.sg.HasAnyStateTag = no
+    assert(sleep_fn(aff_cat) == true and aff_cat.nap_length ~= nil)
+    aff_cat._yuna_bond.collar.order = "stay"
+    assert(sleep_fn(aff_cat) == true)
+    TheWorld.state.israining = old_israining
+
+    -- Must never fall through to vanilla SleepTest while heading home or busy with companion activities.
+    local travel_cat = entity("catcoon")
+    local travel_sleep_fn
+    travel_cat.components.combat = { target = nil, CalcDamage = function() return 25 end, SetTarget = noop, DoAttack = noop, DropTarget = noop }
+    travel_cat.components.named = {}
+    travel_cat.components.sanityaura = {}
+    travel_cat.components.sleeper = {
+        IsAsleep = no,
+        WakeUp = noop,
+        SetSleepTest = function(_, fn) travel_sleep_fn = fn end,
+        sleeptestfn = yes,
+    }
+    travel_cat.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+    travel_cat.PickRandomGift = noop
+    travel_cat.last_wake_time = -999
+    travel_cat.nap_interval = 30
+    travel_cat.sg.HasAnyStateTag = no
+    travel_cat._yuna_bond = {
+        owner = owner.userid,
+        collar = { order = "home", hunt = false },
+        players = { [owner.userid] = { trust = 100 } },
+    }
+    Companion.Attach(travel_cat)
+    travel_cat._yuna_homebound = true
+    assert(travel_sleep_fn(travel_cat) == false, "must not sleep while going home (order=home)")
+    travel_cat._yuna_bond.collar.order = "free"
+    assert(travel_sleep_fn(travel_cat) == false, "must not sleep while returning home (order=free)")
+    travel_cat._yuna_homebound = nil
+    travel_cat._yuna_bond.retreating = true
+    assert(travel_sleep_fn(travel_cat) == false, "must not sleep while retreating")
+    travel_cat._yuna_bond.retreating = nil
+    travel_cat._yuna_move = {}
+    assert(travel_sleep_fn(travel_cat) == false, "must not sleep while moving to kit")
+    travel_cat._yuna_move = nil
+    travel_cat._yuna_fetch_ball = {}
+    assert(travel_sleep_fn(travel_cat) == false, "must not sleep while fetching ball")
+    travel_cat._yuna_fetch_ball = nil
+    travel_cat._yuna_evade_target = entity("hound")
+    travel_cat._yuna_evade_until = now + 8
+    assert(travel_sleep_fn(travel_cat) == false, "must not sleep while evading danger")
+    travel_cat._yuna_evade_target, travel_cat._yuna_evade_until = nil, nil
+    assert(travel_sleep_fn(travel_cat) == true, "may sleep again once calm and idle")
+end
+print("OK: HP-based Catcoon XP, 50% owner share (stump/Caves), Affectionate aura and owner sleep")
+
+do
+    local old_sim = TheSim
+    local found_ents = {}
+    TheSim = {
+        FindEntities = function(_, _, _, _, _, must)
+            local out = {}
+            for _, e in ipairs(found_ents) do
+                local ok = true
+                if must then
+                    for _, tag in ipairs(must) do
+                        if tag == "_combat" and not e.components.combat then ok = false end
+                    end
+                end
+                if ok then table.insert(out, e) end
+            end
+            return out
+        end,
+    }
+    local function place(e, x, z)
+        e.px, e.pz = x, z
+        e.Transform = { GetWorldPosition = function() return e.px, 0, e.pz end, SetRotation = function(_, r) e.rot = r end }
+        e.GetDistanceSqToInst = function(self, other)
+            local dx, dz = self.px - other.px, self.pz - other.pz
+            return dx * dx + dz * dz
+        end
+        e.GetAngleToPoint = function(self, tx, _, tz)
+            return math.floor(math.atan2(-(tz - self.pz), tx - self.px) * RADIANS + .5) % 360
+        end
+    end
+
+    local pilot = create()
+    place(pilot, 0, 0)
+    local moss = entity("mossling")
+    moss:AddTag("animal")
+    moss:AddTag("yuna_can_attack")
+    place(moss, 0, 0)
+    local orig_keep = function() return false end
+    local set_targets = {}
+    local lm_dirs, lm_runs, lm_stops = {}, 0, 0
+    moss.components.health = { currenthealth = 525, maxhealth = 525, IsDead = no }
+    moss.components.combat = {
+        target = nil,
+        keeptargetfn = orig_keep,
+        GetAttackRange = function() return 2 end,
+        GetHitRange = function() return 2 end,
+        CalcAttackRangeSq = function() return 6.25 end,
+        CalcHitRangeSq = function() return 6.25 end,
+        CanTarget = yes,
+        GetCooldown = function() return 0 end,
+        DropTarget = function(self) self.target = nil end,
+        SetTarget = function(self, t) self.target = t table.insert(set_targets, t) end,
+        SetKeepTargetFunction = function(self, fn) self.keeptargetfn = fn end,
+        SetRetargetFunction = noop,
+    }
+    moss.components.locomotor = {
+        Stop = function() lm_stops = lm_stops + 1 end,
+        RunInDirection = function(_, d) lm_runs = lm_runs + 1 table.insert(lm_dirs, d) end,
+        SetMoveDir = function(_, d) moss.move_dir = d end,
+        WantsToMoveForward = no,
+        SetExternalSpeedMultiplier = noop,
+        RemoveExternalSpeedMultiplier = noop,
+    }
+    moss.sg = {
+        sg = { name = "mossling", states = { spin_pre = {}, spin_loop = {} } },
+        currentstate = { name = "spin_loop" },
+        IsListeningForEvent = function(_, ev) return ev == "doattack" end,
+        HasStateTag = function(_, tag) return tag == "busy" or tag == "spinning" end,
+        statemem = {},
+    }
+
+    local neutral = entity("mossling")
+    neutral:AddTag("animal")
+    place(neutral, 1.5, 0)
+    neutral.components.health = { currenthealth = 525, maxhealth = 525, IsDead = no }
+    neutral.components.combat = { CanTarget = yes, CanBeAttacked = yes }
+
+    local hostile = entity("spider")
+    hostile:AddTag("hostile")
+    place(hostile, 0, 1.5)
+    hostile.components.health = { currenthealth = 100, maxhealth = 100, IsDead = no }
+    hostile.components.combat = { CanTarget = yes, CanBeAttacked = yes }
+
+    found_ents = { neutral }
+    pilot.sg:GoToState("yuna_projection")
+    local ss = pilot._projection
+    place(ss.vessel, 0, 0)
+    Spirit.Possess(pilot, ss.seq, moss)
+    assert(ss.animal == moss and moss.components.combat.keeptargetfn ~= orig_keep)
+    -- Vanilla keeptargetfn overridden so possessed Mosling keeps valid target.
+    assert(moss.components.combat.keeptargetfn(moss, neutral) == true)
+
+    -- WASD steers during spinning + busy without hitting unclicked neutral.
+    Spirit.Drive(pilot, ss.seq, 90)
+    ss.task.fn(pilot)
+    assert(moss.move_dir == 90 and lm_runs == 1 and lm_dirs[1] == 90 and moss.components.combat.target == nil)
+
+    -- Spinning near hostile spider without clicking acquires spider automatically.
+    found_ents = { neutral, hostile }
+    ss.task.fn(pilot)
+    assert(moss.components.combat.target == hostile)
+
+    -- Clicking neutral Mosling sets it as target and keeps hitting it even after WASD.
+    moss.components.combat.target = nil
+    Spirit.Drive(pilot, ss.seq, -1, false, neutral, false)
+    ss.task.fn(pilot)
+    assert(moss.components.combat.target == neutral)
+    moss.components.combat.target = nil
+    Spirit.Drive(pilot, ss.seq, 45)
+    ss.task.fn(pilot)
+    assert(moss.move_dir == 45 and moss.components.combat.target == neutral)
+
+    -- Release restores original keeptargetfn.
+    Spirit.Return(pilot, false)
+    assert(moss.components.combat.keeptargetfn == orig_keep)
+    TheSim = old_sim
+end
+print("OK: Mosling spinning WASD steering, clicked/hostile targeting, and keeptargetfn restore")

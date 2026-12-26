@@ -5,6 +5,30 @@ local EARLY_LEVEL_CAP = 10
 local EARLY_HEALTH_PER_LEVEL = 5
 local FIRST_LATE_HEALTH_GAIN = 17
 local DAMAGE_PER_LEVEL = 1
+local MAX_KILL_XP = 600
+local XP_EXCLUDE_TAGS = {
+    "player", "playerghost", "wall", "structure", "companion",
+    "nolife", "abigail", "shadowminion", "balloon", "FX", "DECOR",
+}
+
+function Progress.KillXP(victim)
+    if not victim or not victim:IsValid() or victim.isplayer or victim:HasAnyTag(XP_EXCLUDE_TAGS) then
+        return 0
+    end
+    local health = victim.components and victim.components.health
+    local max_hp = health and health.maxhealth or 0
+    if max_hp <= 0 then return 0 end
+    local xp = math.floor(1.6 * math.sqrt(max_hp) + 0.5)
+    if victim:HasTag("epic") then
+        xp = math.floor(xp * 1.5 + 0.5)
+    end
+    return math.clamp(xp, 2, MAX_KILL_XP)
+end
+
+function Progress.OwnerKillXP(victim)
+    local full = Progress.KillXP(victim)
+    return full > 0 and math.max(1, math.floor(full * 0.5)) or 0
+end
 
 local function Required(level)
     if level >= MAX_LEVEL then return 0 end
@@ -50,11 +74,24 @@ function Progress.Apply(cat)
     end
 end
 
-function Progress.Award(cat, amount)
-    local bond = cat._yuna_bond
-    if not bond or not bond.owner or cat._yuna_pilot or cat.components.health:IsDead() then return end
+function Progress.Award(target, amount)
+    if not target or not target:IsValid() or (amount or 0) <= 0 then return false end
+    local bond = target._yuna_bond
+    if not bond or not bond.owner then return false end
+    if target.prefab == "catcoon" then
+        if target._yuna_pilot or target._yuna_companion_death
+            or not target.components.health or target.components.health:IsDead() then
+            return false
+        end
+    elseif target.prefab == "catcoonden" then
+        if target._yuna_house and target._yuna_house.spirit then
+            return false
+        end
+    else
+        return false
+    end
     local level, xp, required = Progress.Status(bond)
-    if level >= MAX_LEVEL then return end
+    if level >= MAX_LEVEL then return false end
     local before = level
     xp = xp + amount
     while level < MAX_LEVEL and xp >= required do
@@ -64,7 +101,8 @@ function Progress.Award(cat, amount)
     end
     bond.level = level
     bond.xp = level == MAX_LEVEL and 0 or xp
-    if level ~= before then Progress.Apply(cat) end
+    if level ~= before and target.prefab == "catcoon" then Progress.Apply(target) end
+    return true
 end
 
 function Progress.OnDeath(bond)

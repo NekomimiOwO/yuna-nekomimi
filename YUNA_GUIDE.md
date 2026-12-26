@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **2.0.3** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **2.0.4** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-2.0.3.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-2.0.4.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -119,7 +119,7 @@ The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nug
 - The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. While the menu is open, the Catcoon stays still facing Yuna (up to 30 s), resuming immediately when the menu closes, an order is given, Yuna walks away, or danger appears. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow** (follows from 8 units and stops at 4; enters its own hollow stump with Yuna and exits with her), **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks for small-creature prey (`smallcreature`, such as rabbits and grounded birds) within **12 units**, including in **Free** mode away from its owner. **Peaceful** stops it from starting hunts.
 - In **Hunt**, a companion outside and within 16 units of Yuna can help against an enemy she is fighting. The enemy must be within 12 units of the Catcoon. It needs strictly more current HP than its opponent and over 40% of its own maximum HP. It avoids bosses, players and allied pets. Hounds, spiders and bees within 9 units of the target count as part of the pack, along with nearby enemies already attacking the pair. Against multiple opponents, it needs more HP than their combined current HP plus half their combined base damage.
 - If it loses that advantage, or faces danger in Peaceful mode, it retreats to a safe stump for at least 30 seconds, then resumes its prior order. With no safe stump it tries to run away. Special lines while examining or interacting play occasionally, with a shared 18-second interval.
-- The collar panel shows level, XP and HP. An autonomous finishing blow earns 8 XP on natural prey or 20 XP on an enemy fought with Yuna. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP increases by 5 per level up to level 10, then by 17 at level 11, 19 at level 12 and 2 more each level thereafter. The Catcoon has 195 HP and 34 damage at level 10, 420 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.
+- The collar panel shows level, XP and HP. A living companion earns **HP-based XP** from its own finishing blows: `1.6 × √MaxHP` (rounded, `×1.5` for `epic` bosses, clamped to **2–600** — e.g. 8 XP for a 25 HP rabbit/bird, 16 XP for a 100 HP spider, 20 XP for a 150 HP hound, 32 XP for a 400 HP Spider Warrior, 152 XP for a 4,000 HP Deerclops, 398 XP for a 27,500 HP Dragonfly). Yuna's own kills anywhere — including melee, Feral Rend/Bleed, non-Catcoon possessed creatures, while the Catcoon is inside its stump, or while Yuna is in the Caves (granted on return to the surface) — grant **50% of that XP** (at least 1). Players, walls, structures, companions, `nolife` targets (like Lureplants), Abigail, shadow minions and balloons grant no XP. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP increases by 5 per level up to level 10, then by 17 at level 11, 19 at level 12 and 2 more each level thereafter. The Catcoon has 195 HP and 34 damage at level 10, 420 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.
 - **Contentment** starts at 100% on taming and falls by **10 percentage points per active day** of the owner. Older saves convert the previous meter on first check. Hunger shows below 40%. Orders and ownership still work at zero.
 - Fish adds 50 points, large meat 35, small meat 20 and monster meat 15. Giving meat or fish to a tame companion also heals **20 HP**. The first three completed fetches each add 8 and the first three pets each add 5 per day. A light nap observed after 5 seconds inside the stump adds 10 and one outside near Yuna adds 5, once each per day. Resting inside its hollow stump (open or closed) heals **100% of max health in 1 day (`480 s`, ~`1.04%` every `5 s`; half health in half a day)** regardless of level (without double-healing while napping inside).
 - Each companion receives one **Straw Ball**, including in older saves. It goes into the stump or the companion's inventory if the home is unavailable or full. Taking the ball does not generate a replacement.
@@ -157,7 +157,7 @@ Your daily routine shapes one of four personalities (active while wearing the **
 | --- | --- | ---: | --- |
 | **Playful** | Returning the Straw Ball | 2 | Eligible fetch returns restore **+1 sanity** (up to 2×/day) |
 | **Hunter** | Killing small prey near Yuna | 1 | **+20% damage** against small prey while unpossessed |
-| **Affectionate** | Petting or 60 s of company | 1 | Naps restore up to **+1 sanity/min** to nearby Yuna |
+| **Affectionate** | Petting or 60 s of company | 1 | Naps restore **+8 sanity/min** to nearby Yuna (full strength up to 6 units, gentle fade to 8; owner won't wake it by walking close) |
 | **Collector** | Gifting petals, pine cones, acorns, twiggy tree cones, or rocks | 1 | **20% chance** to add variety to its natural hairball gift |
 
 - The most practiced activity wins once it reaches **6 points** in its category; another category takes over when it surpasses the current one's score.
@@ -190,7 +190,7 @@ Your daily routine shapes one of four personalities (active while wearing the **
 | 19 | 420 | 43 | 3024 | 378 |
 | 20 | 455 | 44 | 3400 | 425 |
 
-The prey column assumes 8 XP per kill and no deaths. Reaching level 20 with only 20 XP finishing blows takes 170 kills. Both sources can be mixed, and spare XP carries into the next level.
+The prey column assumes 8 XP per 25 HP kill (rabbit/bird) and no deaths. Larger enemies and bosses give more XP (`1.6 × √MaxHP`, `×1.5` for `epic` bosses, capped at 600), and Yuna's own kills anywhere share 50% of that XP with her living companion. Spare XP carries into the next level.
 
 At five prey per game day from level 1, reaching level 19 takes about 76 days and level 20 takes 85 days. A default year lasts 70 game days, or 9 hours and 20 minutes of world time. Taming time and the number of finishing blows affect the actual pace.
 

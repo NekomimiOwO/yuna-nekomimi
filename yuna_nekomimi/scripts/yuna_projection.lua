@@ -403,6 +403,7 @@ local function ReleaseAnimal(player, removed)
     session.host_x, session.host_z = nil, nil
     if removed or not animal:IsValid() then
         session.retarget = nil
+        session.keeptarget = nil
         session.sleeptest = nil
         return
     end
@@ -430,6 +431,10 @@ local function ReleaseAnimal(player, removed)
         combat:SetRetargetFunction(session.retarget.period, session.retarget.fn)
     end
     session.retarget = nil
+    if session.keeptarget ~= nil and combat ~= nil then
+        combat:SetKeepTargetFunction(session.keeptarget)
+    end
+    session.keeptarget = nil
     local health = animal.components.health
     if animal.sg ~= nil and animal.sg.sg ~= nil and animal.sg.sg.name == "bird"
         and animal.sg.currentstate ~= nil and not animal:IsInLimbo()
@@ -1026,11 +1031,116 @@ local function DriveMole(player, session)
     session.moving = true
 end
 
+local function InSpinHitRange(animal, combat, target)
+    local range_sq = combat.CalcHitRangeSq ~= nil and combat:CalcHitRangeSq(target)
+        or (combat.CalcAttackRangeSq ~= nil and combat:CalcAttackRangeSq(target)) or 6.25
+    return animal:GetDistanceSqToInst(target) <= range_sq
+end
+
+local function FindSpinTarget(player, animal, session)
+    local combat = animal.components.combat
+    if combat == nil then return nil end
+    if session.target ~= nil and CanAttack(player, animal, session.target, SELECT_RANGE)
+        and InSpinHitRange(animal, combat, session.target) then
+        return session.target
+    end
+    if session.lastattack ~= nil and session.lastattack ~= session.target
+        and CanAttack(player, animal, session.lastattack, SELECT_RANGE)
+        and InSpinHitRange(animal, combat, session.lastattack) then
+        return session.lastattack
+    end
+    local search_range = (combat.GetHitRange ~= nil and combat:GetHitRange() or 2) + 1.5
+    local x, y, z = animal.Transform:GetWorldPosition()
+    local best, best_dist
+    for _, other in ipairs(TheSim:FindEntities(x, y, z, search_range, { "_combat" })) do
+        if other.components.combat ~= nil
+            and (other:HasTag("hostile") or other.components.combat.target == animal
+                or other.components.combat.target == player)
+            and CanAttack(player, animal, other, search_range)
+            and InSpinHitRange(animal, combat, other) then
+            local d = animal:GetDistanceSqToInst(other)
+            if best_dist == nil or d < best_dist then
+                best, best_dist = other, d
+            end
+        end
+    end
+    if best ~= nil then
+        return best
+    end
+    if session.target ~= nil and CanAttack(player, animal, session.target, SELECT_RANGE) then
+        return session.target
+    end
+    return nil
+end
+
+local function DriveSpinning(player, session)
+    local animal = session.animal
+    local combat = animal.components.combat
+    local locomotor = animal.components.locomotor
+    local direction = session.direction
+    local target = session.target
+    local max_range = session.clicked_attack ~= nil and SELECT_RANGE or nil
+    if target ~= nil and (not CanAttack(player, animal, target, max_range)
+        or (not session.ghost_mode and player:GetDistanceSqToInst(target) > TETHER * TETHER)) then
+        ClearAttackOrder(player, session)
+        target = nil
+    end
+
+    local spin_target = FindSpinTarget(player, animal, session)
+    if spin_target ~= nil and combat ~= nil and combat.target ~= spin_target then
+        combat:SetTarget(spin_target)
+        session.lastattack = spin_target
+    end
+
+    if locomotor == nil then return end
+    if direction ~= nil then
+        StopAttackChase(session)
+        SetAnimalSprint(player, animal, session.sprinting)
+        if locomotor.SetMoveDir ~= nil then
+            locomotor:SetMoveDir(direction)
+        else
+            animal.Transform:SetRotation(direction)
+        end
+        locomotor:RunInDirection(direction)
+        session.moving = true
+    elseif target ~= nil and (combat == nil or not InSpinHitRange(animal, combat, target)) then
+        local angle = animal:GetAngleToPoint(target.Transform:GetWorldPosition())
+        SetAnimalSprint(player, animal, session.sprinting)
+        if locomotor.SetMoveDir ~= nil then
+            locomotor:SetMoveDir(angle)
+        else
+            animal.Transform:SetRotation(angle)
+        end
+        locomotor:RunInDirection(angle)
+        session.moving = true
+    else
+        SetAnimalSprint(player, animal, false)
+        if session.moving or (locomotor.WantsToMoveForward ~= nil and locomotor:WantsToMoveForward()) then
+            locomotor:Stop()
+            session.moving = false
+        end
+    end
+end
+
 local function DriveAnimal(player, session)
     local animal = session.animal
     local sg = animal.sg
     if sg.sg.name == "mole" then
         DriveMole(player, session)
+        return
+    end
+    if sg:HasStateTag("spinning") then
+        DriveSpinning(player, session)
+        return
+    end
+    if sg.currentstate ~= nil and sg.currentstate.name == "spin_pre" then
+        SetAnimalSprint(player, animal, false)
+        local combat = animal.components.combat
+        local spin_target = FindSpinTarget(player, animal, session)
+        if spin_target ~= nil and combat ~= nil and combat.target ~= spin_target then
+            combat:SetTarget(spin_target)
+            session.lastattack = spin_target
+        end
         return
     end
     if sg:HasStateTag("busy") or sg:HasStateTag("attack") or sg:HasStateTag("sleeping") then
@@ -1604,6 +1714,12 @@ AttachAnimal = function(player, target)
     if combat ~= nil and combat.targetfn ~= nil then
         session.retarget = { period = combat.retargetperiod, fn = combat.targetfn }
         combat:SetRetargetFunction(nil, nil)
+    end
+    if combat ~= nil and target.prefab == "mossling" and combat.keeptargetfn ~= nil then
+        session.keeptarget = combat.keeptargetfn
+        combat:SetKeepTargetFunction(function(inst, tgt)
+            return inst.components.combat ~= nil and inst.components.combat:CanTarget(tgt)
+        end)
     end
     -- Keep nocturnal animals awake in daylight, while respecting forced sleep.
     local sleeper = target.components.sleeper
