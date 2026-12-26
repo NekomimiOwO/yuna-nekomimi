@@ -533,7 +533,7 @@ end
 
 local function HasHealthAdvantage(cat, enemy, owner)
     local health = cat.components.health
-    if not BattleTarget(enemy) or health.currenthealth <= health.maxhealth * .4 then return false end
+    if not BattleTarget(enemy) or health.currenthealth <= health.maxhealth * .25 then return false end
     local cat_combat = cat.components.combat
     local cat_dmg = math.max(1, cat_combat and cat_combat.defaultdamage or TUNING.CATCOON_DAMAGE or 25)
     local cat_period = math.max(0.5, cat_combat and cat_combat.min_attack_period or Progress.AttackPeriod(cat._yuna_bond))
@@ -562,7 +562,7 @@ local function HasHealthAdvantage(cat, enemy, owner)
     if real_dps > total_dps and elapsed > 0 then
         expected = math.max(expected, real_dps * elapsed)
     end
-    return health.currenthealth - expected >= health.maxhealth * 0.35
+    return health.currenthealth - expected >= health.maxhealth * 0.20
 end
 
 local function TargetFocusScore(mob)
@@ -580,6 +580,7 @@ local function PickBestTarget(cat, current, owner)
     local best, best_score = current, TargetFocusScore(current)
     for _, mob in ipairs(CollectThreatPack(cat, current, owner)) do
         if mob ~= current and BattleTarget(mob) and IsDangerousAttacker(mob)
+            and not IsDomesticHomeCreature(mob)
             and (not combat.CanTarget or combat:CanTarget(mob))
             and (not cat.IsNear or cat:IsNear(mob, 9)) then
             local m_combat = mob.components.combat
@@ -1028,6 +1029,7 @@ function Companion.Attach(cat)
                 local ix, _, iz = inst.Transform:GetWorldPosition()
                 for _, mob in ipairs(TheSim:FindEntities(ix, 0, iz, 9, { "_health" }, UNSAFE_TARGET)) do
                     if mob ~= victim and mob ~= inst and BattleTarget(mob) and IsDangerousAttacker(mob)
+                        and not IsDomesticHomeCreature(mob)
                         and (not combat.CanTarget or combat:CanTarget(mob)) then
                         local m_combat = mob.components.combat
                         if m_combat.target == inst or (owner ~= nil and m_combat.target == owner) then

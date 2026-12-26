@@ -5956,7 +5956,7 @@ do
     assert(set_calls == 1 and pcat.components.combat.target == wild_bee)
     assert(pcat.components.combat:DoAttack(wild_bee) == wild_bee and atk_calls == 1)
 
-    -- c) Hunt mode retreats when attacked by wild bee at <=40% HP or outnumbered by a second bee.
+    -- c) Hunt mode retreats when attacked by wild bee at <=25% HP or outnumbered by a second bee.
     nearby_mobs = { wild_bee, wild_bee2 }
     pcat:PushEvent("attacked", { attacker = wild_bee })
     assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true, "outnumbered by 2 bees should retreat")
@@ -5965,7 +5965,7 @@ do
     pcat._yuna_bond.collar.order = "stay"
     pcat._yuna_bond.collar.hunt = true
     pcat.components.combat.target = nil
-    pcat.components.health.currenthealth = 64 -- exactly 40% of 160
+    pcat.components.health.currenthealth = 40 -- exactly 25% of 160
     assert(pcat.components.combat:DoAttack(wild_bee) == nil and pcat._yuna_bond.retreating == true)
     Companion.GoingHome(pcat, pcat._yuna_bond)
     pcat._yuna_bond.collar.order = "stay"
@@ -6233,6 +6233,29 @@ do
     tcat:PushEvent("killed", { victim = sp1 })
     assert(tcat._yuna_duel_target == sp2 and tcat._yuna_duel_owner == duel_owner and tcat.components.combat.target == sp2,
         "killing primary duel target must hand off to engaged sp2")
+    tcat._yuna_duel_target, tcat._yuna_duel_owner = nil, nil
+    tcat.components.combat.target = nil
+
+    -- Bee Box bee must be ignored by both PickBestTarget and duel handoff even if targeting the Catcoon.
+    local home_box = entity("beebox")
+    home_box:AddTag("beebox")
+    home_box:AddTag("playerowned")
+    local domestic_bee = mk_mob("bee", { "smallcreature", "bee" }, 50, 10, 2.0, 1, 0)
+    domestic_bee.components.homeseeker = { home = home_box }
+    domestic_bee.components.combat.target = tcat
+    tcat._yuna_duel_target = sp1
+    tcat._yuna_duel_owner = duel_owner
+    tcat.components.combat.target = sp1
+    nearby = { sp1, domestic_bee }
+    tcat:PushEvent("killed", { victim = sp1 })
+    assert(tcat._yuna_duel_target == nil and tcat.components.combat.target ~= domestic_bee,
+        "duel handoff must skip Bee Box bee")
+    local attack_calls = 0
+    local old_do_attack = tcat.components.combat.DoAttack
+    tcat._yuna_duel_target = sp1
+    tcat.components.combat.target = sp1
+    tcat:PushEvent("attacked", { attacker = sp1, damage = 5 })
+    assert(tcat.components.combat.target ~= domestic_bee, "PickBestTarget must skip Bee Box bee")
     tcat._yuna_duel_target, tcat._yuna_duel_owner = nil, nil
     tcat.components.combat.target = nil
 
