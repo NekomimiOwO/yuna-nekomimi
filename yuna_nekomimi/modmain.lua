@@ -335,6 +335,7 @@ AddClassPostConstruct("widgets/redux/craftingmenu_widget", function(self)
 end)
 
 local Home = require("yuna_catcoon_home")
+Companion.OnRefresh = Home.SyncName
 local Fragment = require("yuna_catcoon_fragment")
 CatcoonAction("YUNA_APPLY_CATCOON_FRAGMENT", L.fragment_apply, Home.UseFragment)
 AddComponentAction("USEITEM", "inventoryitem", function(item, player, target, actions, right)
@@ -407,6 +408,7 @@ AddPrefabPostInit("catcoon", function(cat)
     end
 end)
 AddPrefabPostInit("catcoonden", function(den)
+    Home.InitLabel(den)
     Fetch.AttachStump(den)
     Home.AttachStump(den)
 end)

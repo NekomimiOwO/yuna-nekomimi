@@ -6342,3 +6342,301 @@ do
     Vector3 = old_vec3
 end
 print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat agility, pounceattack hiss)")
+
+-- v2.0.6 additions: Hunt self-defense, 100% XP on participation (30 s window), monstermeat ground pickup, built stump label.
+;(function()
+    local old_ents, old_sim, old_find, old_all, old_state, old_time = Ents, TheSim, FindEntity, AllPlayers, TheWorld.state, GetTime
+    local old_listen, old_hook, old_companions = TheWorld.ListenForEvent, TheWorld._yuna_kill_xp_hook, TheWorld._yuna_companions
+    local old_create, old_ded, old_master = CreateEntity, TheNet.IsDedicated, TheWorld.ismastersim
+    local old_actions, old_buffered = ACTIONS, BufferedAction
+    local old_filter, old_ctx = ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT
+
+    local tnow = 500
+    GetTime = function() return tnow end
+    TheWorld.state = { cycles = 2, time = 0.2 }
+    AllPlayers = {}
+    local world_events = {}
+    TheWorld.ListenForEvent = function(_, name, fn)
+        world_events[name] = world_events[name] or {}
+        table.insert(world_events[name], fn)
+    end
+    local function fire_world(name, data)
+        for _, fn in ipairs(world_events[name] or {}) do fn(TheWorld, data) end
+    end
+    TheWorld._yuna_kill_xp_hook = nil
+    TheWorld._yuna_companions = {}
+
+    local Companion = package.loaded["yuna_catcoon_companion"]
+    local Progress = require("yuna_catcoon_progress")
+    local Home = require("yuna_catcoon_home")
+
+    local nearby = {}
+    TheSim = { FindEntities = function() return nearby end }
+
+    local owner = entity("yuna")
+    owner.userid = "KU_DEF"
+    owner.components.leader = { AddFollower = noop }
+    owner.components.age = { GetAge = function() return 200 end }
+    owner.components.talker = { Say = noop }
+
+    local stump = entity("catcoonden")
+    stump:AddTag("catcoonden")
+    stump._yuna_house = { owner = owner.userid, seed = 1, name = "Kitty" }
+
+    local function mk_mob(prefab, tags, hp, dmg, period)
+        local m = entity(prefab)
+        for _, tg in ipairs(tags) do m:AddTag(tg) end
+        m.components.health = { currenthealth = hp, maxhealth = hp, IsDead = no }
+        m.components.combat = { defaultdamage = dmg, min_attack_period = period or 2.0, target = nil, CanTarget = yes }
+        m.Transform = { GetWorldPosition = function() return 2, 0, 0 end }
+        return m
+    end
+
+    local function mk_cat(level, hunt)
+        local c = entity("catcoon")
+        c.GUID = 99100 + serial
+        c.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+        local max_hp = Progress.MaxHealth({ level = level })
+        c.components.health = {
+            currenthealth = max_hp, maxhealth = max_hp,
+            IsDead = function(h) return h.currenthealth <= 0 end,
+            IsHurt = function(h) return h.currenthealth < h.maxhealth end,
+            SetCurrentHealth = function(h, v) h.currenthealth = v end,
+            ForceUpdateHUD = noop,
+        }
+        c.components.combat = {
+            target = nil, defaultdamage = 25, min_attack_period = 2.0,
+            SetDefaultDamage = function(self, v) self.defaultdamage = v end,
+            SetAttackPeriod = function(self, p) self.min_attack_period = p end,
+            CanTarget = yes,
+            SetTarget = function(self, t) self.target = t end,
+            DropTarget = function(self) self.target = nil end,
+            CalcDamage = function() return 25 end,
+            DoAttack = function(self, t) return t end,
+        }
+        c.components.follower = { GetLeader = noop, StopFollowing = noop }
+        c.components.homeseeker = { home = stump }
+        c.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+        c.components.locomotor = { SetExternalSpeedMultiplier = noop, RemoveExternalSpeedMultiplier = noop }
+        c.components.inventory = { IsFull = no }
+        c.components.named = { SetName = noop }
+        c.sg = { currentstate = { name = "hiss" }, GoToState = function(self, n) self.currentstate.name = n end, HasAnyStateTag = no, HasStateTag = no }
+        c.hiss = true
+        c.IsNear = yes
+        c.IsInLimbo = no
+        c.PickRandomGift = noop
+        c.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+        c._yuna_bond = {
+            owner = owner.userid, level = level, xp = 0,
+            collar = { order = "follow", hunt = hunt, name = "Kitty" },
+            players = { [owner.userid] = { trust = 100, contentment = 100 } },
+        }
+        Progress.Apply(c)
+        c.components.health.currenthealth = c.components.health.maxhealth
+        Ents[c.GUID] = c
+        Companion.Attach(c)
+        TheWorld._yuna_companions[owner.userid] = c
+        return c
+    end
+
+    -- 1) Hunt self-defense: Lv 4 Kitty attacked first by 1 hound defends (cancels hiss, keeps target with owner == nil).
+    local cat = mk_cat(4, true)
+    local hound1 = mk_mob("hound", { "monster", "hound" }, 150, 20, 2.0)
+    local hound2 = mk_mob("hound", { "monster", "hound" }, 150, 20, 2.0)
+    nearby = { hound1 }
+    cat:PushEvent("attacked", { attacker = hound1, damage = 20 })
+    assert(cat._yuna_duel_target == hound1 and cat._yuna_self_defense == true and cat._yuna_duel_owner == nil)
+    assert(cat.components.combat.target == hound1 and not cat._yuna_bond.retreating)
+    assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
+    assert(cat.components.combat.keeptargetfn(cat, hound1) == true, "self-defense must keep target with owner == nil")
+
+    -- Reset and check 2 hounds attacking first STILL flees.
+    cat._yuna_duel_target, cat._yuna_duel_owner, cat._yuna_self_defense = nil, nil, nil
+    cat.components.combat.target = nil
+    cat._yuna_recent_hits = nil
+    nearby = { hound1, hound2 }
+    cat:PushEvent("attacked", { attacker = hound1, damage = 20 })
+    assert(cat._yuna_bond.retreating == true and cat._yuna_homebound == true and cat._yuna_duel_target == nil)
+
+    -- Reset and check Bee Box bee & Peaceful mode STILL flee.
+    Companion.GoingHome(cat, cat._yuna_bond)
+    local home_box = entity("beebox")
+    home_box:AddTag("beebox")
+    local box_bee = mk_mob("bee", { "smallcreature", "bee" }, 50, 10, 2.0)
+    box_bee.components.homeseeker = { home = home_box }
+    nearby = { box_bee }
+    cat:PushEvent("attacked", { attacker = box_bee, damage = 10 })
+    assert(cat._yuna_bond.retreating == true and cat._yuna_duel_target == nil)
+    Companion.GoingHome(cat, cat._yuna_bond)
+    cat._yuna_bond.collar.hunt = false
+    nearby = { hound1 }
+    cat:PushEvent("attacked", { attacker = hound1, damage = 20 })
+    assert(cat._yuna_bond.retreating == true and cat._yuna_duel_target == nil)
+    Companion.GoingHome(cat, cat._yuna_bond)
+    cat._yuna_bond.collar.hunt = true
+
+    -- 2) Full 100% XP on battle participation (30 s window) without double-paying Yuna's 50% share.
+    Companion.Track(owner)
+    cat._yuna_bond.level, cat._yuna_bond.xp = 1, 0
+    Progress.Apply(cat)
+    cat.components.health.currenthealth = 150
+
+    -- (a) Catcoon hits hound, Yuna kills hound -> 20 XP once (not 30 XP).
+    local h_a = mk_mob("hound", { "monster", "hound" }, 150, 20)
+    cat:PushEvent("onhitother", { target = h_a, damage = 25 })
+    fire_world("entity_death", { inst = h_a, afflicter = owner })
+    owner:PushEvent("killed", { victim = h_a })
+    assert(cat._yuna_bond.level == 1 and cat._yuna_bond.xp == 20, "expected 20 XP, got " .. tostring(cat._yuna_bond.xp))
+
+    -- (b) Catcoon hits spider, wild pig kills spider -> 16 XP (total 36 -> Lv 2 + 4 XP).
+    local sp_b = mk_mob("spider", { "smallcreature", "spider" }, 100, 20)
+    local pig_killer = mk_mob("pigman", { "pig" }, 250, 33)
+    cat:PushEvent("onhitother", { target = sp_b, damage = 25 })
+    fire_world("entity_death", { inst = sp_b, afflicter = pig_killer })
+    assert(cat._yuna_bond.level == 2 and cat._yuna_bond.xp == 4, "expected L2+4 XP, got L" .. cat._yuna_bond.level .. "+" .. cat._yuna_bond.xp)
+
+    -- (c) Catcoon hits hound, retreats into stump, Yuna kills hound -> stump bond receives full 20 XP.
+    local h_c = mk_mob("hound", { "monster", "hound" }, 150, 20)
+    local den_pet = entity("catcoonden")
+    den_pet._yuna_bond = cat._yuna_bond
+    den_pet._yuna_house = { owner = owner.userid }
+    cat:PushEvent("onhitother", { target = h_c, damage = 25 })
+    TheWorld._yuna_companions[owner.userid] = den_pet
+    fire_world("entity_death", { inst = h_c, afflicter = owner })
+    assert(den_pet._yuna_bond.level == 2 and den_pet._yuna_bond.xp == 24, "stump must receive full 20 XP")
+    TheWorld._yuna_companions[owner.userid] = cat
+
+    -- (d) Expired hit (> 30 s) falls back to 50% (10 XP).
+    local h_d = mk_mob("hound", { "monster", "hound" }, 150, 20)
+    cat:PushEvent("onhitother", { target = h_d, damage = 25 })
+    tnow = tnow + 31
+    fire_world("entity_death", { inst = h_d, afflicter = owner })
+    assert(cat._yuna_bond.level == 2 and cat._yuna_bond.xp == 34, "expired hit must pay 50% (10 XP)")
+
+    -- (e) Possessed Catcoon hit does NOT record participation -> Yuna solo kill pays 50% (10 XP).
+    local h_e = mk_mob("hound", { "monster", "hound" }, 150, 20)
+    cat._yuna_pilot = owner
+    cat:PushEvent("onhitother", { target = h_e, damage = 25 })
+    cat._yuna_pilot = nil
+    assert(h_e._yuna_catcoon_hits == nil)
+    fire_world("entity_death", { inst = h_e, afflicter = owner })
+    assert(cat._yuna_bond.level == 3 and cat._yuna_bond.xp == 0, "possessed hit must not record participation (expected L3+0, got L" .. cat._yuna_bond.level .. "+" .. cat._yuna_bond.xp .. ")")
+
+    -- 3) Ground monstermeat pickup for tamed Catcoon (keeps tag, 30s cooldown, skips trapped bait & wild cat).
+    local play_node = { name = "play", getactionfn = function() return nil end }
+    local brain = { inst = cat, bt = { root = { children = { play_node } } } }
+    local old_while, old_run, old_face, old_wander = WhileNode, RunAway, FaceEntity, Wander
+    WhileNode = function(_, _, child) return { child = child } end
+    RunAway, FaceEntity, Wander = noop, noop, noop
+    Companion.ConfigureBrain(brain)
+    WhileNode, RunAway, FaceEntity, Wander = old_while, old_run, old_face, old_wander
+
+    ACTIONS = { CATPLAYGROUND = { id = "CATPLAYGROUND" } }
+    BufferedAction = function(doer, target, action) return { doer = doer, target = target, action = action } end
+    local mm = entity("monstermeat")
+    mm:AddTag("monstermeat")
+    mm.components.inventoryitem = { canbepickedup = true }
+    mm.IsOnPassablePoint = yes
+    local cooked_mm = entity("cookedmonstermeat")
+    cooked_mm:AddTag("monstermeat")
+    cooked_mm.components.inventoryitem = { canbepickedup = true }
+    cooked_mm.IsOnPassablePoint = yes
+    local trapped_mm = entity("monstermeat")
+    trapped_mm:AddTag("monstermeat")
+    trapped_mm.components.inventoryitem = { canbepickedup = true }
+    trapped_mm.components.bait = { trap = {} }
+    trapped_mm.IsOnPassablePoint = yes
+
+    local candidates = { cooked_mm, trapped_mm, mm }
+    FindEntity = function(_, _, filter, musttags)
+        assert(musttags and musttags[1] == "monstermeat")
+        for _, cand in ipairs(candidates) do
+            if filter(cand) then return cand end
+        end
+    end
+    local act = play_node.getactionfn(cat)
+    assert(act ~= nil and act.target == mm and act.action == ACTIONS.CATPLAYGROUND)
+    assert(mm:HasTag("monstermeat"), "must preserve monstermeat tag")
+    assert(play_node.getactionfn(cat) == nil, "30s cooldown must prevent repeat selection")
+    tnow = tnow + 31
+    -- Wild catcoon must not get custom monstermeat pickup.
+    local wild_cat = entity("catcoon")
+    wild_cat.components.inventory = { IsFull = no }
+    assert(play_node.getactionfn(wild_cat) == nil)
+    -- Tamed cat picks it up again after cooldown expires.
+    local act2 = play_node.getactionfn(cat)
+    assert(act2 ~= nil and act2.target == mm)
+
+    -- 4) Floating label above built/reserved catcoonden (en + pt_BR, name updates, burn hides with resident outside, spirit keeps).
+    local label_count = 0
+    CreateEntity = function()
+        label_count = label_count + 1
+        local ent = entity("den_label")
+        ent.entity.AddTransform, ent.entity.AddLabel = noop, noop
+        ent.entity.SetParent = noop
+        ent.Label = {
+            SetFont = noop, SetFontSize = noop, SetColour = noop,
+            SetWorldOffset = function(_, x, y, z) assert(x == 0 and y > 2 and z == 0) end,
+            SetUIOffset = noop,
+            SetText = function(self, t) self.text = t end,
+            Enable = function(self, on) self.enabled = on end,
+        }
+        return ent
+    end
+    ApplyLocalWordFilter = function(s) return "flt:" .. s end
+    TEXT_FILTER_CTX_CHAT = 1
+    TheNet.IsDedicated = no
+    TheWorld.ismastersim = true
+
+    local wild_den = entity("catcoonden")
+    Home.InitLabel(wild_den)
+    Home.SyncLabel(wild_den)
+    assert(wild_den._yuna_home_show:value() == false and wild_den._yuna_home_label == nil)
+
+    local built_den = entity("catcoonden")
+    built_den.components.homeseeker = nil
+    built_den._yuna_house = { owner = owner.userid, seed = 1 }
+    Home.InitLabel(built_den)
+    Home.SyncLabel(built_den)
+    assert(built_den._yuna_home_show:value() == true)
+    assert(built_den._yuna_home_label.Label.enabled == true)
+    assert(built_den._yuna_home_label.Label.text == (pt and "Casa do Catcoon" or "Catcoon's Home"))
+
+    -- Named companion syncs to stump label (with client word filter).
+    cat.components.homeseeker.home = built_den
+    cat._yuna_bond.collar.name = "Kitty"
+    Home.SyncName(cat)
+    assert(built_den._yuna_home_name:value() == "Kitty")
+    assert(built_den._yuna_home_label.Label.text == (pt and "Casa de flt:Kitty" or "flt:Kitty's Home"))
+
+    -- Spirit resting keeps label visible.
+    built_den._yuna_house.empty = true
+    built_den._yuna_house.spirit = true
+    Home.SyncLabel(built_den)
+    assert(built_den._yuna_home_show:value() == true and built_den._yuna_home_label.Label.enabled == true)
+
+    -- Burning stump with Catcoon outside (den._yuna_bond == nil) MUST hide the label.
+    built_den._yuna_bond = nil
+    built_den:AddTag("burnt")
+    Home.StumpLost(built_den)
+    assert(built_den._yuna_home_show:value() == false and built_den._yuna_home_label.Label.enabled == false)
+
+    -- Remote client receives replicated netvars cleanly.
+    TheWorld.ismastersim = false
+    local client_den = entity("catcoonden")
+    Home.InitLabel(client_den)
+    assert(client_den._yuna_home_label == nil)
+    client_den._yuna_home_name:set("Mochi")
+    client_den._yuna_home_author:set("KU_DEF")
+    client_den._yuna_home_show:set(true)
+    client_den:PushEvent("yuna_denlabel_dirty")
+    assert(client_den._yuna_home_label.Label.enabled == true)
+    assert(client_den._yuna_home_label.Label.text == (pt and "Casa de flt:Mochi" or "flt:Mochi's Home"))
+
+    Ents, TheSim, FindEntity, AllPlayers, TheWorld.state, GetTime = old_ents, old_sim, old_find, old_all, old_state, old_time
+    TheWorld.ListenForEvent, TheWorld._yuna_kill_xp_hook, TheWorld._yuna_companions = old_listen, old_hook, old_companions
+    CreateEntity, TheNet.IsDedicated, TheWorld.ismastersim = old_create, old_ded, old_master
+    ACTIONS, BufferedAction = old_actions, old_buffered
+    ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
+end)()
+print("OK: v2.0.6 additions (Hunt self-defense, 100% participation XP, monstermeat pickup, built stump label)")

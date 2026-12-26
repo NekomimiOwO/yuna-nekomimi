@@ -10,7 +10,88 @@ local RANGE = 10
 local DAY = TUNING.TOTAL_DAY_TIME
 local SPIRIT_FADE_TIME, REHOUSE_DELAY = 1.6, 30
 local RITE_MANA, RITE_FUEL, RITE_LIVES = 40, 2, 9
-local Suspend, RestoreAtKit
+local Suspend, RestoreAtKit, Source
+
+local function BondName(inst)
+    return inst and inst._yuna_bond and inst._yuna_bond.collar and inst._yuna_bond.collar.name or nil
+end
+
+local function FormatHomeLabel(name, author)
+    if name ~= nil and name ~= "" then
+        if ApplyLocalWordFilter ~= nil and TEXT_FILTER_CTX_CHAT ~= nil and author ~= nil and author ~= "" then
+            name = ApplyLocalWordFilter(name, TEXT_FILTER_CTX_CHAT, author)
+        end
+        if name ~= nil and name ~= "" then
+            return L.home_label_named:format(name)
+        end
+    end
+    return L.home_label
+end
+
+local function UpdateHomeLabel(den)
+    local label = den._yuna_home_label
+    local show = den._yuna_home_show ~= nil and den._yuna_home_show:value() == true
+    if not show then
+        if label then label.Label:Enable(false) end
+        return
+    end
+    if not label then
+        label = CreateEntity()
+        label.entity:AddTransform()
+        label.entity:AddLabel()
+        label:AddTag("CLASSIFIED")
+        label:AddTag("NOCLICK")
+        label.persists = false
+        label.entity:SetParent(den.entity)
+        label.Label:SetFont(DEFAULTFONT)
+        label.Label:SetFontSize(22)
+        label.Label:SetColour(1, .91, .72)
+        label.Label:SetWorldOffset(0, 2.6, 0)
+        label.Label:SetUIOffset(0, 8, 0)
+        den._yuna_home_label = label
+    end
+    local name = den._yuna_home_name and den._yuna_home_name:value() or ""
+    local author = den._yuna_home_author and den._yuna_home_author:value() or ""
+    label.Label:SetText(FormatHomeLabel(name, author))
+    label.Label:Enable(true)
+end
+
+local function QueueHomeLabel(den)
+    den:DoTaskInTime(0, UpdateHomeLabel)
+end
+
+function Home.InitLabel(den)
+    den._yuna_home_show = net_bool(den.GUID, "yuna_catcoonden.show", "yuna_denlabel_dirty")
+    den._yuna_home_name = net_string(den.GUID, "yuna_catcoonden.name", "yuna_denlabel_dirty")
+    den._yuna_home_author = net_string(den.GUID, "yuna_catcoonden.author", "yuna_denlabel_dirty")
+    if not TheWorld.ismastersim then
+        den:ListenForEvent("yuna_denlabel_dirty", QueueHomeLabel)
+        QueueHomeLabel(den)
+    end
+end
+
+function Home.SyncLabel(den)
+    if not den or not den:IsValid() or not den._yuna_home_show then return end
+    local state = den._yuna_house
+    local visible = state ~= nil and not state.lost and not den:HasTag("burnt")
+        and (not state.empty or state.spirit == true)
+    local name = visible and (state.name or BondName(den) or "") or ""
+    local author = visible and (state.owner or "") or ""
+    den._yuna_home_name:set(name)
+    den._yuna_home_author:set(author)
+    den._yuna_home_show:set(visible)
+    if not TheNet:IsDedicated() then UpdateHomeLabel(den) end
+end
+
+function Home.SyncName(cat)
+    local den = cat and Source(cat) or nil
+    local bond = cat and cat._yuna_bond or nil
+    if den and den:IsValid() and den._yuna_house and bond and bond.owner
+        and den._yuna_house.owner == bond.owner then
+        den._yuna_house.name = bond.collar and bond.collar.name or nil
+        Home.SyncLabel(den)
+    end
+end
 
 function Home.CanPlace(point)
     return not TheWorld:HasTag("cave") and TUNING.CATCOONDEN_ENABLED
@@ -78,6 +159,7 @@ local function Reserve(den, state)
         spawner:StopSpawning()
         spawner:SetMaxChildren(0)
         den.AnimState:PlayAnimation("dead", true)
+        Home.SyncLabel(den)
     end
     spawner.onchildkilledfn = function(inst, child)
         -- Either death listener may run first, especially while possessed.
@@ -91,9 +173,10 @@ local function Reserve(den, state)
         Retire()
     end
     if state.empty then Retire() end
+    Home.SyncLabel(den)
 end
 
-local function Source(cat)
+Source = function(cat)
     return cat.components.homeseeker and cat.components.homeseeker.home or nil
 end
 
@@ -157,7 +240,7 @@ function Home.AttachStump(den)
             if describe then return describe(inst, viewer) end
         end
     end
-    local save, load = den.OnSave, den.OnLoad
+    local save, load, load_post = den.OnSave, den.OnLoad, den.OnLoadPostPass
     den.OnSave = function(inst, data)
         data.yuna_house = inst._yuna_house
         return save(inst, data)
@@ -167,6 +250,26 @@ function Home.AttachStump(den)
         if data and data.yuna_house then
             Reserve(inst, data.yuna_house)
             if data.yuna_house.spirit then Suspend(inst) end
+        end
+    end
+    den.OnLoadPostPass = function(inst, ...)
+        if load_post then load_post(inst, ...) end
+        local state = inst._yuna_house
+        if state then
+            if not state.name then
+                local name = BondName(inst)
+                if not name and inst.components.childspawner and inst.components.childspawner.childrenoutside then
+                    for child in pairs(inst.components.childspawner.childrenoutside) do
+                        local bond = child and child._yuna_bond
+                        if bond and bond.owner == state.owner then
+                            name = BondName(child)
+                            break
+                        end
+                    end
+                end
+                if name then state.name = name end
+            end
+            Home.SyncLabel(inst)
         end
     end
 end
@@ -308,7 +411,7 @@ function Home.Settle(act)
             bond.origin_stump = { x = sx, z = sz }
             old._yuna_origin_owner = bond.owner
         end
-        Reserve(den, { owner = move.player.userid, seed = Layout.Seed(sx, sz) })
+        Reserve(den, { owner = move.player.userid, seed = Layout.Seed(sx, sz), name = BondName(cat) })
     else
         -- A companion whose stump was destroyed has no spawner to move.
         den = SpawnPrefab("catcoonden")
@@ -317,7 +420,11 @@ function Home.Settle(act)
         spawner.childreninside = 0
         spawner:TakeOwnership(cat)
         den.lives_left = 1
-        Reserve(den, { owner = move.player.userid, seed = Layout.Seed(x, z) })
+        Reserve(den, { owner = move.player.userid, seed = Layout.Seed(x, z), name = BondName(cat) })
+    end
+    if den._yuna_house then
+        den._yuna_house.name = BondName(cat)
+        Home.SyncLabel(den)
     end
     den.Physics:Teleport(x, 0, z)
     den:CacheItemsAtHome(cat)
@@ -373,7 +480,7 @@ local function ReopenOrigin(bond)
             local den = SpawnPrefab("catcoonden")
             if not den then return end
             den.Physics:Teleport(origin.x, 0, origin.z)
-            Reserve(den, { owner = bond.owner, seed = Layout.Seed(origin.x, origin.z) })
+            Reserve(den, { owner = bond.owner, seed = Layout.Seed(origin.x, origin.z), name = bond.collar and bond.collar.name or nil })
             bond.origin_stump = nil -- The original is now the current home again.
             shell:Remove()
             return den
@@ -385,8 +492,10 @@ local function HouseSpirit(from, den, lives, return_at, released, delay)
     local state = den._yuna_house
     if not state then
         local x, _, z = den.Transform:GetWorldPosition()
-        Reserve(den, { owner = from._yuna_bond.owner, seed = Layout.Seed(x, z) })
+        Reserve(den, { owner = from._yuna_bond.owner, seed = Layout.Seed(x, z), name = BondName(from) })
         state = den._yuna_house
+    else
+        state.name = BondName(from) or state.name
     end
     den.lives_left = lives
     state.spirit, state.return_at, state.spirit_released = true, return_at, released
@@ -410,6 +519,7 @@ local function RefreshSpirit(den)
         den:RemoveTag("yuna_catcoon_needs_rite")
     end
     den:PushEvent("yuna_catcoon_spirit_changed")
+    Home.SyncLabel(den)
 end
 
 local function UpdateReturn(den)
@@ -499,6 +609,10 @@ end
 
 function Home.StumpLost(den)
     local state, bond = den._yuna_house, den._yuna_bond
+    if state then
+        state.lost = true
+        Home.SyncLabel(den)
+    end
     if not bond then return end
     if not bond.owner then
         Bond.Forget(den)
@@ -539,6 +653,7 @@ RestoreAtKit = function(player, kit, soul)
     local rehouse_at = WorldTime() + REHOUSE_DELAY
     den.lives_left = saved.lives
     Reserve(den, { owner = player.userid, seed = Layout.Seed(x, z), spirit = true,
+        name = BondName(soul),
         rehouse_at = rehouse_at,
         return_at = saved.return_at and math.max(rehouse_at, saved.return_at),
         spirit_released = saved.spirit_released })

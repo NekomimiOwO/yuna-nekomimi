@@ -18,7 +18,11 @@ local RETREAT_SPEED_KEY = "yuna_catcoon_retreat"
 local RETREAT_SPEED_MULT = 2.0
 local COMBAT_SPEED_KEY = "yuna_catcoon_combat"
 local RECENT_DPS_WINDOW = 4
+local PARTICIPATION_WINDOW = 30
+local PLAY_NO_TAGS = { "FX", "NOCLICK", "DECOR", "INLIMBO", "stump", "burnt", "notarget", "flight", "fire", "irreplaceable" }
+local MONSTERMEAT_PLAY_COOLDOWN = 30
 local BattleTarget, EvadeTarget, SyncRetreatSpeed, ClearMenuWait, MenuWaitOwner
+local IsLivingCompanion, AwardOwnerKill, AwardCompanionFullXP, AwardParticipants, EnsureWorldKillHook
 
 local function GetOwner(cat)
     return cat._yuna_bond and cat._yuna_bond.owner
@@ -201,6 +205,7 @@ function Companion.Refresh(cat)
     if not profile then
         RemoveAdornment(cat)
         SyncRetreatSpeed(cat)
+        if Companion.OnRefresh then Companion.OnRefresh(cat) end
         return
     end
     if not cat:HasTag("yuna_collared") then
@@ -211,6 +216,7 @@ function Companion.Refresh(cat)
     cat.components.named:SetName(Profile(cat).name, GetOwner(cat))
     UpdateVisibility(cat)
     SyncRetreatSpeed(cat)
+    if Companion.OnRefresh then Companion.OnRefresh(cat) end
 end
 
 local function LocalPlayerCanUse(cat, player)
@@ -363,6 +369,7 @@ function Companion.Command(player, guid, command, text)
         profile.hunt = command == "hunt"
         if not profile.hunt and (cat._yuna_duel_target or IsPrey(cat.components.combat.target)) then
             cat._yuna_duel_target = nil
+            cat._yuna_self_defense = nil
             cat.components.combat:DropTarget()
         end
         return
@@ -407,6 +414,7 @@ function Companion.Command(player, guid, command, text)
     SyncRetreatSpeed(cat)
     if command == "home" then
         cat._yuna_duel_target = nil
+        cat._yuna_self_defense = nil
         cat.components.combat:DropTarget()
     end
     if command ~= "free" then
@@ -861,9 +869,19 @@ function Companion.IsWaitingForMenu(cat)
 end
 
 local function CanContinueDuel(cat, enemy)
-    local profile, owner = Profile(cat), cat._yuna_duel_owner
-    return profile and profile.hunt and not cat._yuna_homebound and not cat._yuna_move
-        and not cat._yuna_den_home and Bond.IsYuna(owner) and not owner._yuna_burrow
+    local profile = Profile(cat)
+    if not (profile and profile.hunt and not cat._yuna_homebound and not cat._yuna_move
+        and not cat._yuna_den_home) then
+        return false
+    end
+    local owner = cat._yuna_duel_owner
+    if cat._yuna_self_defense then
+        if not (Bond.IsYuna(owner) and not owner._yuna_burrow and cat:IsNear(owner, 16)) then
+            owner = NearbyOwner(cat)
+        end
+        return HasHealthAdvantage(cat, enemy, owner)
+    end
+    return Bond.IsYuna(owner) and not owner._yuna_burrow
         and cat:IsNear(owner, 16) and HasHealthAdvantage(cat, enemy, owner)
 end
 
@@ -872,6 +890,7 @@ local function Flee(cat, threat)
     if not bond or bond.retreating or (cat.components.health and cat.components.health:IsDead()) then return end
     local home = cat.components.homeseeker and cat.components.homeseeker.home
     cat._yuna_duel_target, cat._yuna_duel_owner = nil, nil
+    cat._yuna_self_defense = nil
     cat._yuna_recent_hits = nil
     if home and home:IsValid() and not home:HasAnyTag("burnt", "fire") then
         bond.retreating = true
@@ -940,9 +959,28 @@ function Companion.ConfigureBrain(brain)
             local get_play = node.getactionfn
             node.getactionfn = function(inst, ...)
                 local action = get_play(inst, ...)
-                if action and inst._yuna_bond and inst._yuna_bond.owner
-                    and IsDomesticHomeCreature(action.target) then
-                    return nil
+                local tamed = inst._yuna_bond and inst._yuna_bond.owner and not inst._yuna_pilot
+                if action and tamed and IsDomesticHomeCreature(action.target) then
+                    action = nil
+                end
+                if action == nil and tamed
+                    and not (inst.sg and inst.sg.HasStateTag and inst.sg:HasStateTag("busy"))
+                    and not (inst.hairball_friend_interval and inst.hairball_friend_interval <= 5)
+                    and inst.components.inventory and not inst.components.inventory:IsFull()
+                    and FindEntity ~= nil and ACTIONS ~= nil and ACTIONS.CATPLAYGROUND ~= nil
+                    and BufferedAction ~= nil then
+                    local now = GetTime()
+                    local meat = FindEntity(inst, TUNING.CATCOON_TARGET_DIST or 25, function(item)
+                        return item.prefab == "monstermeat"
+                            and (item._yuna_catcoon_play_cd or 0) <= now
+                            and item.components.inventoryitem and item.components.inventoryitem.canbepickedup
+                            and (item.components.bait == nil or item.components.bait.trap == nil)
+                            and (not item.IsOnPassablePoint or item:IsOnPassablePoint())
+                    end, { "monstermeat" }, PLAY_NO_TAGS)
+                    if meat ~= nil then
+                        meat._yuna_catcoon_play_cd = now + MONSTERMEAT_PLAY_COOLDOWN
+                        return BufferedAction(inst, meat, ACTIONS.CATPLAYGROUND)
+                    end
                 end
                 return action
             end
@@ -997,6 +1035,7 @@ end
 
 function Companion.Attach(cat)
     if cat.components.named == nil then cat:AddComponent("named") end
+    EnsureWorldKillHook()
     local combat = cat.components.combat
     local targetfn, calc = combat.targetfn, combat.CalcDamage
     local set_target, keep_target, attack = combat.SetTarget, combat.keeptargetfn, combat.DoAttack
@@ -1080,6 +1119,15 @@ function Companion.Attach(cat)
         return damage, special
     end
     cat:ListenForEvent("newcombattarget", SyncRetreatSpeed)
+    cat:ListenForEvent("onhitother", function(inst, data)
+        local owner_id = GetOwner(inst)
+        local target = data and data.target
+        if not owner_id or inst._yuna_pilot or not target or not target:IsValid() then return end
+        local dealt = data and (data.damageresolved ~= nil and data.damageresolved or data.damage)
+        if dealt ~= nil and dealt <= 0 then return end
+        target._yuna_catcoon_hits = target._yuna_catcoon_hits or {}
+        target._yuna_catcoon_hits[owner_id] = GetTime()
+    end)
     cat:ListenForEvent("droppedtarget", function(inst, data)
         local target = data and data.target
         if combat.target == nil then inst._yuna_recent_hits = nil end
@@ -1088,21 +1136,22 @@ function Companion.Attach(cat)
             inst:DoTaskInTime(0, function()
                 if inst._yuna_duel_target == target and combat.target ~= target then
                     inst._yuna_duel_target, inst._yuna_duel_owner = nil, nil
+                    inst._yuna_self_defense = nil
                 end
             end)
         end
     end)
     cat:ListenForEvent("killed", function(inst, data)
         local victim = data and data.victim
-        if not GetOwner(inst) or inst._yuna_pilot or not victim or not victim:IsValid() then return end
-        local xp = Progress.KillXP(victim)
+        local owner_id = GetOwner(inst)
+        if not owner_id or inst._yuna_pilot or not victim or not victim:IsValid() then return end
         if IsPreyType(victim) then
-            if xp > 0 then Progress.Award(inst, xp) end
+            AwardCompanionFullXP(inst, owner_id, victim)
             local player = NearbyOwner(inst)
             local record = player and Bond.GetRecord(inst, player)
             if record then Train(record, "hunter") end
         elseif victim == inst._yuna_duel_target then
-            local owner = inst._yuna_duel_owner
+            local owner = inst._yuna_duel_owner or NearbyOwner(inst)
             inst._yuna_duel_target = nil
             local next_mob, best_score
             if TheSim and TheSim.FindEntities and inst.Transform then
@@ -1127,10 +1176,12 @@ function Companion.Attach(cat)
                 combat:SetTarget(next_mob)
             else
                 inst._yuna_duel_owner = nil
+                inst._yuna_self_defense = nil
+                inst._yuna_recent_hits = nil
             end
-            if xp > 0 then Progress.Award(inst, xp) end
-        elseif xp > 0 then
-            Progress.Award(inst, xp)
+            AwardCompanionFullXP(inst, owner_id, victim)
+        else
+            AwardCompanionFullXP(inst, owner_id, victim)
         end
     end)
     cat:ListenForEvent("attacked", function(inst, data)
@@ -1148,7 +1199,27 @@ function Companion.Attach(cat)
         elseif BattleTarget(target) and not CanContinueDuel(inst, target) then
             Flee(inst, target)
         elseif not BattleTarget(target) and BattleTarget(attacker) then
-            if not IsPrey(attacker) or not HasHealthAdvantage(inst, attacker, NearbyOwner(inst)) then
+            local owner = NearbyOwner(inst)
+            if IsPrey(attacker) then
+                if not HasHealthAdvantage(inst, attacker, owner) then
+                    Flee(inst, attacker)
+                end
+            elseif profile and profile.hunt and not inst._yuna_homebound
+                and not bond.retreating and EvadeTarget(inst) == nil
+                and not IsDomesticHomeCreature(attacker)
+                and (not combat.CanTarget or combat:CanTarget(attacker))
+                and HasHealthAdvantage(inst, attacker, owner) then
+                inst._yuna_duel_target = attacker
+                inst._yuna_duel_owner = owner
+                inst._yuna_self_defense = true
+                local sleeper = inst.components.sleeper
+                if sleeper and sleeper:IsAsleep() then sleeper:WakeUp() end
+                if inst.sg and inst.sg.currentstate and inst.sg.currentstate.name == "hiss" then
+                    inst.hiss = false
+                    inst.sg:GoToState("idle")
+                end
+                combat:SetTarget(attacker)
+            else
                 Flee(inst, attacker)
             end
         elseif combat.target ~= nil and BattleTarget(combat.target) then
@@ -1252,6 +1323,7 @@ local function ReactToOwnerCombat(player, threat, was_attacked)
     if profile and profile.hunt and cat:IsNear(threat, 12) and BattleTarget(threat)
         and combat:CanTarget(threat) and HasHealthAdvantage(cat, threat, player) then
         cat._yuna_duel_target, cat._yuna_duel_owner = threat, player
+        cat._yuna_self_defense = nil
         cat:PushEvent("yuna_catcoon_retreat") -- release a fetch toy before engaging
         local sleeper = cat.components.sleeper
         if sleeper:IsAsleep() then sleeper:WakeUp() end
@@ -1261,7 +1333,7 @@ local function ReactToOwnerCombat(player, threat, was_attacked)
     end
 end
 
-local function IsLivingCompanion(pet, userid)
+IsLivingCompanion = function(pet, userid)
     if not pet or not pet:IsValid() or GetOwner(pet) ~= userid then return false end
     if pet.prefab == "catcoon" then
         return not pet._yuna_companion_death and pet.components.health ~= nil
@@ -1273,22 +1345,89 @@ local function IsLivingCompanion(pet, userid)
     return false
 end
 
-local function AwardOwnerKill(player, victim)
+AwardCompanionFullXP = function(pet, owner_id, victim)
+    if not owner_id or owner_id == "" or not victim or not victim:IsValid()
+        or not IsLivingCompanion(pet, owner_id) or pet == victim or pet._yuna_pilot then
+        return false
+    end
+    victim._yuna_xp_paid = victim._yuna_xp_paid or {}
+    local paid = victim._yuna_xp_paid[owner_id]
+    if paid == "full" then return false end
+    local full = Progress.KillXP(victim)
+    if full <= 0 then return false end
+    local amount = paid == "half" and math.max(0, full - Progress.OwnerKillXP(victim)) or full
+    victim._yuna_xp_paid[owner_id] = "full"
+    if amount > 0 then Progress.Award(pet, amount) end
+    return true
+end
+
+AwardParticipants = function(victim)
+    local hits = victim and victim._yuna_catcoon_hits
+    if not hits or not victim:IsValid() then return end
+    local now = GetTime()
+    for owner_id, hit_at in pairs(hits) do
+        if now - hit_at <= PARTICIPATION_WINDOW then
+            local pet = TheWorld._yuna_companions and TheWorld._yuna_companions[owner_id]
+            if AwardCompanionFullXP(pet, owner_id, victim)
+                and pet.prefab == "catcoon" and IsPreyType(victim) then
+                local player = NearbyOwner(pet)
+                local record = player and Bond.GetRecord(pet, player)
+                if record then Train(record, "hunter") end
+            end
+        end
+    end
+end
+
+AwardOwnerKill = function(player, victim)
     if not player or not player:IsValid() or player.prefab ~= "yuna"
         or not player.userid or player.userid == ""
-        or not victim or not victim:IsValid() or victim._yuna_owner_xp_paid then
+        or not victim or not victim:IsValid() then
+        return
+    end
+    local owner_id = player.userid
+    victim._yuna_xp_paid = victim._yuna_xp_paid or {}
+    if victim._yuna_xp_paid[owner_id] ~= nil then return end
+    local pet = TheWorld._yuna_companions and TheWorld._yuna_companions[owner_id]
+    if victim._yuna_catcoon_hits and victim._yuna_catcoon_hits[owner_id] ~= nil
+        and GetTime() - victim._yuna_catcoon_hits[owner_id] <= PARTICIPATION_WINDOW
+        and AwardCompanionFullXP(pet, owner_id, victim) then
+        if pet.prefab == "catcoon" and IsPreyType(victim) then
+            local nearby = NearbyOwner(pet)
+            local record = nearby and Bond.GetRecord(pet, nearby)
+            if record then Train(record, "hunter") end
+        end
         return
     end
     local xp = Progress.OwnerKillXP(victim)
     if xp <= 0 then return end
-    local pet = TheWorld._yuna_companions and TheWorld._yuna_companions[player.userid]
-    if IsLivingCompanion(pet, player.userid) then
+    if IsLivingCompanion(pet, owner_id) then
         if victim == pet then return end
-        victim._yuna_owner_xp_paid = true
+        victim._yuna_xp_paid[owner_id] = "half"
         Progress.Award(pet, xp)
     elseif TheWorld:HasTag("cave") and player._yuna_has_catcoon then
-        victim._yuna_owner_xp_paid = true
+        victim._yuna_xp_paid[owner_id] = "half"
         player._yuna_pending_catcoon_xp = (player._yuna_pending_catcoon_xp or 0) + xp
+    end
+end
+
+EnsureWorldKillHook = function()
+    if TheWorld.ListenForEvent and not TheWorld._yuna_kill_xp_hook then
+        TheWorld._yuna_kill_xp_hook = true
+        TheWorld:ListenForEvent("entity_death", function(_, data)
+            local victim = data and data.inst
+            local afflicter = data and data.afflicter
+            if not victim then return end
+            AwardParticipants(victim)
+            if not afflicter or not afflicter:IsValid() then return end
+            if afflicter.prefab == "catcoon" and GetOwner(afflicter) and not afflicter._yuna_pilot then
+                AwardCompanionFullXP(afflicter, GetOwner(afflicter), victim)
+                return
+            end
+            local owner = afflicter.prefab == "yuna" and afflicter or afflicter._yuna_pilot
+            if owner ~= nil then
+                AwardOwnerKill(owner, victim)
+            end
+        end)
     end
 end
 
@@ -1304,18 +1443,7 @@ function Companion.Track(player)
     player:ListenForEvent("killed", function(inst, data)
         if data and data.victim then AwardOwnerKill(inst, data.victim) end
     end)
-    if TheWorld.ListenForEvent and not TheWorld._yuna_kill_xp_hook then
-        TheWorld._yuna_kill_xp_hook = true
-        TheWorld:ListenForEvent("entity_death", function(_, data)
-            local victim = data and data.inst
-            local afflicter = data and data.afflicter
-            if not victim or not afflicter or not afflicter:IsValid() then return end
-            local owner = afflicter.prefab == "yuna" and afflicter or afflicter._yuna_pilot
-            if owner ~= nil then
-                AwardOwnerKill(owner, victim)
-            end
-        end)
-    end
+    EnsureWorldKillHook()
     local marker
     player:DoPeriodicTask(1, function(inst)
         local pet = inst.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[inst.userid]
