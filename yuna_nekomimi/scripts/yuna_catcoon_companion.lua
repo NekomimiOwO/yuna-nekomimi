@@ -627,8 +627,8 @@ local function HasHealthAdvantage(cat, enemy, owner)
         return false
     end
 
-    -- Layer 3: Near-term pack horizon (O(N), zero per-frame cost).
-    local elapsed, raw_dps, near_dmg = 0, 0, 0
+    -- Layer 3: Full-fight realistic forecast (base_period) + near-term pack horizon (O(N), zero per-frame cost).
+    local elapsed, expected, raw_dps, near_dmg = 0, 0, 0, 0
     for k, e in ipairs(entries) do
         local prev_elapsed = elapsed
         local hits_k = math.ceil(e.hp / cat_dmg)
@@ -641,6 +641,10 @@ local function HasHealthAdvantage(cat, enemy, owner)
             raw_dps = raw_dps + (e.dmg / e.base_period)
             local walk_delay = e.dist > e.hitrange and math.min(1.5, (e.dist - e.hitrange) / 5.0) or 0
             local first_hit = e.cd + MOB_SWING_WINDUP + walk_delay
+            if elapsed > first_hit then
+                local n_hits = 1 + math.floor((elapsed - first_hit) / e.base_period)
+                expected = expected + n_hits * e.dmg
+            end
             local win_t = math.min(elapsed, NEAR_THREAT_HORIZON)
             if win_t > first_hit then
                 local n_near = 1
@@ -667,12 +671,18 @@ local function HasHealthAdvantage(cat, enemy, owner)
         local normal_two_hit_dps = recent_count == 2 and (2 * max_dmg / RECENT_DPS_WINDOW) or 0
         local dps_ref = math.max(raw_dps, normal_two_hit_dps)
         if real_dps > dps_ref * 1.25 and elapsed > 0 then
+            local avg_factor = (#entries + 1) / (2 * #entries)
             local scale = math.min(2.5, real_dps / dps_ref)
+            expected = math.max(expected * scale, real_dps * elapsed * avg_factor)
             near_dmg = math.max(near_dmg * scale, real_dps * math.min(elapsed, NEAR_THREAT_HORIZON))
         end
     end
 
-    -- Layer 5: Strict 3-hit & near-term pack rule (no optimistic override below 3 hits).
+    -- Layer 5: Hybrid decision — stay if realistic win forecast clears safety buffer,
+    -- OR while above 3 hits from death and the attacking pack cannot kill Kitty soon.
+    if health.currenthealth - expected >= safety_floor + escape_buffer then
+        return true
+    end
     return health.currenthealth > max_dmg * RETREAT_HITS_BUFFER
         and health.currenthealth - near_dmg > safety_floor + escape_buffer
 end

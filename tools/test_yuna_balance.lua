@@ -6221,13 +6221,11 @@ do
     tcat.components.health.currenthealth = 99
     assert(Companion.HasHealthAdvantage(tcat, pig, nil) == false, "L1 (99 HP) vs 1 pigman must retreat at <=3 hits")
 
-    -- Safe Checkmate finishes a 1-hit low-HP wild Catcoon when it is on cooldown, not when both are ready.
+    -- Realistic base-period win forecast finishes a 25 HP wild Catcoon even at <=3 hits.
     local wc_low = mk_mob("catcoon", { "smallcreature", "catcoon" }, 25, 25, 2.0, 2, 0)
     tcat.components.health.currenthealth = 75
     nearby = { wc_low }
-    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == false, "L1 (75 HP) must retreat if wild catcoon is ready to strike")
-    wc_low.components.combat.GetCooldown = function() return 1.0 end
-    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == true, "L1 (75 HP) should Checkmate 25 HP wild catcoon on cooldown")
+    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == true, "L1 (75 HP) should finish 25 HP wild catcoon via realistic forecast")
 
     -- Lv 10 hybrid assists while healthy and retreats at <=3 hits on unwinnable heavy hitters.
     tcat._yuna_bond.level = 10
@@ -6812,7 +6810,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         "L1 (200 HP) Hunt Kitty must defend itself against 1 wild catcoon")
     assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
 
-    -- (8) v2.0.63: Strict 3-hit retreat & safe Checkmate (no optimistic gamble below 3 hits or mid-swing).
+    -- (8) v2.0.63: Realistic base-period win forecast + 3-hit rule + safe Checkmate.
     reset_cat(4, true)
     wc1.components.health.currenthealth = 75
     wc1.components.combat.target = cat
@@ -6822,11 +6820,16 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     cat.components.health.currenthealth = 57
     nearby = { wc1 }
     assert(Companion.HasHealthAdvantage(cat, wc1, nil) == false,
-        "L4 at 57 HP vs 75 HP wild catcoon must retreat at <=3 hits")
-    wc1.components.health.currenthealth = 25
+        "L4 at 57 HP vs 75 HP wild catcoon must retreat under real base_period")
+    reset_cat(1, true)
+    wc1.components.health.currenthealth = 50
     cat.components.health.currenthealth = 75
     assert(Companion.HasHealthAdvantage(cat, wc1, nil) == true,
-        "L4 at 75 HP vs non-swinging 25 HP wild catcoon should Checkmate")
+        "L1 at 75 HP vs 50 HP wild catcoon on cooldown should finish via realistic forecast")
+    reset_cat(4, true)
+    wc1.components.health.currenthealth = 25
+    wc1.components.combat.GetCooldown = function() return 0 end
+    cat.components.health.currenthealth = 25
     wc1.sg = { HasStateTag = function(_, tg) return tg == "attack" end }
     assert(Companion.HasHealthAdvantage(cat, wc1, nil) == false,
         "Checkmate must refuse when lone enemy is mid-swing")
