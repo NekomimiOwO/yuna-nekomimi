@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.64](versoes/yuna_nekomimi-2.0.64.zip)
+> **Pacote atual** — [Yuna 2.0.65](versoes/yuna_nekomimi-2.0.65.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 210 textos em cada idioma.
 
 ---
+
+## 2.0.65 — Fuga para o tronco remove Seguir e aguarda recuperação
+
+- **Remoção de `Seguir` ao fugir para o tronco (`yuna_catcoon_companion.lua`).** Em `Companion.GoingHome`, quando o Catcoon domesticado entra no tronco após `Flee()` (`bond.retreating == true`) estando em **Seguir** (`order == "follow"`), a ordem agora muda automaticamente para **Livre** (`order = "free"`, limpando `x, z` e `_yuna_den_follow` e preservando `hunt`). Assim ele não sai junto quando Yuna entra e sai do tronco; **Ficar** (`order == "stay"`) preserva suas coordenadas.
+- **Recuperação até vida cheia após fuga (`yuna_catcoon_companion.lua`).** Qualquer fuga para o tronco com o Catcoon ferido agora ativa `Routine.Recover` (`bond.heal_to_full = true`, mínimo de `30 s` de abrigo garantido por `Routine.Shelter`), permanecendo descansando até encher a vida ou até Yuna ordenar **Seguir** novamente. Fugas com vida cheia mantêm exatamente os `30 s` de abrigo.
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `Remaining: False`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.0.65`, `68`), sintaxe Lua 5.1 (`42` arquivos), paridade `en`/`pt_BR` (`210` textos), `test_yuna_balance.lua` (`en`/`pt_BR`, seção `(10) v2.0.65`), `FleeFollowRecovery` (`F1_FLEE_FOLLOW_TO_FREE_AND_STAY_ON_VISIT` `shp=60.4/210 order=free heal=true inside=1`, `F2_REORDER_FOLLOW_EXITS_WITH_YUNA` `order=follow inside=0 leader=yuna`, `F3_NATURAL_RECOVERY_ALLOWS_EXIT` `hp=210.0/210 order=free can_leave=true`) e regressão `GohomeInterrupt` (`G1`–`G4`, `G3 shp=70.0/210 t=10.67s lives=9`).
 
 ## 2.0.64 — Entrada no tronco ininterrupta sob ataque
 

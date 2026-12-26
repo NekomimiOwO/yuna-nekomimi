@@ -443,14 +443,15 @@ function Companion.GoingHome(cat, bond)
     if cat._yuna_companion_death or cat.prefab ~= "catcoon" then return end
     local profile = bond.collar
     local sent_home = profile ~= nil and profile.order == "home"
+    local retreated = bond.retreating == true
     if profile then
-        if sent_home or cat._yuna_settling_home then
+        if sent_home or cat._yuna_settling_home or (retreated and profile.order == "follow") then
             profile.order = "free"
             profile.x, profile.z = nil, nil
         end
-        if profile.order == "free" then Routine.Arrive(bond) end
+        if profile.order == "free" and not retreated then Routine.Arrive(bond) end
     end
-    local recover = sent_home or bond.heal_to_full
+    local recover = sent_home or retreated or bond.heal_to_full
     local health = recover and cat.components.health or nil
     if health and not health:IsDead() and health.IsHurt and health:IsHurt() then
         local max = health.maxhealth or 0
@@ -459,8 +460,9 @@ function Companion.GoingHome(cat, bond)
             Routine.Recover(bond, math.ceil(missing / max * TUNING.TOTAL_DAY_TIME))
         end
     end
-    if bond.retreating then
+    if retreated then
         bond.retreating = nil
+        cat._yuna_den_follow = nil
         Routine.Shelter(bond)
     end
     SyncRetreatSpeed(cat)

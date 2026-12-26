@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.64" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.65" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -4119,10 +4119,10 @@ do
         TheWorld.state={cycles=1,time=.25}
         Companion.GoingHome(cat,cat._yuna_bond)
         assert(not cat._yuna_bond.retreating and not cat._yuna_homebound)
-        assert(Companion.MayFollow(cat) and cat._yuna_bond.collar.hunt)
+        assert(cat._yuna_bond.collar.order=="free" and not Companion.MayFollow(cat) and cat._yuna_bond.collar.hunt)
         near(require("yuna_catcoon_routine").Wait(cat._yuna_bond),30)
         TheWorld.state=previous_state
-        print("OK: Catcoon retreats from owner combat, preserves orders and waits at home")
+        print("OK: Catcoon retreats from owner combat, switches Follow to Free and waits at home")
     end
     owner:PushEvent("onremove")
     assert(icons[3].removed)
@@ -6913,6 +6913,57 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         assert(gc.sg.currentstate.name == "hiss", "calm walk must allow hiss")
     end
 
+    -- (10) v2.0.65: Fleeing into stump clears Follow -> Free and recovers to full HP.
+    do
+        local Routine = require("yuna_catcoon_routine")
+        local CatcoonBurrow = require("yuna_catcoon_burrow")
+        local fc = mk_cat(3, true)
+        fc._yuna_bond.collar.order = "follow"
+        fc._yuna_bond.collar.hunt = true
+        fc._yuna_bond.retreating = true
+        fc._yuna_homebound = true
+        fc._yuna_den_follow = owner
+        fc.components.health.currenthealth = 100
+        local fden = entity("catcoonden")
+        fden.lives_left = 9
+        fden.components.childspawner = { childrenoutside = { [fc] = true }, spawning = true }
+        local fexit = { hole = fden, cx = 0, cz = 0, visitors = {} }
+
+        Companion.GoingHome(fc, fc._yuna_bond)
+        assert(fc._yuna_bond.collar.order == "free" and fc._yuna_bond.collar.hunt == true,
+            "flee from Follow must switch to Free preserving Hunt")
+        assert(fc._yuna_bond.collar.x == nil and fc._yuna_bond.collar.z == nil)
+        assert(not Companion.MayFollow(fc))
+        assert(fc._yuna_bond.retreating == nil and fc._yuna_den_follow == nil)
+        assert(fc._yuna_bond.heal_to_full == true, "hurt flee must set heal_to_full")
+        local expected_wait = math.ceil(110 / 210 * TUNING.TOTAL_DAY_TIME)
+        assert(math.abs(Routine.Wait(fc._yuna_bond) - expected_wait) <= 1,
+            "expected recovery wait " .. tostring(expected_wait) .. " got " .. tostring(Routine.Wait(fc._yuna_bond)))
+        assert(CatcoonBurrow.CanLeave(fexit, fc) == false, "hurt retreated cat must stay inside stump")
+
+        -- Visiting/closing the stump again preserves Free, heal_to_full, and recovery wait.
+        Companion.GoingHome(fc, fc._yuna_bond)
+        assert(fc._yuna_bond.collar.order == "free" and fc._yuna_bond.heal_to_full == true)
+        assert(math.abs(Routine.Wait(fc._yuna_bond) - expected_wait) <= 1)
+
+        -- Explicit Follow command restores Follow, clears heal_to_full/rest_until, allows leaving.
+        fc._yuna_den_home = nil
+        owner._yuna_burrow = nil
+        Companion.Command(owner, fc.GUID, "follow")
+        assert(fc._yuna_bond.collar.order == "follow" and fc._yuna_bond.heal_to_full == nil and fc._yuna_bond.rest_until == nil)
+        assert(CatcoonBurrow.CanLeave(fexit, fc) == true)
+
+        -- Retreating while in Stay preserves Stay and coordinates, and still sets heal_to_full.
+        fc._yuna_bond.collar.order = "stay"
+        fc._yuna_bond.collar.x, fc._yuna_bond.collar.z = 12, -8
+        fc._yuna_bond.retreating = true
+        fc._yuna_homebound = true
+        fc.components.health.currenthealth = 100
+        Companion.GoingHome(fc, fc._yuna_bond)
+        assert(fc._yuna_bond.collar.order == "stay" and fc._yuna_bond.collar.x == 12 and fc._yuna_bond.collar.z == -8)
+        assert(fc._yuna_bond.heal_to_full == true and fc._yuna_bond.retreating == nil)
+    end
+
     TimeEvent = old_te
     Vector3 = old_vec3
     TheWorld.Map = old_map
@@ -6923,4 +6974,4 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     ACTIONS, BufferedAction = old_actions, old_buffered
     ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
 end)()
-print("OK: v2.0.64 additions (uninterrupted gohome/gohome_raining, retreat hiss block, no forced kiting, 200-455 HP, wild duels)")
+print("OK: v2.0.65 additions (flee clears Follow->Free & recovers HP, uninterrupted gohome, no forced kiting, 200-455 HP)")
