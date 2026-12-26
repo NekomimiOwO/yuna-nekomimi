@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.5" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.6" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -5836,3 +5836,428 @@ do
     GetTime = old_time
 end
 print("OK: Catcoon retreat skips hiss stun-lock and manages 2x flee speed cleanly")
+
+-- Unreleased v2.0.6 fixes: Peaceful mode blocks all retaliation, dangerous smallcreatures excluded from IsPrey,
+-- Hunt mode retreats on low HP / outnumbered wild bees, and Free mode returns home immediately at <=40% HP.
+do
+    local old_ents = Ents
+    local old_sim = TheSim
+    local old_find = FindEntity
+    local old_all = AllPlayers
+    local old_state = TheWorld.state
+    local Companion = package.loaded["yuna_catcoon_companion"]
+    local Routine = require("yuna_catcoon_routine")
+
+    TheWorld.state = { cycles = 1, time = 0.25 }
+    AllPlayers = {}
+    local nearby_mobs = {}
+    TheSim = { FindEntities = function() return nearby_mobs end }
+
+    local owner = entity("yuna")
+    owner.userid = "u_peace_test"
+    owner.components.leader = { AddFollower = noop }
+    owner.components.age = { GetAge = function() return 100 end }
+    owner.components.talker = { Say = noop }
+
+    local stump = entity("catcoonden")
+    stump:AddTag("catcoonden")
+
+    local function make_mob(prefab, tags, hp, dmg)
+        local m = entity(prefab)
+        for _, tg in ipairs(tags) do m:AddTag(tg) end
+        m.components.health = { currenthealth = hp, maxhealth = hp, IsDead = no }
+        m.components.combat = { defaultdamage = dmg, target = nil, CanTarget = yes }
+        m.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+        return m
+    end
+
+    local wild_bee = make_mob("bee", { "smallcreature", "bee" }, 100, 10)
+    local wild_bee2 = make_mob("bee", { "smallcreature", "bee" }, 100, 10)
+    local idle_spider = make_mob("spider", { "smallcreature", "spider" }, 100, 20)
+    local killer_bee = make_mob("killerbee", { "smallcreature", "bee", "killer", "scarytoprey" }, 100, 10)
+    local penguin = make_mob("penguin", { "smallcreature", "scarytoprey" }, 150, 33)
+    local mosquito = make_mob("mosquito", { "smallcreature", "mosquito" }, 100, 3)
+    local fruitdragon = make_mob("fruitdragon", { "smallcreature", "scarytoprey" }, 900, 30)
+
+    local set_calls, atk_calls = 0, 0
+    local speed_mults = {}
+    local pcat = entity("catcoon")
+    pcat.GUID = 99061
+    pcat.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+    pcat.components.health = { currenthealth = 160, maxhealth = 160, IsDead = no, IsHurt = function(self) return self.currenthealth < self.maxhealth end }
+    pcat.components.combat = {
+        target = nil,
+        CanTarget = yes,
+        CalcDamage = function() return 27 end,
+        SetTarget = function(self, t) set_calls = set_calls + 1 self.target = t end,
+        DropTarget = function(self) self.target = nil end,
+        DoAttack = function(self, t) atk_calls = atk_calls + 1 return t end,
+    }
+    pcat.components.follower = { GetLeader = noop, StopFollowing = noop }
+    pcat.components.homeseeker = { home = stump }
+    pcat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+    pcat.components.locomotor = {
+        SetExternalSpeedMultiplier = function(_, _, key, val) speed_mults[key] = val end,
+        RemoveExternalSpeedMultiplier = function(_, _, key) speed_mults[key] = nil end,
+    }
+    pcat.components.named = {}
+    pcat.sg = { currentstate = { name = "idle" }, GoToState = function(self, n) self.currentstate.name = n end, HasAnyStateTag = no }
+    pcat.IsNear = yes
+    pcat.IsInLimbo = no
+    pcat.PickRandomGift = noop
+    pcat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    pcat.PushEvent = function(self, ev, data)
+        if self._handlers and self._handlers[ev] then
+            for _, fn in ipairs(self._handlers[ev]) do fn(self, data) end
+        end
+    end
+    pcat.ListenForEvent = function(self, ev, fn)
+        self._handlers = self._handlers or {}
+        self._handlers[ev] = self._handlers[ev] or {}
+        table.insert(self._handlers[ev], fn)
+    end
+    pcat._yuna_bond = {
+        owner = owner.userid,
+        collar = { order = "stay", hunt = false },
+        players = { [owner.userid] = { trust = 96, contentment = 95 } },
+    }
+    Ents = { [pcat.GUID] = pcat }
+    Companion.Attach(pcat)
+
+    -- a) Peaceful mode blocks SetTarget/DoAttack on bee and flees at 2x speed when attacked.
+    pcat.components.combat:SetTarget(wild_bee)
+    assert(set_calls == 0 and pcat.components.combat.target == nil)
+    assert(pcat.components.combat:DoAttack(wild_bee) == nil and atk_calls == 0)
+    pcat:PushEvent("attacked", { attacker = wild_bee })
+    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true and speed_mults.yuna_catcoon_retreat == 2.0)
+
+    -- Reset for Hunt tests.
+    Companion.GoingHome(pcat, pcat._yuna_bond)
+    pcat._yuna_bond.collar.order = "stay"
+    pcat._yuna_bond.collar.hunt = true
+    pcat._yuna_bond.retreating = nil
+    pcat._yuna_homebound = nil
+    pcat.components.health.currenthealth = 160
+
+    -- b) Dangerous smallcreatures are NOT treated as harmless IsPrey.
+    for _, bad in ipairs({ killer_bee, penguin, mosquito, fruitdragon }) do
+        pcat.components.combat:SetTarget(bad)
+        assert(pcat.components.combat.target == nil, "should block " .. bad.prefab)
+        assert(pcat.components.combat:DoAttack(bad) == nil, "should block attack on " .. bad.prefab)
+    end
+
+    -- e) HasHealthAdvantage with owner == nil does NOT count idle nearby mobs (combat.target == nil).
+    nearby_mobs = { wild_bee, idle_spider }
+    FindEntity = function(_, _, fn)
+        return fn(wild_bee) and wild_bee or nil
+    end
+    assert(pcat.components.combat.targetfn(pcat) == wild_bee, "idle spider must not count against bee when owner is nil")
+    pcat.components.combat:SetTarget(wild_bee)
+    assert(set_calls == 1 and pcat.components.combat.target == wild_bee)
+    assert(pcat.components.combat:DoAttack(wild_bee) == wild_bee and atk_calls == 1)
+
+    -- c) Hunt mode retreats when attacked by wild bee at <=40% HP or outnumbered by a second bee.
+    nearby_mobs = { wild_bee, wild_bee2 }
+    pcat:PushEvent("attacked", { attacker = wild_bee })
+    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true, "outnumbered by 2 bees should retreat")
+    Companion.GoingHome(pcat, pcat._yuna_bond)
+    nearby_mobs = { wild_bee }
+    pcat._yuna_bond.collar.order = "stay"
+    pcat._yuna_bond.collar.hunt = true
+    pcat.components.combat.target = nil
+    pcat.components.health.currenthealth = 64 -- exactly 40% of 160
+    assert(pcat.components.combat:DoAttack(wild_bee) == nil and pcat._yuna_bond.retreating == true)
+    Companion.GoingHome(pcat, pcat._yuna_bond)
+    pcat._yuna_bond.collar.order = "stay"
+    pcat._yuna_bond.collar.hunt = true
+    pcat.components.combat.target = nil
+    pcat:PushEvent("attacked", { attacker = wild_bee })
+    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true)
+
+    -- d) Free mode at <=40% HP (10/160) immediately heads home and GoingHome schedules full-HP recovery.
+    Companion.GoingHome(pcat, pcat._yuna_bond)
+    pcat._yuna_bond.collar.order = "stay"
+    pcat._yuna_bond.collar.hunt = false
+    pcat._yuna_bond.heal_to_full = nil
+    pcat._yuna_bond.rest_until = nil
+    pcat.components.combat.target = nil
+    pcat.components.health.currenthealth = 10
+    Companion.Command(owner, pcat.GUID, "free")
+    assert(pcat._yuna_bond.collar.order == "free" and pcat._yuna_homebound == true and pcat._yuna_bond.heal_to_full == true)
+    Companion.GoingHome(pcat, pcat._yuna_bond)
+    assert(pcat._yuna_bond.heal_to_full == true)
+    local wait_s = Routine.Wait(pcat._yuna_bond)
+    assert(wait_s >= math.ceil(150 / 160 * TUNING.TOTAL_DAY_TIME) - 1, "expected full recovery rest, got " .. tostring(wait_s))
+
+    -- Cleanup globals.
+    Ents = old_ents
+    TheSim = old_sim
+    FindEntity = old_find
+    AllPlayers = old_all
+    TheWorld.state = old_state
+end
+print("OK: Peaceful blocks retaliation, dangerous smallcreatures excluded, Hunt retreats, Free heals at <=40% HP")
+
+-- Unreleased v2.0.6 fix: tamed Catcoon uses real attack/pounceattack against combat cattoyairborne targets.
+do
+    local vanilla_doattack = 0
+    local air_graph = {
+        states = {
+            hiss = { onenter = function() end },
+            pawgroundaction = { onenter = function() end },
+            pounceplayaction = { onenter = function() end },
+        },
+        events = {
+            doattack = {
+                fn = function(inst)
+                    vanilla_doattack = vanilla_doattack + 1
+                    inst.sg:GoToState("pounceplay")
+                end,
+            },
+        },
+    }
+    graph_hooks.catcoon(air_graph)
+
+    local last_state, last_target
+    local acat = entity("catcoon")
+    acat.components.health = { IsDead = no }
+    acat.sg = { currentstate = { name = "idle" }, HasStateTag = no }
+    function acat.sg:GoToState(name, target)
+        self.currentstate.name = name
+        last_state, last_target = name, target
+    end
+    local dist_sq = 4
+    acat.GetDistanceSqToInst = function() return dist_sq end
+
+    local combat_bee = entity("bee")
+    combat_bee:AddTag("cattoyairborne")
+    combat_bee.components.combat = { defaultdamage = 10 }
+
+    local butterfly = entity("butterfly")
+    butterfly:AddTag("cattoyairborne")
+    butterfly.components.combat = { defaultdamage = 0 }
+
+    -- Wild Catcoon keeps vanilla pounceplay on bee.
+    air_graph.events.doattack.fn(acat, { target = combat_bee })
+    assert(vanilla_doattack == 1 and last_state == "pounceplay")
+
+    -- Tamed Catcoon uses attack at melee range (<= 3) and pounceattack beyond melee range (> 3).
+    acat._yuna_bond = { owner = "u_air_test" }
+    dist_sq = 4
+    air_graph.events.doattack.fn(acat, { target = combat_bee })
+    assert(vanilla_doattack == 1 and last_state == "attack" and last_target == combat_bee)
+
+    dist_sq = 16
+    air_graph.events.doattack.fn(acat, { target = combat_bee })
+    assert(vanilla_doattack == 1 and last_state == "pounceattack" and last_target == combat_bee)
+
+    -- Tamed Catcoon keeps vanilla pounceplay on harmless butterfly (defaultdamage = 0).
+    air_graph.events.doattack.fn(acat, { target = butterfly })
+    assert(vanilla_doattack == 2 and last_state == "pounceplay")
+end
+print("OK: Tamed Catcoon uses attack/pounceattack against combat cattoyairborne and preserves pounceplay for butterflies")
+
+-- v2.0.6: Tactical combat AI (TTK x DPS + recent real DPS, safe kiting, combat agility, no pounceattack hiss).
+do
+    local old_ents = Ents
+    local old_sim = TheSim
+    local old_time = GetTime
+    local old_map = TheWorld.Map
+    local old_vec3 = Vector3
+    local tnow = 200
+    GetTime = function() return tnow end
+    TheWorld.Map = { IsPassableAtPoint = yes }
+    Vector3 = function(x, y, z) return { x = x, y = y, z = z } end
+    local Progress = require("yuna_catcoon_progress")
+    local Companion = package.loaded["yuna_catcoon_companion"]
+
+    -- 1) Progress.AttackPeriod scales L1 = 2.0s -> L20 = 1.6s and applies via Progress.Apply.
+    near(Progress.AttackPeriod({ level = 1 }), 2.0)
+    near(Progress.AttackPeriod({ level = 20 }), 1.6)
+    local pcat = entity("catcoon")
+    local applied_period
+    pcat._yuna_bond = { owner = "u_prog", level = 20 }
+    pcat.components.health = { maxhealth = 150, currenthealth = 150, SetCurrentHealth = function(self, v) self.currenthealth = v end }
+    pcat.components.combat = {
+        defaultdamage = 25,
+        SetDefaultDamage = function(self, v) self.defaultdamage = v end,
+        SetAttackPeriod = function(self, p) applied_period = p self.min_attack_period = p end,
+    }
+    Progress.Apply(pcat)
+    near(applied_period, 1.6)
+
+    -- 2) COMBAT_SPEED_KEY scales L1=1.10 -> L20=1.50, never stacks with RETREAT_SPEED_KEY, clears cleanly.
+    local mults = {}
+    local tcat = entity("catcoon")
+    tcat.GUID = 99066
+    tcat.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+    tcat.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no, IsHurt = no, SetCurrentHealth = function(self, v) self.currenthealth = v end }
+    tcat.components.combat = {
+        target = nil, defaultdamage = 25, min_attack_period = 2.0,
+        SetDefaultDamage = function(self, v) self.defaultdamage = v end,
+        SetAttackPeriod = function(self, p) self.min_attack_period = p end,
+        CanTarget = yes, DropTarget = function(self) self.target = nil end,
+        CalcDamage = function() return 25 end,
+    }
+    tcat.components.follower = { GetLeader = noop, StopFollowing = noop }
+    tcat.components.homeseeker = { home = entity("catcoonden") }
+    tcat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+    tcat.components.locomotor = {
+        SetExternalSpeedMultiplier = function(_, _, key, val) mults[key] = val end,
+        RemoveExternalSpeedMultiplier = function(_, _, key) mults[key] = nil end,
+    }
+    tcat.components.named = {}
+    tcat.sg = { currentstate = { name = "idle" }, GoToState = function(self, n) self.currentstate.name = n end, HasAnyStateTag = no }
+    tcat.IsNear = yes
+    tcat.IsInLimbo = no
+    tcat.PickRandomGift = noop
+    tcat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    tcat.PushEvent = function(self, ev, data)
+        if self._handlers and self._handlers[ev] then
+            for _, fn in ipairs(self._handlers[ev]) do fn(self, data) end
+        end
+    end
+    tcat.ListenForEvent = function(self, ev, fn)
+        self._handlers = self._handlers or {}
+        self._handlers[ev] = self._handlers[ev] or {}
+        table.insert(self._handlers[ev], fn)
+    end
+    tcat._yuna_bond = {
+        owner = "u_tac",
+        level = 1,
+        collar = { order = "stay", hunt = true },
+        players = { u_tac = { trust = 100, contentment = 100 } },
+    }
+    Ents = { [tcat.GUID] = tcat }
+    Companion.Attach(tcat)
+
+    local function mk_mob(prefab, tags, hp, dmg, period, x, z)
+        local m = entity(prefab)
+        for _, tg in ipairs(tags) do m:AddTag(tg) end
+        m.components.health = { currenthealth = hp, maxhealth = hp, IsDead = no }
+        m.components.combat = { defaultdamage = dmg, min_attack_period = period or 2.0, target = nil, CanTarget = yes }
+        m.Transform = { GetWorldPosition = function() return x or 0, 0, z or 0 end }
+        return m
+    end
+
+    local nearby = {}
+    TheSim = { FindEntities = function() return nearby end }
+    local bee1 = mk_mob("bee", { "smallcreature", "bee" }, 100, 10, 2.0, 2, 0)
+    local bee2 = mk_mob("bee", { "smallcreature", "bee" }, 100, 10, 2.0, 2, 2)
+    local bee3 = mk_mob("bee", { "smallcreature", "bee" }, 100, 10, 2.0, 2, -2)
+    local sp1 = mk_mob("spider", { "smallcreature", "spider" }, 100, 20, 2.0, 2, 0)
+    local sp2 = mk_mob("spider", { "smallcreature", "spider" }, 100, 20, 2.0, 2, 2)
+    local hound = mk_mob("hound", { "monster", "hound" }, 150, 20, 2.0, 2, 0)
+    local warrior = mk_mob("spider_warrior", { "monster", "spider" }, 400, 20, 2.0, 2, 0)
+    local tallbird = mk_mob("tallbird", { "scarytoprey" }, 800, 50, 2.0, 2, 0)
+
+    -- Combat speed L1 = 1.10, clears on drop, never stacks with retreat 2.0.
+    tcat.components.combat.target = bee1
+    tcat:PushEvent("newcombattarget", { target = bee1 })
+    near(mults.yuna_catcoon_combat, 1.10)
+    assert(mults.yuna_catcoon_retreat == nil)
+    tcat._yuna_bond.level = 20
+    Progress.Apply(tcat)
+    Companion.SyncRetreatSpeed(tcat)
+    near(mults.yuna_catcoon_combat, 1.50)
+    tcat._yuna_bond.retreating = true
+    tcat._yuna_homebound = true
+    Companion.SyncRetreatSpeed(tcat)
+    near(mults.yuna_catcoon_retreat, 2.0)
+    assert(mults.yuna_catcoon_combat == nil, "combat and retreat speeds must not stack")
+    tcat._yuna_bond.retreating = nil
+    tcat._yuna_homebound = nil
+    tcat.components.combat.target = nil
+    tcat:PushEvent("droppedtarget", { target = bee1 })
+    assert(mults.yuna_catcoon_combat == nil and mults.yuna_catcoon_retreat == nil)
+
+    -- 3) TTK x DPS HasHealthAdvantage (Lv 1 and Lv 20) + recent real DPS spike.
+    tcat._yuna_bond.level = 1
+    Progress.Apply(tcat)
+    tcat.components.health.currenthealth = 150
+    nearby = { bee1 }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L1 vs 1 bee should accept")
+    nearby = { sp1 }
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L1 vs 1 spider should accept")
+    nearby = { bee1, bee2 }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "L1 vs 2 bees should retreat")
+    nearby = { hound }
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == false, "L1 vs 1 hound should retreat")
+
+    -- Recent real DPS spike forces retreat even vs 1 bee.
+    nearby = { bee1 }
+    tcat._yuna_recent_hits = { { t = tnow - 1, dmg = 40 }, { t = tnow, dmg = 40 } }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "high real DPS spike should retreat")
+    tcat._yuna_recent_hits = nil
+
+    tcat._yuna_bond.level = 20
+    Progress.Apply(tcat)
+    tcat.components.health.currenthealth = 455
+    nearby = { bee1, bee2, bee3 }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L20 vs 3 bees should accept")
+    nearby = { sp1, sp2 }
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L20 vs 2 spiders should accept")
+    nearby = { warrior }
+    assert(Companion.HasHealthAdvantage(tcat, warrior, nil) == true, "L20 vs 1 spider_warrior should accept")
+    nearby = { tallbird }
+    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L20 vs tallbird should retreat")
+
+    -- 4) FindSafeKitePoint dodges sideways when enemy B is behind, and returns nil when surrounded.
+    local eA = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 2, 0)
+    local eB = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, -2.5, 0)
+    nearby = { eA, eB }
+    local kp = Companion.FindSafeKitePoint(tcat, eA)
+    local dA = kp and math.sqrt((kp.x - 2) ^ 2 + kp.z ^ 2) or 0
+    local dB = kp and math.sqrt((kp.x + 2.5) ^ 2 + kp.z ^ 2) or 0
+    assert(kp ~= nil and math.abs(kp.z) > 1.0 and dA >= 2.5 and dB > 2.5, "must dodge sideways away from both A and B")
+
+    local eN = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 0, 2.5)
+    local eS = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 0, -2.5)
+    nearby = { eA, eB, eN, eS }
+    assert(Companion.FindSafeKitePoint(tcat, eA) == nil, "surrounded on 4 sides must return nil")
+
+    -- 5) Multi-mob duel handoff: killing sp1 while sp2 is engaged transfers _yuna_duel_target to sp2.
+    local duel_owner = entity("yuna")
+    duel_owner.userid = "u_tac"
+    tcat._yuna_bond.level = 20
+    Progress.Apply(tcat)
+    tcat.components.health.currenthealth = 455
+    tcat.components.combat.SetTarget = function(self, tgt) self.target = tgt end
+    sp1:AddTag("hostile")
+    sp2:AddTag("hostile")
+    sp1.components.combat.target = tcat
+    sp2.components.combat.target = tcat
+    tcat._yuna_duel_target = sp1
+    tcat._yuna_duel_owner = duel_owner
+    nearby = { sp1, sp2 }
+    tcat:PushEvent("killed", { victim = sp1 })
+    assert(tcat._yuna_duel_target == sp2 and tcat._yuna_duel_owner == duel_owner and tcat.components.combat.target == sp2,
+        "killing primary duel target must hand off to engaged sp2")
+    tcat._yuna_duel_target, tcat._yuna_duel_owner = nil, nil
+    tcat.components.combat.target = nil
+
+    -- 6) pounceattack clears inst.hiss on tamed Catcoon, preserves it on wild Catcoon.
+    local pgraph = {
+        states = {
+            hiss = { onenter = noop },
+            pawgroundaction = { onenter = noop },
+            pounceplayaction = { onenter = noop },
+            pounceattack = { onenter = function(inst) inst.hiss = true end },
+        },
+    }
+    graph_hooks.catcoon(pgraph)
+    local hcat = entity("catcoon")
+    hcat.hiss = false
+    pgraph.states.pounceattack.onenter(hcat)
+    assert(hcat.hiss == true, "wild catcoon preserves pounceattack hiss")
+    hcat._yuna_bond = { owner = "u_hiss" }
+    pgraph.states.pounceattack.onenter(hcat)
+    assert(hcat.hiss == false, "tamed catcoon disables pounceattack hiss")
+
+    Ents = old_ents
+    TheSim = old_sim
+    GetTime = old_time
+    TheWorld.Map = old_map
+    Vector3 = old_vec3
+end
+print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat agility, pounceattack hiss)")

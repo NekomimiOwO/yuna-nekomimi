@@ -4,11 +4,24 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.5](versoes/yuna_nekomimi-2.0.5.zip)
+> **Pacote atual** — [Yuna 2.0.6](versoes/yuna_nekomimi-2.0.6.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.6 — Catcoon combatente tático (TTK × DPS, kiting seguro, agilidade por nível) e correções de Pacífico/abelhas/Livre
+
+- **Cérebro tático TTK × DPS, DPS real recente e foco de alvo (`yuna_catcoon_companion.lua`).** `HasHealthAdvantage` agora estima o dano total previsto por tempo para eliminar cada inimigo (`ceil(hp / cat_dmg) × cat_period`) somado ao DPS teórico do bando (`hound`, `spider`, `bee`, `frog`) e ao **DPS real sofrido nos últimos 4 s** (`RecordRecentDamage`/`RecentDPS`), exigindo margem restante `≥ 35%` da vida máxima. `PickBestTarget` foca primeiro o inimigo engajado com melhor razão `HP / DPS` (troca apenas se `score < 0,75×` para evitar pingue-pongue).
+- **Kiting lateral seguro no cooldown e fim do `hiss` pós-bote (`yuna_catcoon_companion.lua`, `yuna_projection.lua`).** Adicionado `FindSafeKitePoint` e nó tático antes de `ChaseAndAttack` na `catcoonbrain` para recuar `2,6 u` durante o cooldown (`≥ 0,45 s`) em terreno passável, **nunca avançando na direção de outro inimigo** (retorna `nil` se cercado). Em `pounceattack`, Catcoons domesticados não acionam mais `inst.hiss = true` aleatório.
+- **Agilidade de combate por nível (`yuna_catcoon_progress.lua`, `yuna_catcoon_companion.lua`).** `Progress.AttackPeriod` reduz o intervalo de ataque de **`2,0 s` (Lv 1) até `1,6 s` (Lv 20)** em `Progress.Apply`. Em combate ativo (mutuamente exclusivo com o `2,0×` de fuga), o Catcoon recebe **`1,10×` (Lv 1) até `1,50×` (Lv 20)** de velocidade via `COMBAT_SPEED_KEY`.
+- **Pacífico sem revide (`yuna_catcoon_companion.lua`).** Com **Pacífico** (`hunt = false`) ativo, `SetTarget` e `DoAttack` bloqueiam qualquer alvo (inclusive `bee` e demais `IsPrey`) e o evento `"attacked"` aciona `Flee()` contra qualquer atacante de combate válido em vez de revidar.
+- **Presas perigosas fora de `IsPrey` e ajustes de bando (`yuna_catcoon_companion.lua`).** Adicionadas `"killer"`, `"scarytoprey"`, `"mosquito"` e `"bird_mutant_rift"` a `DO_NOT_HUNT`, incluído `"frog"` em `PACK_TAGS` e corrigido `HasHealthAdvantage` para checar `owner ~= nil` antes de comparar `combat.target == owner`.
+- **Recuo em Caçar contra presas de combate (`yuna_catcoon_companion.lua`).** Em **Caçar** (`hunt = true`), `targetfn`, `DoAttack` e `"attacked"` exigem `HasHealthAdvantage` contra qualquer `IsPrey` com dano (`defaultdamage > 0`, como abelhas selvagens e sapos).
+- **Retorno automático para cura em Livre (`yuna_catcoon_routine.lua`, `yuna_catcoon_companion.lua`).** Em **Livre** com vida **≤ 40%** e tronco seguro disponível (inclusive imediatamente ao mudar para **Livre** pelo menu), `Routine.Outside` envia o Catcoon ao tronco com `bond.heal_to_full = true`, e `GoingHome` agenda `Routine.Recover` até encher a vida.
+- **Ataque real contra voadores de combate `cattoyairborne` (`yuna_projection.lua`).** No `doattack` da `SGcatcoon`, Catcoons domesticados usam `attack` (corpo a corpo) ou `pounceattack` (à distância) em vez de `pounceplay` contra alvos `"cattoyairborne"` com dano (`bee`, `killerbee`, `mosquito`). Borboletas, brinquedos e Catcoons selvagens mantêm o `pounceplay` nativo.
+- **Continuação de duelo em lutas contra grupo (`yuna_catcoon_companion.lua`).** Ao abater o alvo principal de um duelo (`_yuna_duel_target`), o Catcoon agora transfere automaticamente o foco para o próximo inimigo engajado de menor `HP / DPS` se `CanContinueDuel` permanecer verdadeiro, em vez de perder o duelo e recuar diante dos sobreviventes.
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`).** `verify_mod.py`, sintaxe Lua 5.1 (`42` arquivos), suíte `en`/`pt_BR` (`207` textos), upgrade real (`v2.0.5` → `v2.0.6`) e 12 simulações AI-vs-AI: `L1_1BEE` (`CAT_WIN 6,9 s, 150→150`), `L1_2BEES` (`RETREAT 0,8 s, 150→150`), `L1_1SPIDER` (`CAT_WIN 7,2 s, 150→130`), `L3_1BEE` (`CAT_WIN 6,9 s, 160→160`), `L10_1SPIDER` (`CAT_WIN 4,5 s, 195→175`), `L10_1FROG` (`CAT_WIN 4,5 s, 195→165`), `L10_1HOUND` (`CAT_WIN 8,5 s, 195→115`), `L10_2BEES` (`CAT_WIN 11,5 s, 195→145`), `L20_1BEE` (`CAT_WIN 4,0 s, 455→455`), `L20_2SPIDERS` (`CAT_WIN 9,1 s, 455→375`), `L20_1SWARR` (`CAT_WIN 16,3 s, 455→395`) e `L20_3BEES` (`CAT_WIN 16,8 s, 455→375`).
 
 ## 2.0.5 — Recuo real do Catcoon sem stun-lock de hiss e com velocidade de fuga
 

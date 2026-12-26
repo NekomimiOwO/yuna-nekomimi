@@ -111,6 +111,43 @@ function Spirit.ConfigureCatcoon(sg)
         end
     end
 
+    local doattack = sg.events ~= nil and sg.events.doattack or nil
+    if doattack ~= nil and doattack.fn ~= nil then
+        local on_doattack = doattack.fn
+        doattack.fn = function(inst, data, ...)
+            local target = data and data.target
+            if inst._yuna_bond ~= nil and inst._yuna_bond.owner ~= nil
+                and inst._yuna_pilot == nil
+                and target ~= nil and target:IsValid()
+                and target:HasTag("cattoyairborne")
+                and target.components ~= nil and target.components.combat ~= nil
+                and (target.components.combat.defaultdamage or 0) > 0
+                and inst.components.health ~= nil and not inst.components.health:IsDead()
+                and not inst.sg:HasStateTag("busy") then
+                local melee = TUNING.CATCOON_MELEE_RANGE or 3
+                if inst:GetDistanceSqToInst(target) > melee * melee then
+                    inst.sg:GoToState("pounceattack", target)
+                else
+                    inst.sg:GoToState("attack", target)
+                end
+                return
+            end
+            return on_doattack(inst, data, ...)
+        end
+    end
+
+    local pounceattack = sg.states.pounceattack
+    if pounceattack ~= nil and pounceattack.onenter ~= nil then
+        local enter = pounceattack.onenter
+        pounceattack.onenter = function(inst, ...)
+            local result = enter(inst, ...)
+            if inst._yuna_bond ~= nil and inst._yuna_bond.owner ~= nil and inst._yuna_pilot == nil then
+                inst.hiss = false
+            end
+            return result
+        end
+    end
+
     local hairball = sg.states.hairball
     if hairball == nil then return end
     local enter = hairball.onenter

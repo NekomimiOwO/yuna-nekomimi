@@ -11,10 +11,13 @@ local GIFTS = { petals = true, pinecone = true, acorn = true, twiggy_nut = true,
 -- safety exclusions and use the same prey tag instead of prey or bird alone.
 local PREY = { "smallcreature" }
 local DO_NOT_HUNT = { "player", "catcoon", "monster", "hostile", "epic", "companion",
-    "wall", "structure", "flight", "INLIMBO", "notarget", "invisible" }
+    "wall", "structure", "flight", "INLIMBO", "notarget", "invisible",
+    "killer", "scarytoprey", "mosquito", "bird_mutant_rift" }
 local MENU_HOLD_SECONDS = 30
 local RETREAT_SPEED_KEY = "yuna_catcoon_retreat"
 local RETREAT_SPEED_MULT = 2.0
+local COMBAT_SPEED_KEY = "yuna_catcoon_combat"
+local RECENT_DPS_WINDOW = 4
 local BattleTarget, EvadeTarget, SyncRetreatSpeed, ClearMenuWait, MenuWaitOwner
 
 local function GetOwner(cat)
@@ -414,6 +417,9 @@ function Companion.Command(player, guid, command, text)
     profile.order = command
     local sleeper = cat.components.sleeper
     if sleeper:IsAsleep() then sleeper:WakeUp() end
+    if command == "free" then
+        Routine.Outside(cat)
+    end
 end
 
 function Companion.MayFollow(cat)
@@ -425,6 +431,7 @@ end
 function Companion.GoingHome(cat, bond)
     ClearMenuWait(cat)
     cat._yuna_homebound = nil
+    cat._yuna_recent_hits = nil
     if cat._yuna_companion_death or cat.prefab ~= "catcoon" then return end
     local profile = bond.collar
     local sent_home = profile ~= nil and profile.order == "home"
@@ -435,7 +442,8 @@ function Companion.GoingHome(cat, bond)
         end
         if profile.order == "free" then Routine.Arrive(bond) end
     end
-    local health = sent_home and cat.components.health or nil
+    local recover = sent_home or bond.heal_to_full
+    local health = recover and cat.components.health or nil
     if health and not health:IsDead() and health.IsHurt and health:IsHurt() then
         local max = health.maxhealth or 0
         local missing = math.max(0, max - (health.currenthealth or 0))
@@ -451,7 +459,12 @@ function Companion.GoingHome(cat, bond)
 end
 
 local UNSAFE_TARGET = { "epic", "player", "companion", "catcoon", "structure", "wall", "INLIMBO", "notarget" }
-local PACK_TAGS = { "hound", "spider", "bee" }
+local PACK_TAGS = { "hound", "spider", "bee", "frog" }
+
+local function IsDangerousAttacker(target)
+    local combat = target and target.components and target.components.combat
+    return combat ~= nil and (combat.defaultdamage or 0) > 0
+end
 
 BattleTarget = function(target)
     if not target or not target:IsValid() or not target.components.combat
@@ -462,12 +475,39 @@ BattleTarget = function(target)
     return not leader or not leader:HasAnyTag("player", "companion")
 end
 
-local function HasHealthAdvantage(cat, enemy, owner)
-    local health = cat.components.health
-    if not BattleTarget(enemy) or health.currenthealth <= health.maxhealth * .4 then return false end
-    local enemy_hp = enemy.components.health.currenthealth
-    if health.currenthealth <= enemy_hp then return false end
+local function RecordRecentDamage(cat, amount)
+    if not cat or (amount or 0) <= 0 then return end
+    local now = GetTime()
+    local hits = cat._yuna_recent_hits or {}
+    local kept = {}
+    for _, h in ipairs(hits) do
+        if now - h.t <= RECENT_DPS_WINDOW then
+            table.insert(kept, h)
+        end
+    end
+    table.insert(kept, { t = now, dmg = amount })
+    cat._yuna_recent_hits = kept
+end
 
+local function RecentDPS(cat)
+    local hits = cat and cat._yuna_recent_hits
+    if not hits or #hits == 0 then return 0 end
+    local now = GetTime()
+    local sum, kept = 0, {}
+    for _, h in ipairs(hits) do
+        if now - h.t <= RECENT_DPS_WINDOW then
+            table.insert(kept, h)
+            sum = sum + h.dmg
+        end
+    end
+    cat._yuna_recent_hits = #kept > 0 and kept or nil
+    if #kept == 0 then return 0 end
+    return sum / RECENT_DPS_WINDOW
+end
+
+local function CollectThreatPack(cat, enemy, owner)
+    local pack = { enemy }
+    local seen = { [enemy] = true }
     local pack_tag
     for _, tag in ipairs(PACK_TAGS) do
         if enemy:HasTag(tag) then
@@ -475,19 +515,162 @@ local function HasHealthAdvantage(cat, enemy, owner)
             break
         end
     end
-    local count, damage = 1, enemy.components.combat.defaultdamage or 0
+    if not TheSim or not TheSim.FindEntities or not enemy.Transform then
+        return pack
+    end
     local x, y, z = enemy.Transform:GetWorldPosition()
     for _, mob in ipairs(TheSim:FindEntities(x, y, z, 9, { "_health" }, UNSAFE_TARGET)) do
-        if mob ~= enemy and mob ~= cat and BattleTarget(mob) then
+        if not seen[mob] and mob ~= cat and BattleTarget(mob) then
             local combat = mob.components.combat
-            if (pack_tag and mob:HasTag(pack_tag)) or combat.target == cat or combat.target == owner then
-                count = count + 1
-                enemy_hp = enemy_hp + mob.components.health.currenthealth
-                damage = damage + (combat.defaultdamage or 0)
+            if (pack_tag and mob:HasTag(pack_tag)) or combat.target == cat or (owner ~= nil and combat.target == owner) then
+                seen[mob] = true
+                table.insert(pack, mob)
             end
         end
     end
-    return health.currenthealth > enemy_hp + (count > 1 and damage * .5 or 0)
+    return pack
+end
+
+local function HasHealthAdvantage(cat, enemy, owner)
+    local health = cat.components.health
+    if not BattleTarget(enemy) or health.currenthealth <= health.maxhealth * .4 then return false end
+    local cat_combat = cat.components.combat
+    local cat_dmg = math.max(1, cat_combat and cat_combat.defaultdamage or TUNING.CATCOON_DAMAGE or 25)
+    local cat_period = math.max(0.5, cat_combat and cat_combat.min_attack_period or Progress.AttackPeriod(cat._yuna_bond))
+    local entries = {}
+    for _, mob in ipairs(CollectThreatPack(cat, enemy, owner)) do
+        local m_hp = math.max(1, mob.components.health.currenthealth)
+        local m_combat = mob.components.combat
+        local m_dmg = m_combat and m_combat.defaultdamage or 0
+        local m_period = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
+        local dps = m_dmg / m_period
+        local ttk = math.ceil(m_hp / cat_dmg) * cat_period
+        local score = dps > 0 and (m_hp / dps) or math.huge
+        table.insert(entries, { hp = m_hp, dmg = m_dmg, dps = dps, ttk = ttk, score = score })
+    end
+    table.sort(entries, function(a, b)
+        if a.score ~= b.score then return a.score < b.score end
+        return a.hp < b.hp
+    end)
+    local elapsed, expected, total_dps = 0, 0, 0
+    for _, e in ipairs(entries) do
+        elapsed = elapsed + e.ttk
+        expected = expected + e.dps * elapsed + e.dmg * 0.5
+        total_dps = total_dps + e.dps
+    end
+    local real_dps = RecentDPS(cat)
+    if real_dps > total_dps and elapsed > 0 then
+        expected = math.max(expected, real_dps * elapsed)
+    end
+    return health.currenthealth - expected >= health.maxhealth * 0.35
+end
+
+local function TargetFocusScore(mob)
+    local m_hp = math.max(1, mob.components.health.currenthealth)
+    local m_combat = mob.components.combat
+    local m_dmg = m_combat and m_combat.defaultdamage or 0
+    local m_period = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
+    local dps = m_dmg / m_period
+    return m_hp / math.max(dps, 1)
+end
+
+local function PickBestTarget(cat, current, owner)
+    if not current or not BattleTarget(current) then return current end
+    local combat = cat.components.combat
+    local best, best_score = current, TargetFocusScore(current)
+    for _, mob in ipairs(CollectThreatPack(cat, current, owner)) do
+        if mob ~= current and BattleTarget(mob) and IsDangerousAttacker(mob)
+            and (not combat.CanTarget or combat:CanTarget(mob))
+            and (not cat.IsNear or cat:IsNear(mob, 9)) then
+            local m_combat = mob.components.combat
+            local engaged = m_combat.target == cat or (owner ~= nil and m_combat.target == owner)
+            if engaged then
+                local score = TargetFocusScore(mob)
+                if score < best_score * 0.75 then
+                    best, best_score = mob, score
+                end
+            end
+        end
+    end
+    return best
+end
+
+local function FindSafeKitePoint(cat, target)
+    if not cat or not target or not target:IsValid() or not cat.Transform or not target.Transform then
+        return nil
+    end
+    local cx, _, cz = cat.Transform:GetWorldPosition()
+    local owner = NearbyOwner(cat)
+    local threats = { target }
+    local seen = { [target] = true }
+    if TheSim and TheSim.FindEntities then
+        for _, mob in ipairs(TheSim:FindEntities(cx, 0, cz, 9, { "_health" }, UNSAFE_TARGET)) do
+            if not seen[mob] and mob ~= cat and BattleTarget(mob) and IsDangerousAttacker(mob) then
+                local m_combat = mob.components.combat
+                if m_combat.target == cat or (owner ~= nil and m_combat.target == owner)
+                    or mob:HasAnyTag("hostile", "monster") then
+                    seen[mob] = true
+                    table.insert(threats, mob)
+                end
+            end
+        end
+    end
+    local rx, rz, cur_min_d = 0, 0, math.huge
+    local cur_dists = {}
+    for _, mob in ipairs(threats) do
+        local mx, _, mz = mob.Transform:GetWorldPosition()
+        local dx, dz = cx - mx, cz - mz
+        local dsq = dx * dx + dz * dz
+        local d = math.sqrt(dsq)
+        cur_dists[mob] = d
+        if d < cur_min_d then cur_min_d = d end
+        local w = mob == target and 1.5 or 1.0
+        local denom = math.max(0.25, dsq)
+        rx = rx + w * dx / denom
+        rz = rz + w * dz / denom
+    end
+    if rx == 0 and rz == 0 then return nil end
+    local base = math.atan2(rz, rx)
+    local step = 2.6
+    local offsets = { 0, 35, -35, 70, -70, 110, -110 }
+    local tx, _, tz = target.Transform:GetWorldPosition()
+    local best_x, best_z, best_min_d
+    for _, deg in ipairs(offsets) do
+        local a = base + math.rad(deg)
+        local px, pz = cx + math.cos(a) * step, cz + math.sin(a) * step
+        local passable = not TheWorld or not TheWorld.Map or not TheWorld.Map.IsPassableAtPoint
+            or TheWorld.Map:IsPassableAtPoint(px, 0, pz)
+        local dt = math.sqrt((px - tx) * (px - tx) + (pz - tz) * (pz - tz))
+        if passable and dt <= 5.6 then
+            local min_d, safe = math.huge, true
+            for _, mob in ipairs(threats) do
+                local mx, _, mz = mob.Transform:GetWorldPosition()
+                local d = math.sqrt((px - mx) * (px - mx) + (pz - mz) * (pz - mz))
+                if mob ~= target and d < cur_dists[mob] - 0.1 then
+                    safe = false
+                    break
+                end
+                if d < min_d then min_d = d end
+            end
+            if safe and min_d >= 2.5 and min_d > cur_min_d + 0.35
+                and (best_min_d == nil or min_d > best_min_d) then
+                best_x, best_z, best_min_d = px, pz, min_d
+            end
+        end
+    end
+    if best_x ~= nil then
+        return Vector3(best_x, 0, best_z)
+    end
+    return nil
+end
+
+Companion.FindSafeKitePoint = FindSafeKitePoint
+Companion.HasHealthAdvantage = HasHealthAdvantage
+
+local function CombatSpeedMult(cat)
+    local bond = cat and cat._yuna_bond
+    local level = math.clamp(bond and bond.level or 1, 1, 20)
+    return 1.10 + (level - 1) * (0.40 / 19)
 end
 
 local function IsRetreating(cat)
@@ -509,15 +692,39 @@ local function IsRetreating(cat)
     return target ~= nil
 end
 
+local function IsInActiveCombat(cat)
+    local bond = cat and cat._yuna_bond
+    if not cat or not cat:IsValid() or not bond or not bond.owner
+        or cat._yuna_pilot or cat._yuna_den_home
+        or (cat.IsInLimbo and cat:IsInLimbo())
+        or (cat.components.health and cat.components.health:IsDead()) then
+        return false
+    end
+    local combat = cat.components.combat
+    return combat ~= nil and combat.target ~= nil
+end
+
 SyncRetreatSpeed = function(cat)
     local locomotor = cat and cat.components and cat.components.locomotor
     if not locomotor then return end
     if IsRetreating(cat) then
+        if locomotor.RemoveExternalSpeedMultiplier then
+            locomotor:RemoveExternalSpeedMultiplier(cat, COMBAT_SPEED_KEY)
+        end
         if locomotor.SetExternalSpeedMultiplier then
             locomotor:SetExternalSpeedMultiplier(cat, RETREAT_SPEED_KEY, RETREAT_SPEED_MULT)
         end
-    elseif locomotor.RemoveExternalSpeedMultiplier then
-        locomotor:RemoveExternalSpeedMultiplier(cat, RETREAT_SPEED_KEY)
+    else
+        if locomotor.RemoveExternalSpeedMultiplier then
+            locomotor:RemoveExternalSpeedMultiplier(cat, RETREAT_SPEED_KEY)
+        end
+        if IsInActiveCombat(cat) then
+            if locomotor.SetExternalSpeedMultiplier then
+                locomotor:SetExternalSpeedMultiplier(cat, COMBAT_SPEED_KEY, CombatSpeedMult(cat))
+            end
+        elseif locomotor.RemoveExternalSpeedMultiplier then
+            locomotor:RemoveExternalSpeedMultiplier(cat, COMBAT_SPEED_KEY)
+        end
     end
 end
 
@@ -584,6 +791,7 @@ local function Flee(cat, threat)
     if not bond or bond.retreating or (cat.components.health and cat.components.health:IsDead()) then return end
     local home = cat.components.homeseeker and cat.components.homeseeker.home
     cat._yuna_duel_target, cat._yuna_duel_owner = nil, nil
+    cat._yuna_recent_hits = nil
     if home and home:IsValid() and not home:HasAnyTag("burnt", "fire") then
         bond.retreating = true
         cat._yuna_homebound = true
@@ -629,9 +837,11 @@ function Companion.ConfigureBrain(brain)
         return Vector3(profile.x, 0, profile.z)
     end, 2))
     stop.parent = root
-    local follow_idx
+    local follow_idx, chase_idx
     for i, node in ipairs(root.children) do
-        if node.name == "Follow" and follow_idx == nil then
+        if node.name == "ChaseAndAttack" and chase_idx == nil then
+            chase_idx = i
+        elseif node.name == "Follow" and follow_idx == nil then
             local base_target = node.target_dist or 6
             local base_max = node.max_dist or 25
             local function IsYunaFollower(inst)
@@ -659,6 +869,48 @@ function Companion.ConfigureBrain(brain)
     end
     if follow_idx ~= nil then
         table.insert(root.children, follow_idx, stop)
+        if chase_idx ~= nil and chase_idx >= follow_idx then
+            chase_idx = chase_idx + 1
+        end
+    end
+    if chase_idx ~= nil and ActionNode ~= nil then
+        local kite = WhileNode(function()
+            local bond = cat._yuna_bond
+            if not bond or not bond.owner or cat._yuna_pilot or bond.retreating
+                or cat._yuna_homebound or cat._yuna_move or cat._yuna_den_home
+                or EvadeTarget(cat) ~= nil then
+                return false
+            end
+            local combat = cat.components and cat.components.combat
+            local target = combat and combat.target
+            if not target or not BattleTarget(target) or not IsDangerousAttacker(target) then
+                return false
+            end
+            if not (combat.InCooldown and combat:InCooldown())
+                or (combat.GetCooldown ~= nil and combat:GetCooldown() < 0.45) then
+                return false
+            end
+            if cat.sg and cat.sg.HasAnyStateTag and cat.sg:HasAnyStateTag("busy", "attack", "jumping") then
+                return false
+            end
+            local t_combat = target.components.combat
+            local max_d = math.min(5.0, math.max(3.6, (t_combat.hitrange or t_combat.attackrange or 2) + 1.6))
+            if not cat.IsNear or not cat:IsNear(target, max_d) then
+                return false
+            end
+            local pt = FindSafeKitePoint(cat, target)
+            if pt == nil then return false end
+            cat._yuna_kite_pt = pt
+            return true
+        end, "Tactical kite during attack cooldown", ActionNode(function()
+            local pt = cat._yuna_kite_pt
+            cat._yuna_kite_pt = nil
+            if pt ~= nil and cat.components.locomotor and cat.components.locomotor.GoToPoint then
+                cat.components.locomotor:GoToPoint(pt, nil, true)
+            end
+        end))
+        kite.parent = root
+        table.insert(root.children, chase_idx, kite)
     end
 end
 
@@ -680,6 +932,7 @@ function Companion.Attach(cat)
             and not inst._yuna_fetch_ball and not inst._yuna_den_home and MenuWaitOwner(inst) == nil then
             return FindEntity(inst, 12, function(target)
                 return IsPrey(target) and combat:CanTarget(target)
+                    and (not IsDangerousAttacker(target) or HasHealthAdvantage(inst, target, NearbyOwner(inst)))
             end, { "_health" }, DO_NOT_HUNT, PREY)
         end
     end
@@ -687,6 +940,8 @@ function Companion.Attach(cat)
         local bond = cat._yuna_bond
         if target and bond and bond.owner and not cat._yuna_pilot then
             if bond.retreating or EvadeTarget(cat) then return end
+            local profile = bond.collar
+            if profile and not profile.hunt then return end
             if target ~= cat._yuna_duel_target and (cat._yuna_duel_target or not IsPrey(target)) then return end
         end
         return set_target(self, target)
@@ -712,11 +967,23 @@ function Companion.Attach(cat)
         local victim = target or self.target
         if bond and bond.owner and not cat._yuna_pilot then
             if bond.retreating or EvadeTarget(cat) then return end
-            if victim and not IsPrey(victim) then
-                if victim ~= cat._yuna_duel_target then return end
-                if not CanContinueDuel(cat, victim) then
+            local profile = bond.collar
+            if profile and not profile.hunt then return end
+            if victim then
+                if not IsPrey(victim) then
+                    if victim ~= cat._yuna_duel_target then return end
+                    if not CanContinueDuel(cat, victim) then
+                        if BattleTarget(victim) then Flee(cat, victim) end
+                        return
+                    end
+                elseif IsDangerousAttacker(victim) and not HasHealthAdvantage(cat, victim, NearbyOwner(cat)) then
                     if BattleTarget(victim) then Flee(cat, victim) end
                     return
+                end
+                local best = PickBestTarget(cat, victim, NearbyOwner(cat))
+                if best and best ~= victim then
+                    if cat._yuna_duel_target ~= nil then cat._yuna_duel_target = best end
+                    self:SetTarget(best)
                 end
             end
         end
@@ -731,8 +998,11 @@ function Companion.Attach(cat)
         end
         return damage, special
     end
+    cat:ListenForEvent("newcombattarget", SyncRetreatSpeed)
     cat:ListenForEvent("droppedtarget", function(inst, data)
         local target = data and data.target
+        if combat.target == nil then inst._yuna_recent_hits = nil end
+        SyncRetreatSpeed(inst)
         if target and target == inst._yuna_duel_target then
             inst:DoTaskInTime(0, function()
                 if inst._yuna_duel_target == target and combat.target ~= target then
@@ -751,7 +1021,31 @@ function Companion.Attach(cat)
             local record = player and Bond.GetRecord(inst, player)
             if record then Train(record, "hunter") end
         elseif victim == inst._yuna_duel_target then
-            inst._yuna_duel_target, inst._yuna_duel_owner = nil, nil
+            local owner = inst._yuna_duel_owner
+            inst._yuna_duel_target = nil
+            local next_mob, best_score
+            if TheSim and TheSim.FindEntities and inst.Transform then
+                local ix, _, iz = inst.Transform:GetWorldPosition()
+                for _, mob in ipairs(TheSim:FindEntities(ix, 0, iz, 9, { "_health" }, UNSAFE_TARGET)) do
+                    if mob ~= victim and mob ~= inst and BattleTarget(mob) and IsDangerousAttacker(mob)
+                        and (not combat.CanTarget or combat:CanTarget(mob)) then
+                        local m_combat = mob.components.combat
+                        if m_combat.target == inst or (owner ~= nil and m_combat.target == owner) then
+                            local score = TargetFocusScore(mob)
+                            if best_score == nil or score < best_score then
+                                next_mob, best_score = mob, score
+                            end
+                        end
+                    end
+                end
+            end
+            if next_mob ~= nil and CanContinueDuel(inst, next_mob) then
+                inst._yuna_duel_target = next_mob
+                inst._yuna_duel_owner = owner
+                combat:SetTarget(next_mob)
+            else
+                inst._yuna_duel_owner = nil
+            end
             if xp > 0 then Progress.Award(inst, xp) end
         elseif xp > 0 then
             Progress.Award(inst, xp)
@@ -762,13 +1056,25 @@ function Companion.Attach(cat)
         local bond = inst._yuna_bond
         if inst._yuna_pilot or not bond or not bond.owner or inst._yuna_den_home
             or inst._yuna_move or inst.components.health:IsDead() then return end
+        RecordRecentDamage(inst, data and data.damage)
+        local profile = bond.collar
         local target, attacker = inst._yuna_duel_target, data and data.attacker
         if attacker and attacker:IsValid() and attacker:HasTag("epic") then
             Flee(inst, attacker)
+        elseif profile and not profile.hunt and BattleTarget(attacker) then
+            Flee(inst, attacker)
         elseif BattleTarget(target) and not CanContinueDuel(inst, target) then
             Flee(inst, target)
-        elseif not BattleTarget(target) and BattleTarget(attacker) and not IsPrey(attacker) then
-            Flee(inst, attacker)
+        elseif not BattleTarget(target) and BattleTarget(attacker) then
+            if not IsPrey(attacker) or not HasHealthAdvantage(inst, attacker, NearbyOwner(inst)) then
+                Flee(inst, attacker)
+            end
+        elseif combat.target ~= nil and BattleTarget(combat.target) then
+            local best = PickBestTarget(inst, combat.target, NearbyOwner(inst))
+            if best and best ~= combat.target then
+                if inst._yuna_duel_target ~= nil then inst._yuna_duel_target = best end
+                combat:SetTarget(best)
+            end
         end
     end)
     local prox = cat.components.playerprox
@@ -828,12 +1134,14 @@ function Companion.Attach(cat)
     end
     cat:ListenForEvent("yuna_pilot_changed", SyncRetreatSpeed)
     cat:ListenForEvent("enterlimbo", function(inst)
+        inst._yuna_recent_hits = nil
         ClearMenuWait(inst)
         SyncRetreatSpeed(inst)
     end)
     cat:ListenForEvent("yuna_catcoon_retreat", ClearMenuWait)
     cat:ListenForEvent("onremove", ClearMenuWait)
     cat:ListenForEvent("death", function(inst)
+        inst._yuna_recent_hits = nil
         ClearMenuWait(inst)
         RemoveAdornment(inst)
         SyncRetreatSpeed(inst)

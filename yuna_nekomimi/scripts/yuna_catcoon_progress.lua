@@ -53,6 +53,12 @@ function Progress.MaxHealth(bond)
     return (TUNING.CATCOON_LIFE or 150) + HealthBonus(level)
 end
 
+function Progress.AttackPeriod(bond)
+    local level = math.clamp(bond and bond.level or 1, 1, MAX_LEVEL)
+    local base = TUNING.CATCOON_ATTACK_PERIOD or 2
+    return base - (level - 1) * (0.4 / (MAX_LEVEL - 1))
+end
+
 function Progress.Apply(cat)
     local bond = cat._yuna_bond
     if not bond or not bond.owner then return end
@@ -71,6 +77,9 @@ function Progress.Apply(cat)
     if combat and combat.SetDefaultDamage then
         cat._yuna_base_damage = cat._yuna_base_damage or combat.defaultdamage or TUNING.CATCOON_DAMAGE or 25
         combat:SetDefaultDamage(cat._yuna_base_damage + (level - 1) * DAMAGE_PER_LEVEL)
+    end
+    if combat and combat.SetAttackPeriod then
+        combat:SetAttackPeriod(Progress.AttackPeriod(bond))
     end
 end
 

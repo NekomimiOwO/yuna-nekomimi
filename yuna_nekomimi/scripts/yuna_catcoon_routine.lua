@@ -92,11 +92,16 @@ function Routine.Outside(cat)
     if not bond or not bond.owner or not bond.collar or bond.collar.order ~= "free"
         or cat._yuna_den_home or cat._yuna_pilot or cat._yuna_move or cat._yuna_fetch_ball
         or cat._yuna_homebound or cat.components.combat.target then return end
+    local health = cat.components.health
+    local low_hp = health ~= nil and (not health.IsDead or not health:IsDead())
+        and (health.maxhealth or 0) > 0
+        and (health.currenthealth or 0) <= health.maxhealth * .4
     if not bond.trip_at then Routine.Depart(bond) end
     local home = cat.components.homeseeker and cat.components.homeseeker.home
-    if Now() >= bond.trip_at and home and home:IsValid() and not home:HasAnyTag("fire", "burnt")
-        and not cat.sg:HasAnyStateTag("busy", "sleeping", "frozen", "panic", "trapped") then
+    if (low_hp or Now() >= bond.trip_at) and home and home:IsValid() and not home:HasAnyTag("fire", "burnt")
+        and not (cat.sg and cat.sg.HasAnyStateTag and cat.sg:HasAnyStateTag("busy", "sleeping", "frozen", "panic", "trapped")) then
         cat._yuna_homebound = true
+        if low_hp then bond.heal_to_full = true end
     end
 end
 
