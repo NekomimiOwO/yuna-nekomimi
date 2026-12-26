@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.62](versoes/yuna_nekomimi-2.0.62.zip)
+> **Pacote atual** — [Yuna 2.0.63](versoes/yuna_nekomimi-2.0.63.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 210 textos em cada idioma.
 
 ---
+
+## 2.0.63 — Remoção do kiting forçado e recuo rigoroso a 3 hits da morte
+
+- **Remoção do *kiting* forçado (`yuna_projection.lua`, `yuna_catcoon_companion.lua`).** Removidos `IsTamedCombatOrRetreat`, os hooks de `walk_start` (`WalkForward()`) e frame `22` de `attack` em `SGcatcoon`, além de `FindSafeKitePoint` e do nó `"Tactical kite during attack cooldown"` da `catcoonbrain`. Elimina o deslizamento visual e os saltos `pounceattack` desnecessários causados por afastar o Catcoon além do alcance corpo a corpo (`3 u`), preservando o `hiss` desativado em `pounceattack`, a fuga sem `hiss` e o ataque real contra `cattoyairborne` de combate.
+- **Recuo rigoroso a 3 hits da morte e `Checkmate` seguro (`yuna_catcoon_companion.lua`).** Removida a exceção otimista da Camada 5 que permitia continuar lutando abaixo de `3 × max_dmg` (o que fez o Catcoon ficar em `57 HP` e `32 HP` até morrer no último golpe contra um selvagem). Agora ele permanece na luta apenas enquanto estiver **acima de 3 golpes da morte** (`hp > 3 × max_dmg`) e seguro contra o dano de bando nos próximos **`4,5 s`**, e a Camada 1 (`Checkmate`) agora exige `hp > safety_floor` e que o inimigo único **não esteja no meio de uma animação de ataque** (`sg:HasStateTag("attack")`).
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `Remaining: False`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.0.63`, `68`), sintaxe Lua 5.1 (`42` arquivos), paridade `en`/`pt_BR` (`210` textos), `test_yuna_balance.lua` (`en`/`pt_BR`), `CatcoonDuelAntiHiss` (`S1_WIN 145.0/245.0`, `S1A_L1_SAFE RETREAT 75.0/200.0`, `S1B_VIDEO_L4_182 RETREAT 82.0/215`, `S1C_VIDEO_L4_HURT_RETREAT 70.0/215`, `S2_ASSIST_L4`, `S3_PEACEFUL_ANTIHISS`, `S4_UNIVERSAL_ANTIHISS`) e `ForecastBench` sem *kiting* forçado com **`0` mortes em todas as `62` lutas de Forecast**: **`L1_FORECAST` `15W/2R/0D`** (`avgWinHP=68,9%`), **`L10_FORECAST` `16W/6R/0D`** (`avgWinHP=82,9%`) e **`MIX_FORECAST` `16W/5R/0D`** (`avgWinHP=69,7%`).
 
 ## 2.0.62 — Vida base do Catcoon domesticado (200–455 HP), IA híbrida de recuo, duelos contra Catcoon selvagem e fallback universal anti-hiss
 

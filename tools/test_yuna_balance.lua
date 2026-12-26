@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.62" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.63" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -6221,11 +6221,13 @@ do
     tcat.components.health.currenthealth = 99
     assert(Companion.HasHealthAdvantage(tcat, pig, nil) == false, "L1 (99 HP) vs 1 pigman must retreat at <=3 hits")
 
-    -- Path A win-forecast finishes low-HP wild Catcoon even at <=3 hits.
+    -- Safe Checkmate finishes a 1-hit low-HP wild Catcoon when it is on cooldown, not when both are ready.
     local wc_low = mk_mob("catcoon", { "smallcreature", "catcoon" }, 25, 25, 2.0, 2, 0)
     tcat.components.health.currenthealth = 75
     nearby = { wc_low }
-    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == true, "L1 (75 HP) should finish 25 HP wild catcoon")
+    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == false, "L1 (75 HP) must retreat if wild catcoon is ready to strike")
+    wc_low.components.combat.GetCooldown = function() return 1.0 end
+    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == true, "L1 (75 HP) should Checkmate 25 HP wild catcoon on cooldown")
 
     -- Lv 10 hybrid assists while healthy and retreats at <=3 hits on unwinnable heavy hitters.
     tcat._yuna_bond.level = 10
@@ -6294,19 +6296,8 @@ do
     tcat.components.health.currenthealth = 150
     assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L20 (150 HP) vs tallbird must retreat at <=3 hits")
 
-    -- 4) FindSafeKitePoint dodges sideways when enemy B is behind, and returns nil when surrounded.
-    local eA = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 2, 0)
-    local eB = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, -2.5, 0)
-    nearby = { eA, eB }
-    local kp = Companion.FindSafeKitePoint(tcat, eA)
-    local dA = kp and math.sqrt((kp.x - 2) ^ 2 + kp.z ^ 2) or 0
-    local dB = kp and math.sqrt((kp.x + 2.5) ^ 2 + kp.z ^ 2) or 0
-    assert(kp ~= nil and math.abs(kp.z) > 1.0 and dA >= 2.5 and dB > 2.5, "must dodge sideways away from both A and B")
-
-    local eN = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 0, 2.5)
-    local eS = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 0, -2.5)
-    nearby = { eA, eB, eN, eS }
-    assert(Companion.FindSafeKitePoint(tcat, eA) == nil, "surrounded on 4 sides must return nil")
+    -- 4) Forced kiting removed: Companion.FindSafeKitePoint must be nil.
+    assert(Companion.FindSafeKitePoint == nil, "FindSafeKitePoint must be removed in 2.0.63")
 
     -- 5) Multi-mob duel handoff: killing sp1 while sp2 is engaged transfers _yuna_duel_target to sp2.
     local duel_owner = entity("yuna")
@@ -6669,7 +6660,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     assert(client_den._yuna_home_label.Label.enabled == true)
     assert(client_den._yuna_home_label.Label.text == (pt and "Casa de flt:Mochi" or "flt:Mochi's Home"))
 
-    -- 5) Kiting stategraph fixes: walk_start calls WalkForward() and attack frame-22 frees busy/attack tags in tamed combat/retreat.
+    -- 5) v2.0.63: Forced kiting removed from SGcatcoon; pounceattack hiss skip preserved.
     local old_te = TimeEvent
     local old_vec3 = Vector3
     local old_map = TheWorld.Map
@@ -6683,63 +6674,24 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
             pounceplayaction = { onenter = noop },
             walk_start = { onenter = noop },
             attack = { timeline = { TimeEvent(16 * FRAMES, noop) } },
-            pounceattack = { onenter = noop },
+            pounceattack = { onenter = function(inst) inst.hiss = true end },
         },
     }
     graph_hooks.catcoon(kgraph)
     local wf_calls = 0
-    local removed_tags = {}
     local kcat = entity("catcoon")
     kcat.components.locomotor = { WalkForward = function() wf_calls = wf_calls + 1 end }
-    kcat.components.combat = { target = nil }
-    kcat.sg = {
-        currentstate = { name = "attack" },
-        RemoveStateTag = function(_, tg) removed_tags[tg] = true end,
-    }
-    assert(#kgraph.states.attack.timeline == 2 and kgraph.states.attack.timeline[2].time == 22 * FRAMES)
-    -- Wild catcoon: untouched
-    kgraph.states.walk_start.onenter(kcat)
-    kgraph.states.attack.timeline[2].fn(kcat)
-    assert(wf_calls == 0 and not removed_tags.busy and not removed_tags.attack)
-    -- Tamed calm catcoon: untouched
+    kcat.components.combat = { target = hound1 }
     kcat._yuna_bond = { owner = "KU_K" }
+    assert(#kgraph.states.attack.timeline == 1, "attack frame-22 kiting cancel must be removed")
     kgraph.states.walk_start.onenter(kcat)
-    kgraph.states.attack.timeline[2].fn(kcat)
-    assert(wf_calls == 0 and not removed_tags.busy and not removed_tags.attack)
-    -- Tamed in combat: WalkForward + removes busy/attack tags
-    kcat.components.combat.target = hound1
-    kgraph.states.walk_start.onenter(kcat)
-    kgraph.states.attack.timeline[2].fn(kcat)
-    assert(wf_calls == 1 and removed_tags.busy and removed_tags.attack)
-    -- Possessed in combat: untouched
-    removed_tags = {}
-    kcat._yuna_pilot = owner
-    kgraph.states.walk_start.onenter(kcat)
-    kgraph.states.attack.timeline[2].fn(kcat)
-    assert(wf_calls == 1 and not removed_tags.busy and not removed_tags.attack)
-    kcat._yuna_pilot = nil
-    -- Tamed retreating: WalkForward + removes busy/attack tags
-    kcat.components.combat.target = nil
+    assert(wf_calls == 0, "walk_start must not force WalkForward() in 2.0.63")
     kcat._yuna_bond.retreating = true
     kgraph.states.walk_start.onenter(kcat)
-    kgraph.states.attack.timeline[2].fn(kcat)
-    assert(wf_calls == 2 and removed_tags.busy and removed_tags.attack)
-
-    -- FindSafeKitePoint respects step=2.2 and keeps target within dt<=3.8 (inside CATCOON_ATTACK_RANGE=4.0).
-    local lone_mob = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0)
-    lone_mob.Transform = { GetWorldPosition = function() return 1.5, 0, 0 end }
-    nearby = { lone_mob }
-    local kpt = Companion.FindSafeKitePoint(kcat, lone_mob)
-    assert(kpt ~= nil)
-    local kdt = math.sqrt((kpt.x - 1.5) ^ 2 + kpt.z ^ 2)
-    assert(kdt >= 2.2 and kdt <= 3.8, "kite point must stay inside attack range (got " .. tostring(kdt) .. ")")
-    -- Enemy at 2.0 u: pushing straight back by 2.2 u would be 4.2 u (> 3.8), so candidate must angle sideways <= 3.8 u.
-    lone_mob.Transform = { GetWorldPosition = function() return 2.0, 0, 0 end }
-    local kpt2 = Companion.FindSafeKitePoint(kcat, lone_mob)
-    if kpt2 ~= nil then
-        local kdt2 = math.sqrt((kpt2.x - 2.0) ^ 2 + kpt2.z ^ 2)
-        assert(kdt2 <= 3.8, "angled kite point must stay <= 3.8 u (got " .. tostring(kdt2) .. ")")
-    end
+    assert(wf_calls == 0, "walk_start must not force WalkForward() during retreat either")
+    kcat.hiss = false
+    kgraph.states.pounceattack.onenter(kcat)
+    assert(kcat.hiss == false, "tamed pounceattack must still suppress random hiss")
     -- 6) Wild unbonded catcoon duel & universal anti-hiss fallback in "attacked".
     local function reset_cat(lv, hunt)
         cat._yuna_bond.level = lv
@@ -6860,6 +6812,33 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         "L1 (200 HP) Hunt Kitty must defend itself against 1 wild catcoon")
     assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
 
+    -- (8) v2.0.63: Strict 3-hit retreat & safe Checkmate (no optimistic gamble below 3 hits or mid-swing).
+    reset_cat(4, true)
+    wc1.components.health.currenthealth = 75
+    wc1.components.combat.target = cat
+    wc1.components.combat.GetCooldown = function() return 1.5 end
+    wc1.sg = { HasStateTag = no }
+    cat.components.combat.GetCooldown = function() return 0 end
+    cat.components.health.currenthealth = 57
+    nearby = { wc1 }
+    assert(Companion.HasHealthAdvantage(cat, wc1, nil) == false,
+        "L4 at 57 HP vs 75 HP wild catcoon must retreat at <=3 hits")
+    wc1.components.health.currenthealth = 25
+    cat.components.health.currenthealth = 75
+    assert(Companion.HasHealthAdvantage(cat, wc1, nil) == true,
+        "L4 at 75 HP vs non-swinging 25 HP wild catcoon should Checkmate")
+    wc1.sg = { HasStateTag = function(_, tg) return tg == "attack" end }
+    assert(Companion.HasHealthAdvantage(cat, wc1, nil) == false,
+        "Checkmate must refuse when lone enemy is mid-swing")
+    wc1.sg = { HasStateTag = no }
+    cat.components.health.currenthealth = 15
+    assert(Companion.HasHealthAdvantage(cat, wc1, nil) == false,
+        "Checkmate must refuse at or below safety_floor")
+    wc1.components.health.currenthealth = 150
+    wc1.components.combat.GetCooldown = nil
+    wc1.sg = nil
+    cat.components.combat.GetCooldown = nil
+
     TimeEvent = old_te
     Vector3 = old_vec3
     TheWorld.Map = old_map
@@ -6870,4 +6849,4 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     ACTIONS, BufferedAction = old_actions, old_buffered
     ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
 end)()
-print("OK: v2.0.62 additions (200-455 HP curve, wild catcoon duels, universal anti-hiss fallback)")
+print("OK: v2.0.63 additions (no forced kiting, strict 3-hit retreat, safe Checkmate, 200-455 HP, wild duels, anti-hiss)")

@@ -587,13 +587,14 @@ local function HasHealthAdvantage(cat, enemy, owner)
         local m_hitrange = (m_combat and (m_combat.hitrange or m_combat.attackrange)) or 2.5
         local base_period = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
         local dist = (cat.GetDistanceSqToInst and math.sqrt(cat:GetDistanceSqToInst(mob))) or 2.0
+        local attacking = mob.sg ~= nil and mob.sg.HasStateTag ~= nil and mob.sg:HasStateTag("attack") or false
         local cycle_free = EffectiveMobCycle(mob, false)
         local cycle_focus = EffectiveMobCycle(mob, true)
         local dps_est = m_dmg / cycle_free
         local score = dps_est > 0 and (m_hp / dps_est) or math.huge
         table.insert(entries, {
             hp = m_hp, dmg = m_dmg, cd = m_cd, hitrange = m_hitrange, base_period = base_period,
-            dist = dist, cycle_free = cycle_free, cycle_focus = cycle_focus, score = score,
+            dist = dist, attacking = attacking, cycle_free = cycle_free, cycle_focus = cycle_focus, score = score,
         })
     end
     table.sort(entries, function(a, b)
@@ -601,8 +602,11 @@ local function HasHealthAdvantage(cat, enemy, owner)
         return a.hp < b.hp
     end)
 
+    local safety_floor = math.max(15, health.maxhealth * 0.10)
+
     -- Layer 1: Checkmate (guaranteed 1-hit kill before the lone enemy can strike).
-    if #entries == 1 and entries[1].hp <= cat_dmg
+    if #entries == 1 and health.currenthealth > safety_floor and not entries[1].attacking
+        and entries[1].hp <= cat_dmg
         and cat_cd + CAT_SWING_WINDUP < entries[1].cd + MOB_SWING_WINDUP then
         return true
     end
@@ -616,7 +620,6 @@ local function HasHealthAdvantage(cat, enemy, owner)
         end
     end
     local escape_buffer = max_dmg * 0.5
-    local safety_floor = math.max(15, health.maxhealth * 0.10)
     if burst > 0 and health.currenthealth <= burst + escape_buffer + math.max(10, health.maxhealth * 0.06) then
         return false
     end
@@ -624,8 +627,8 @@ local function HasHealthAdvantage(cat, enemy, owner)
         return false
     end
 
-    -- Layer 3: Discrete turn-by-turn hit forecast + near-term pack horizon (O(N), zero per-frame cost).
-    local elapsed, expected, raw_dps, near_dmg = 0, 0, 0, 0
+    -- Layer 3: Near-term pack horizon (O(N), zero per-frame cost).
+    local elapsed, raw_dps, near_dmg = 0, 0, 0
     for k, e in ipairs(entries) do
         local prev_elapsed = elapsed
         local hits_k = math.ceil(e.hp / cat_dmg)
@@ -638,21 +641,6 @@ local function HasHealthAdvantage(cat, enemy, owner)
             raw_dps = raw_dps + (e.dmg / e.base_period)
             local walk_delay = e.dist > e.hitrange and math.min(1.5, (e.dist - e.hitrange) / 5.0) or 0
             local first_hit = e.cd + MOB_SWING_WINDUP + walk_delay
-            if elapsed > first_hit then
-                local n_hits = 1
-                if prev_elapsed > first_hit then
-                    local free_span = prev_elapsed - first_hit
-                    local free_hits = math.floor(free_span / e.cycle_free)
-                    n_hits = n_hits + free_hits
-                    local next_t = first_hit + (free_hits + 1) * e.cycle_free
-                    if elapsed > next_t then
-                        n_hits = n_hits + 1 + math.floor((elapsed - next_t) / e.cycle_focus)
-                    end
-                else
-                    n_hits = n_hits + math.floor((elapsed - first_hit) / e.cycle_focus)
-                end
-                expected = expected + n_hits * e.dmg
-            end
             local win_t = math.min(elapsed, NEAR_THREAT_HORIZON)
             if win_t > first_hit then
                 local n_near = 1
@@ -679,18 +667,12 @@ local function HasHealthAdvantage(cat, enemy, owner)
         local normal_two_hit_dps = recent_count == 2 and (2 * max_dmg / RECENT_DPS_WINDOW) or 0
         local dps_ref = math.max(raw_dps, normal_two_hit_dps)
         if real_dps > dps_ref * 1.25 and elapsed > 0 then
-            local avg_factor = (#entries + 1) / (2 * #entries)
             local scale = math.min(2.5, real_dps / dps_ref)
-            expected = math.max(expected * scale, real_dps * elapsed * avg_factor)
             near_dmg = math.max(near_dmg * scale, real_dps * math.min(elapsed, NEAR_THREAT_HORIZON))
         end
     end
 
-    -- Layer 5: Hybrid decision — stay if full-fight forecast wins, OR while
-    -- above 3 hits from death and the attacking pack cannot kill Kitty soon.
-    if health.currenthealth - expected >= safety_floor then
-        return true
-    end
+    -- Layer 5: Strict 3-hit & near-term pack rule (no optimistic override below 3 hits).
     return health.currenthealth > max_dmg * RETREAT_HITS_BUFFER
         and health.currenthealth - near_dmg > safety_floor + escape_buffer
 end
@@ -725,76 +707,6 @@ local function PickBestTarget(cat, current, owner)
     return best
 end
 
-local function FindSafeKitePoint(cat, target)
-    if not cat or not target or not target:IsValid() or not cat.Transform or not target.Transform then
-        return nil
-    end
-    local cx, _, cz = cat.Transform:GetWorldPosition()
-    local owner = NearbyOwner(cat)
-    local threats = { target }
-    local seen = { [target] = true }
-    if TheSim and TheSim.FindEntities then
-        for _, mob in ipairs(TheSim:FindEntities(cx, 0, cz, 9, { "_health" }, UNSAFE_TARGET)) do
-            if not seen[mob] and mob ~= cat and BattleTarget(mob) and IsDangerousAttacker(mob) then
-                local m_combat = mob.components.combat
-                if m_combat.target == cat or (owner ~= nil and m_combat.target == owner)
-                    or mob:HasAnyTag("hostile", "monster") then
-                    seen[mob] = true
-                    table.insert(threats, mob)
-                end
-            end
-        end
-    end
-    local rx, rz, cur_min_d = 0, 0, math.huge
-    local cur_dists = {}
-    for _, mob in ipairs(threats) do
-        local mx, _, mz = mob.Transform:GetWorldPosition()
-        local dx, dz = cx - mx, cz - mz
-        local dsq = dx * dx + dz * dz
-        local d = math.sqrt(dsq)
-        cur_dists[mob] = d
-        if d < cur_min_d then cur_min_d = d end
-        local w = mob == target and 1.5 or 1.0
-        local denom = math.max(0.25, dsq)
-        rx = rx + w * dx / denom
-        rz = rz + w * dz / denom
-    end
-    if rx == 0 and rz == 0 then return nil end
-    local base = math.atan2(rz, rx)
-    local step = 2.2
-    local offsets = { 0, 35, -35, 70, -70, 110, -110 }
-    local tx, _, tz = target.Transform:GetWorldPosition()
-    local best_x, best_z, best_min_d
-    for _, deg in ipairs(offsets) do
-        local a = base + math.rad(deg)
-        local px, pz = cx + math.cos(a) * step, cz + math.sin(a) * step
-        local passable = not TheWorld or not TheWorld.Map or not TheWorld.Map.IsPassableAtPoint
-            or TheWorld.Map:IsPassableAtPoint(px, 0, pz)
-        local dt = math.sqrt((px - tx) * (px - tx) + (pz - tz) * (pz - tz))
-        if passable and dt <= 3.8 then
-            local min_d, safe = math.huge, true
-            for _, mob in ipairs(threats) do
-                local mx, _, mz = mob.Transform:GetWorldPosition()
-                local d = math.sqrt((px - mx) * (px - mx) + (pz - mz) * (pz - mz))
-                if mob ~= target and d < cur_dists[mob] - 0.1 then
-                    safe = false
-                    break
-                end
-                if d < min_d then min_d = d end
-            end
-            if safe and min_d >= 2.2 and min_d > cur_min_d + 0.25
-                and (best_min_d == nil or min_d > best_min_d) then
-                best_x, best_z, best_min_d = px, pz, min_d
-            end
-        end
-    end
-    if best_x ~= nil then
-        return Vector3(best_x, 0, best_z)
-    end
-    return nil
-end
-
-Companion.FindSafeKitePoint = FindSafeKitePoint
 Companion.HasHealthAdvantage = HasHealthAdvantage
 
 local function CombatSpeedMult(cat)
@@ -978,11 +890,9 @@ function Companion.ConfigureBrain(brain)
         return Vector3(profile.x, 0, profile.z)
     end, 2))
     stop.parent = root
-    local follow_idx, chase_idx
+    local follow_idx
     for i, node in ipairs(root.children) do
-        if node.name == "ChaseAndAttack" and chase_idx == nil then
-            chase_idx = i
-        elseif node.name == "Follow" and follow_idx == nil then
+        if node.name == "Follow" and follow_idx == nil then
             local base_target = node.target_dist or 6
             local base_max = node.max_dist or 25
             local function IsYunaFollower(inst)
@@ -1029,48 +939,6 @@ function Companion.ConfigureBrain(brain)
     end
     if follow_idx ~= nil then
         table.insert(root.children, follow_idx, stop)
-        if chase_idx ~= nil and chase_idx >= follow_idx then
-            chase_idx = chase_idx + 1
-        end
-    end
-    if chase_idx ~= nil and ActionNode ~= nil then
-        local kite = WhileNode(function()
-            local bond = cat._yuna_bond
-            if not bond or not bond.owner or cat._yuna_pilot or bond.retreating
-                or cat._yuna_homebound or cat._yuna_move or cat._yuna_den_home
-                or EvadeTarget(cat) ~= nil then
-                return false
-            end
-            local combat = cat.components and cat.components.combat
-            local target = combat and combat.target
-            if not target or not BattleTarget(target) or not IsDangerousAttacker(target) then
-                return false
-            end
-            if not (combat.InCooldown and combat:InCooldown())
-                or (combat.GetCooldown ~= nil and combat:GetCooldown() < 0.25) then
-                return false
-            end
-            if cat.sg and cat.sg.HasAnyStateTag and cat.sg:HasAnyStateTag("busy", "attack", "jumping") then
-                return false
-            end
-            local t_combat = target.components.combat
-            local max_d = math.min(5.0, math.max(3.6, (t_combat.hitrange or t_combat.attackrange or 2) + 1.6))
-            if not cat.IsNear or not cat:IsNear(target, max_d) then
-                return false
-            end
-            local pt = FindSafeKitePoint(cat, target)
-            if pt == nil then return false end
-            cat._yuna_kite_pt = pt
-            return true
-        end, "Tactical kite during attack cooldown", ActionNode(function()
-            local pt = cat._yuna_kite_pt
-            cat._yuna_kite_pt = nil
-            if pt ~= nil and cat.components.locomotor and cat.components.locomotor.GoToPoint then
-                cat.components.locomotor:GoToPoint(pt, nil, true)
-            end
-        end))
-        kite.parent = root
-        table.insert(root.children, chase_idx, kite)
     end
 end
 
