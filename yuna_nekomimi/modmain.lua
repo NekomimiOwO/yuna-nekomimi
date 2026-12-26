@@ -214,6 +214,7 @@ local Companion = require("yuna_catcoon_companion")
 Bond.OnActivity = Companion.Activity
 Bond.OnCollarChanged = Companion.Refresh
 Bond.OnGoingHome = Companion.GoingHome
+Bond.OnRetreatChanged = Companion.SyncRetreatSpeed
 Bond.MayFollow = Companion.MayFollow
 Bond.IsGift = Companion.IsGift
 Bond.OnGift = Companion.GivenGift

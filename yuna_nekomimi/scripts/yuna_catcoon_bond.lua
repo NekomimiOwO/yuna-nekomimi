@@ -353,6 +353,7 @@ Tick = function(cat)
             end
         end
         Routine.Outside(cat)
+        if Bond.OnRetreatChanged then Bond.OnRetreatChanged(cat) end
     end
     UpdatePetTag(cat)
     if cat._yuna_den_home then return end
@@ -486,6 +487,7 @@ function Bond.ConfigureBrain(brain)
         end
         inst._yuna_homebound = nil
         if inst._yuna_bond then inst._yuna_bond.retreating = nil end
+        if Bond.OnRetreatChanged then Bond.OnRetreatChanged(inst) end
     end, "Return to hollow stump", true)
     return_home.parent = root
     -- Finish the trip before ordinary following, toys and wandering.

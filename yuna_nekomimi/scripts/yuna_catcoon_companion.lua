@@ -13,7 +13,9 @@ local PREY = { "smallcreature" }
 local DO_NOT_HUNT = { "player", "catcoon", "monster", "hostile", "epic", "companion",
     "wall", "structure", "flight", "INLIMBO", "notarget", "invisible" }
 local MENU_HOLD_SECONDS = 30
-local BattleTarget, EvadeTarget, ClearMenuWait, MenuWaitOwner
+local RETREAT_SPEED_KEY = "yuna_catcoon_retreat"
+local RETREAT_SPEED_MULT = 2.0
+local BattleTarget, EvadeTarget, SyncRetreatSpeed, ClearMenuWait, MenuWaitOwner
 
 local function GetOwner(cat)
     return cat._yuna_bond and cat._yuna_bond.owner
@@ -195,6 +197,7 @@ function Companion.Refresh(cat)
     end
     if not profile then
         RemoveAdornment(cat)
+        SyncRetreatSpeed(cat)
         return
     end
     if not cat:HasTag("yuna_collared") then
@@ -204,6 +207,7 @@ function Companion.Refresh(cat)
     if cat.components.named == nil then cat:AddComponent("named") end
     cat.components.named:SetName(Profile(cat).name, GetOwner(cat))
     UpdateVisibility(cat)
+    SyncRetreatSpeed(cat)
 end
 
 local function LocalPlayerCanUse(cat, player)
@@ -396,6 +400,8 @@ function Companion.Command(player, guid, command, text)
     end
     cat._yuna_bond.retreating = nil
     cat._yuna_evade_target = nil
+    cat._yuna_evade_until = nil
+    SyncRetreatSpeed(cat)
     if command == "home" then
         cat._yuna_duel_target = nil
         cat.components.combat:DropTarget()
@@ -441,6 +447,7 @@ function Companion.GoingHome(cat, bond)
         bond.retreating = nil
         Routine.Shelter(bond)
     end
+    SyncRetreatSpeed(cat)
 end
 
 local UNSAFE_TARGET = { "epic", "player", "companion", "catcoon", "structure", "wall", "INLIMBO", "notarget" }
@@ -483,9 +490,49 @@ local function HasHealthAdvantage(cat, enemy, owner)
     return health.currenthealth > enemy_hp + (count > 1 and damage * .5 or 0)
 end
 
+local function IsRetreating(cat)
+    local bond = cat and cat._yuna_bond
+    if not cat or not cat:IsValid() or not bond or not bond.owner
+        or cat._yuna_pilot or cat._yuna_den_home
+        or (cat.IsInLimbo and cat:IsInLimbo())
+        or (cat.components.health and cat.components.health:IsDead()) then
+        return false
+    end
+    if bond.retreating and cat._yuna_homebound then
+        return true
+    end
+    local target = cat._yuna_evade_target
+    if target ~= nil and (not target:IsValid() or (cat._yuna_evade_until or 0) <= GetTime()) then
+        cat._yuna_evade_target, cat._yuna_evade_until = nil, nil
+        return false
+    end
+    return target ~= nil
+end
+
+SyncRetreatSpeed = function(cat)
+    local locomotor = cat and cat.components and cat.components.locomotor
+    if not locomotor then return end
+    if IsRetreating(cat) then
+        if locomotor.SetExternalSpeedMultiplier then
+            locomotor:SetExternalSpeedMultiplier(cat, RETREAT_SPEED_KEY, RETREAT_SPEED_MULT)
+        end
+    elseif locomotor.RemoveExternalSpeedMultiplier then
+        locomotor:RemoveExternalSpeedMultiplier(cat, RETREAT_SPEED_KEY)
+    end
+end
+
+Companion.SyncRetreatSpeed = SyncRetreatSpeed
+
 EvadeTarget = function(cat)
     local target = cat._yuna_evade_target
-    return target and target:IsValid() and cat._yuna_evade_until > GetTime() and target or nil
+    if target and target:IsValid() and (cat._yuna_evade_until or 0) > GetTime() then
+        return target
+    end
+    if cat._yuna_evade_target ~= nil or cat._yuna_evade_until ~= nil then
+        cat._yuna_evade_target, cat._yuna_evade_until = nil, nil
+        SyncRetreatSpeed(cat)
+    end
+    return nil
 end
 
 ClearMenuWait = function(cat)
@@ -542,12 +589,18 @@ local function Flee(cat, threat)
         cat._yuna_homebound = true
     else
         cat._yuna_evade_target, cat._yuna_evade_until = threat, GetTime() + 8
+        cat:DoTaskInTime(8.1, SyncRetreatSpeed)
     end
+    SyncRetreatSpeed(cat)
     cat:PushEvent("yuna_catcoon_retreat")
     cat.components.combat:DropTarget()
     local sleeper = cat.components.sleeper
     if bond.retreating then cat.components.follower:StopFollowing() end
     if sleeper and sleeper:IsAsleep() then sleeper:WakeUp() end
+    if cat.sg and cat.sg.currentstate and cat.sg.currentstate.name == "hiss" then
+        cat.hiss = false
+        cat.sg:GoToState("idle")
+    end
 end
 
 function Companion.ConfigureBrain(brain)
@@ -773,12 +826,17 @@ function Companion.Attach(cat)
         end
         return prefab
     end
-    cat:ListenForEvent("enterlimbo", ClearMenuWait)
+    cat:ListenForEvent("yuna_pilot_changed", SyncRetreatSpeed)
+    cat:ListenForEvent("enterlimbo", function(inst)
+        ClearMenuWait(inst)
+        SyncRetreatSpeed(inst)
+    end)
     cat:ListenForEvent("yuna_catcoon_retreat", ClearMenuWait)
     cat:ListenForEvent("onremove", ClearMenuWait)
     cat:ListenForEvent("death", function(inst)
         ClearMenuWait(inst)
         RemoveAdornment(inst)
+        SyncRetreatSpeed(inst)
     end)
 end
 

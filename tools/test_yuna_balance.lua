@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.4" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.5" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -5645,3 +5645,194 @@ do
     TheSim = old_sim
 end
 print("OK: Mosling spinning WASD steering, clicked/hostile targeting, and keeptargetfn restore")
+
+-- v2.0.5: Retreating/homebound/evading tamed Catcoon skips hiss stun-lock and gets 2x flee speed.
+do
+    -- 1) Spirit.ConfigureCatcoon skips hiss only while piloted or retreating/homebound/evading.
+    local raw_hisses = 0
+    local rgraph = { states = {
+        hiss = { onenter = function() raw_hisses = raw_hisses + 1 end },
+        pawgroundaction = { onenter = function() end },
+        pounceplayaction = { onenter = function() end },
+    } }
+    graph_hooks.catcoon(rgraph)
+    local cleared = 0
+    local rcat = entity("catcoon")
+    rcat.sg = { currentstate = { name = "idle" } }
+    function rcat.sg:GoToState(name)
+        self.currentstate.name = name
+        if rgraph.states[name] and rgraph.states[name].onenter then
+            rgraph.states[name].onenter(rcat)
+        end
+    end
+    rcat.ClearBufferedAction = function() cleared = cleared + 1 end
+
+    -- Wild or calm tamed Catcoon keeps native hiss.
+    rcat.sg:GoToState("hiss")
+    assert(raw_hisses == 1 and rcat.sg.currentstate.name == "hiss")
+    rcat._yuna_bond = { owner = "u_yuna" }
+    rcat.sg:GoToState("hiss")
+    assert(raw_hisses == 2 and rcat.sg.currentstate.name == "hiss")
+
+    -- Retreating, homebound, and active evade skip hiss without clearing buffered action.
+    rcat._yuna_bond.retreating = true
+    rcat.hiss = true
+    rcat.sg:GoToState("hiss")
+    assert(raw_hisses == 2 and rcat.sg.currentstate.name == "idle" and not rcat.hiss and cleared == 0)
+
+    rcat._yuna_bond.retreating = nil
+    rcat._yuna_homebound = true
+    rcat.hiss = true
+    rcat.sg:GoToState("hiss")
+    assert(raw_hisses == 2 and rcat.sg.currentstate.name == "idle" and not rcat.hiss and cleared == 0)
+
+    rcat._yuna_homebound = nil
+    rcat._yuna_evade_target = entity("spider")
+    rcat._yuna_evade_until = GetTime() + 5
+    rcat.hiss = true
+    rcat.sg:GoToState("hiss")
+    assert(raw_hisses == 2 and rcat.sg.currentstate.name == "idle" and not rcat.hiss and cleared == 0)
+
+    -- Expired evade restores native hiss.
+    rcat._yuna_evade_until = GetTime() - 1
+    rcat.sg:GoToState("hiss")
+    assert(raw_hisses == 3 and rcat.sg.currentstate.name == "hiss")
+
+    -- 2) Companion Flee exits active hiss, applies 2.0x retreat speed, and cleans up across transitions.
+    local old_ents = Ents
+    local old_time = GetTime
+    local tnow = 100
+    GetTime = function() return tnow end
+    local Companion = package.loaded["yuna_catcoon_companion"]
+    local Bond = package.loaded["yuna_catcoon_bond"]
+    local old_on_retreat = Bond.OnRetreatChanged
+    Bond.OnRetreatChanged = Companion.SyncRetreatSpeed
+
+    local owner = entity("yuna")
+    owner.userid = "u_retreat"
+    owner.components.leader = { AddFollower = noop }
+    owner.components.age = { GetAge = function() return 100 end }
+    owner.components.talker = { Say = noop }
+
+    local stump = entity("catcoonden")
+    stump:AddTag("catcoonden")
+    local spider = entity("spider")
+    spider:AddTag("hostile")
+    spider.components.health = { currenthealth = 100, maxhealth = 100, IsDead = no }
+    spider.components.combat = { defaultdamage = 20 }
+
+    local fcat = entity("catcoon")
+    fcat.GUID = 99051
+    fcat.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+    local speed_mults = {}
+    local scheduled = {}
+    fcat.DoTaskInTime = function(_, dt, fn) table.insert(scheduled, { at = tnow + dt, fn = fn }) end
+    fcat.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no, IsHurt = no }
+    fcat.components.combat = {
+        target = nil,
+        DropTarget = function(self) self.target = nil end,
+        CalcDamage = function() return 25 end,
+    }
+    fcat.components.follower = { GetLeader = function() return nil end, StopFollowing = noop }
+    fcat.components.homeseeker = { home = stump }
+    fcat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+    fcat.components.locomotor = {
+        SetExternalSpeedMultiplier = function(_, src, key, val)
+            speed_mults[key] = { src = src, val = val }
+        end,
+        RemoveExternalSpeedMultiplier = function(_, src, key)
+            speed_mults[key] = nil
+        end,
+    }
+    fcat.components.named = { SetName = noop }
+    fcat.sg = {
+        currentstate = { name = "hiss" },
+        GoToState = function(self, name) self.currentstate.name = name end,
+        HasAnyStateTag = no,
+    }
+    fcat.hiss = true
+    fcat._yuna_bond = {
+        owner = owner.userid,
+        collar = { order = "follow", hunt = false },
+        players = { [owner.userid] = { trust = 100, contentment = 100 } },
+    }
+    fcat._yuna_show_name = { set = noop, value = function() return false end }
+    fcat.IsNear = yes
+    fcat.IsInLimbo = no
+    fcat.PushEvent = function(self, ev, data)
+        if self._handlers and self._handlers[ev] then
+            for _, fn in ipairs(self._handlers[ev]) do fn(self, data) end
+        end
+    end
+    fcat.ListenForEvent = function(self, ev, fn)
+        self._handlers = self._handlers or {}
+        self._handlers[ev] = self._handlers[ev] or {}
+        table.insert(self._handlers[ev], fn)
+    end
+    fcat.RemoveEventCallback = noop
+    fcat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    Ents = { [fcat.GUID] = fcat }
+
+    Companion.Attach(fcat)
+    -- First hit while already in hiss -> Flee exits hiss immediately and enables 2.0x speed.
+    fcat:PushEvent("attacked", { attacker = spider })
+    assert(fcat._yuna_bond.retreating == true and fcat._yuna_homebound == true)
+    assert(fcat.sg.currentstate.name == "idle" and not fcat.hiss)
+    assert(speed_mults.yuna_catcoon_retreat and speed_mults.yuna_catcoon_retreat.val == 2.0)
+
+    -- yuna_pilot_changed clears speed during possession and Refresh restores it after release.
+    fcat._yuna_pilot = owner
+    fcat:PushEvent("yuna_pilot_changed")
+    assert(speed_mults.yuna_catcoon_retreat == nil)
+    fcat._yuna_pilot = nil
+    Companion.Refresh(fcat)
+    assert(speed_mults.yuna_catcoon_retreat and speed_mults.yuna_catcoon_retreat.val == 2.0)
+
+    -- GoingHome clears retreating and removes speed multiplier.
+    Companion.GoingHome(fcat, fcat._yuna_bond)
+    assert(fcat._yuna_bond.retreating == nil and fcat._yuna_homebound == nil)
+    assert(speed_mults.yuna_catcoon_retreat == nil)
+
+    -- Re-trigger retreat then Command("follow") removes speed multiplier.
+    fcat:PushEvent("attacked", { attacker = spider })
+    assert(speed_mults.yuna_catcoon_retreat and speed_mults.yuna_catcoon_retreat.val == 2.0)
+    Companion.Command(owner, fcat.GUID, "follow")
+    assert(fcat._yuna_bond.retreating == nil and speed_mults.yuna_catcoon_retreat == nil)
+
+    -- Death clears speed multiplier.
+    fcat:PushEvent("attacked", { attacker = spider })
+    assert(speed_mults.yuna_catcoon_retreat and speed_mults.yuna_catcoon_retreat.val == 2.0)
+    fcat.components.health.IsDead = yes
+    fcat:PushEvent("death")
+    assert(speed_mults.yuna_catcoon_retreat == nil)
+    fcat.components.health.IsDead = no
+    fcat._yuna_bond.retreating = nil
+    fcat._yuna_homebound = nil
+
+    -- No safe stump -> evade mode grants 2.0x speed and clears on expiry task.
+    fcat.components.homeseeker.home = nil
+    fcat.sg.currentstate.name = "hiss"
+    fcat.hiss = true
+    fcat:PushEvent("attacked", { attacker = spider })
+    assert(fcat._yuna_evade_target == spider and fcat.sg.currentstate.name == "idle" and not fcat.hiss)
+    assert(speed_mults.yuna_catcoon_retreat and speed_mults.yuna_catcoon_retreat.val == 2.0)
+    tnow = 109
+    for _, job in ipairs(scheduled) do
+        if job.at <= tnow then job.fn(fcat) end
+    end
+    assert(speed_mults.yuna_catcoon_retreat == nil and fcat._yuna_evade_target == nil)
+
+    -- Lost/burnt stump cleared via SyncRetreatSpeed when bond.retreating/homebound are cleared.
+    fcat.components.homeseeker.home = stump
+    fcat:PushEvent("attacked", { attacker = spider })
+    assert(speed_mults.yuna_catcoon_retreat and speed_mults.yuna_catcoon_retreat.val == 2.0)
+    fcat._yuna_homebound = nil
+    fcat._yuna_bond.retreating = nil
+    Bond.OnRetreatChanged(fcat)
+    assert(speed_mults.yuna_catcoon_retreat == nil)
+
+    Bond.OnRetreatChanged = old_on_retreat
+    Ents = old_ents
+    GetTime = old_time
+end
+print("OK: Catcoon retreat skips hiss stun-lock and manages 2x flee speed cleanly")

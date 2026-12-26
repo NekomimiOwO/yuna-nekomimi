@@ -99,6 +99,12 @@ function Spirit.ConfigureCatcoon(sg)
                     inst:ClearBufferedAction()
                     inst.sg:GoToState("idle")
                     return
+                elseif name == "hiss" and inst._yuna_bond ~= nil and inst._yuna_bond.owner ~= nil
+                    and (inst._yuna_bond.retreating or inst._yuna_homebound
+                        or (inst._yuna_evade_target ~= nil and (inst._yuna_evade_until or 0) > GetTime())) then
+                    inst.hiss = false
+                    inst.sg:GoToState("idle")
+                    return
                 end
                 return enter(inst, ...)
             end

@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.4](versoes/yuna_nekomimi-2.0.4.zip)
+> **Pacote atual** — [Yuna 2.0.5](versoes/yuna_nekomimi-2.0.5.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.5 — Recuo real do Catcoon sem stun-lock de hiss e com velocidade de fuga
+
+- **Fim do stun-lock de `hiss` durante recuo e fuga (`yuna_projection.lua`, `yuna_catcoon_companion.lua`).** No DST vanilla, `catcoon.lua` força `sg:GoToState("hiss")` (estado `"busy"` com parada física e 3 animações) sempre que o Catcoon leva golpe sem alvo. Como `Flee()` limpa o alvo para evitar revidar, ele ficava preso em `hiss` até morrer. Agora `Spirit.ConfigureCatcoon` ignora `"hiss"` quando o Catcoon domesticado está em `retreating`, `_yuna_homebound` ou em fuga (`_yuna_evade_target` ativo) — sem limpar a ação `GOHOME` em buffer — e `Flee()` encerra imediatamente um `"hiss"` já iniciado no primeiro golpe. Catcoons selvagens e domesticados calmos mantêm o comportamento nativo.
+- **Velocidade de fuga `2×` (`3 → 6`) ao recuar (`yuna_catcoon_companion.lua`, `yuna_catcoon_bond.lua`, `modmain.lua`).** Adicionado `RETREAT_SPEED_MULT = 2.0` via `SetExternalSpeedMultiplier("yuna_catcoon_retreat", 2.0)` enquanto o Catcoon domesticado recua para o tronco (`bond.retreating and _yuna_homebound`) ou foge sem tronco (`EvadeTarget ~= nil`). O multiplicador é sincronizado e removido automaticamente em `GoingHome`, `Command`, expiração da fuga, `yuna_pilot_changed`, `enterlimbo`, `death`, `Refresh`, `Tick` (`Bond.OnRetreatChanged`) e perda/queima do tronco na `catcoonbrain`.
+- **Documentação atualizada (`FICHA_YUNA.md`, `YUNA_GUIDE.md`, `README.md`, `FALAS_YUNA.*`).** Registradas as duas correções de recuo do Catcoon na ficha e no guia.
 
 ## 2.0.4 — XP do Catcoon por vida + 50% dos abates, Carinhoso sem queda brusca, sono no caminho e giro do Mosling
 
