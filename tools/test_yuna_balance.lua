@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.63" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.64" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -6842,6 +6842,77 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     wc1.sg = nil
     cat.components.combat.GetCooldown = nil
 
+    -- (9) v2.0.64: Uninterrupted gohome/gohome_raining under attack + direct retreat hiss block.
+    do
+        local gc = mk_cat(3, true)
+        local prey_bee = mk_mob("bee", { "smallcreature", "bee" }, 100, 10, 2.0)
+        for _, home_st in ipairs({ "gohome", "gohome_raining" }) do
+            gc._yuna_bond.retreating = false
+            gc._yuna_homebound = true
+            gc._yuna_pilot = nil
+            gc._yuna_move = nil
+            gc.components.health.currenthealth = 210
+            gc.sg.currentstate.name = home_st
+            gc.hiss = false
+            for _, bad_st in ipairs({ "hiss", "hit", "electrocute", "knockback" }) do
+                if bad_st == "hiss" then gc.hiss = true end
+                gc.sg:GoToState(bad_st)
+                assert(gc.sg.currentstate.name == home_st, home_st .. " must block " .. bad_st)
+                if bad_st == "hiss" then assert(gc.hiss == false, home_st .. " must clear cat.hiss") end
+            end
+            gc.components.combat.target = nil
+            gc.components.combat:SetTarget(prey_bee)
+            assert(gc.components.combat.target == nil, home_st .. " must block SetTarget")
+            assert(gc.components.combat:DoAttack(prey_bee) == nil, home_st .. " must block DoAttack")
+            gc.sg:GoToState("idle")
+            assert(gc.sg.currentstate.name == "idle", home_st .. " must allow idle exit")
+            gc.sg.currentstate.name = home_st
+            gc.sg:GoToState("death")
+            assert(gc.sg.currentstate.name == "death", home_st .. " must allow death")
+        end
+
+        -- Dead, piloted, moving, and wild Catcoons pass through.
+        gc.sg.currentstate.name = "gohome"
+        gc.components.health.currenthealth = 0
+        gc.sg:GoToState("hit")
+        assert(gc.sg.currentstate.name == "hit", "dead cat must allow GoToState")
+        gc.components.health.currenthealth = 210
+
+        gc.sg.currentstate.name = "gohome"
+        gc._yuna_pilot = {}
+        gc.sg:GoToState("hit")
+        assert(gc.sg.currentstate.name == "hit", "piloted cat must allow GoToState")
+        gc._yuna_pilot = nil
+
+        gc.sg.currentstate.name = "gohome"
+        gc._yuna_move = {}
+        gc.sg:GoToState("hit")
+        assert(gc.sg.currentstate.name == "hit", "moving cat must allow GoToState")
+        gc._yuna_move = nil
+
+        gc.sg.currentstate.name = "gohome"
+        local saved_owner = gc._yuna_bond.owner
+        gc._yuna_bond.owner = nil
+        gc.sg:GoToState("hiss")
+        assert(gc.sg.currentstate.name == "hiss", "wild cat must allow hiss")
+        gc._yuna_bond.owner = saved_owner
+
+        -- Retreat walk blocks hiss directly without bouncing to idle.
+        gc.sg.currentstate.name = "walk"
+        gc._yuna_bond.retreating = true
+        gc._yuna_homebound = true
+        gc.hiss = true
+        gc.sg:GoToState("hiss")
+        assert(gc.sg.currentstate.name == "walk" and gc.hiss == false, "retreat walk must block hiss without bouncing to idle")
+        gc._yuna_bond.retreating = false
+        gc._yuna_homebound = nil
+        gc._yuna_evade_target = nil
+        gc._yuna_evade_until = nil
+        gc.sg.currentstate.name = "walk"
+        gc.sg:GoToState("hiss")
+        assert(gc.sg.currentstate.name == "hiss", "calm walk must allow hiss")
+    end
+
     TimeEvent = old_te
     Vector3 = old_vec3
     TheWorld.Map = old_map
@@ -6852,4 +6923,4 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     ACTIONS, BufferedAction = old_actions, old_buffered
     ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
 end)()
-print("OK: v2.0.63 additions (no forced kiting, strict 3-hit retreat, safe Checkmate, 200-455 HP, wild duels, anti-hiss)")
+print("OK: v2.0.64 additions (uninterrupted gohome/gohome_raining, retreat hiss block, no forced kiting, 200-455 HP, wild duels)")

@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.63](versoes/yuna_nekomimi-2.0.63.zip)
+> **Pacote atual** — [Yuna 2.0.64](versoes/yuna_nekomimi-2.0.64.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 210 textos em cada idioma.
 
 ---
+
+## 2.0.64 — Entrada no tronco ininterrupta sob ataque
+
+- **Proteção contra interrupção em `gohome`/`gohome_raining` (`yuna_catcoon_companion.lua`).** No DST vanilla, `catcoon.lua` força `sg:GoToState("hiss")` sem checar a tag `"busy"` sempre que o Catcoon leva golpe sem alvo, e os estados `gohome` (`37` frames) e `gohome_raining` também não bloqueiam `hit`/`electrocute`/`knockback`. Agora `Companion.Attach` envolve `cat.sg.GoToState` para ignorar `hiss`, `hit`, `electrocute` e `knockback` enquanto um Catcoon domesticado (não possuído e fora da mudança de lar) estiver em `gohome` ou `gohome_raining`, e bloqueia `combat.SetTarget`/`combat.DoAttack` nesse estado. O dano continua sendo aplicado normalmente e golpes letais ainda levam a `"death"`.
+- **Bloqueio direto de `hiss` durante o recuo (`yuna_catcoon_companion.lua`).** Durante `bond.retreating`, `_yuna_homebound` ou fuga ativa (`EvadeTarget ~= nil`), o wrapper impede entrar em `"hiss"` diretamente (limpando `cat.hiss = false`) sem rebater para `"idle"`, mantendo a passada de corrida (`walk`) ininterrupta ao levar mordidas durante a fuga. O hook em `yuna_projection.lua` permanece como fallback.
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `Remaining: False`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.0.64`, `68`), sintaxe Lua 5.1 (`42` arquivos), paridade `en`/`pt_BR` (`210` textos), `test_yuna_balance.lua` (`en`/`pt_BR`), `GohomeInterrupt` (`G1_GOHOME_UNDER_FIRE_2HOUNDS` `shp=150.0/210`, `G2_GOHOME_RAINING_UNDER_FIRE` `shp=150.0/210`, `G3_LV3_VS_2HOUNDS_NEAR_HOME` `shp=70.0/210 t=11.83s lives=9`, `G4_GOHOME_LETHAL_STILL_DIES` `lives=8 inside=0`) e regressão `CatcoonDuelAntiHiss` (`S0_SAVE_UPGRADE_200`, `S1_WIN 120.0/245.0`, `S1A_L1_SAFE RETREAT 75.0/200.0`, `S1B_VIDEO_L4_182 RETREAT 57.0/215`, `S1C_VIDEO_L4_HURT_RETREAT 70.0/215`, `S2_ASSIST_L4`, `S3_PEACEFUL_ANTIHISS`, `S4_UNIVERSAL_ANTIHISS`).
 
 ## 2.0.63 — Remoção do kiting forçado, previsão realista de vitória (`base_period`) e `Checkmate` seguro
 

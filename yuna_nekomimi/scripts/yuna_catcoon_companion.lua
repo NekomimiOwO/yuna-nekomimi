@@ -725,6 +725,24 @@ local function CombatSpeedMult(cat)
     return 1.10 + (level - 1) * (0.40 / 19)
 end
 
+local GOHOME_INTERRUPT_STATES = {
+    hiss = true,
+    hit = true,
+    electrocute = true,
+    knockback = true,
+}
+
+local function IsEnteringHome(cat)
+    local bond = cat and cat._yuna_bond
+    if not cat or not bond or not bond.owner or cat._yuna_pilot or cat._yuna_move then
+        return false
+    end
+    local state = cat.sg and cat.sg.currentstate and cat.sg.currentstate.name
+    if state ~= "gohome" and state ~= "gohome_raining" then return false end
+    local health = cat.components and cat.components.health
+    return not (health and health:IsDead())
+end
+
 local function IsRetreating(cat)
     local bond = cat and cat._yuna_bond
     if not cat or not cat:IsValid() or not bond or not bond.owner
@@ -978,7 +996,7 @@ function Companion.Attach(cat)
     combat.SetTarget = function(self, target)
         local bond = cat._yuna_bond
         if target and bond and bond.owner and not cat._yuna_pilot then
-            if bond.retreating or EvadeTarget(cat) then return end
+            if bond.retreating or EvadeTarget(cat) or IsEnteringHome(cat) then return end
             local profile = bond.collar
             if profile and not profile.hunt then return end
             if target ~= cat._yuna_duel_target and (cat._yuna_duel_target or not IsPrey(target)) then return end
@@ -1005,7 +1023,7 @@ function Companion.Attach(cat)
         local bond = cat._yuna_bond
         local victim = target or self.target
         if bond and bond.owner and not cat._yuna_pilot then
-            if bond.retreating or EvadeTarget(cat) then return end
+            if bond.retreating or EvadeTarget(cat) or IsEnteringHome(cat) then return end
             local profile = bond.collar
             if profile and not profile.hunt then return end
             if victim then
@@ -1036,6 +1054,25 @@ function Companion.Attach(cat)
             damage = damage * 1.2
         end
         return damage, special
+    end
+    if cat.sg ~= nil and cat.sg.GoToState ~= nil then
+        local go_to_state = cat.sg.GoToState
+        cat.sg.GoToState = function(sg, statename, params, ...)
+            local bond = cat._yuna_bond
+            if bond and bond.owner and not cat._yuna_pilot and not cat._yuna_move
+                and not (cat.components.health and cat.components.health:IsDead()) then
+                if IsEnteringHome(cat) and GOHOME_INTERRUPT_STATES[statename] then
+                    if statename == "hiss" then cat.hiss = false end
+                    return
+                end
+                if statename == "hiss"
+                    and (bond.retreating or cat._yuna_homebound or EvadeTarget(cat) ~= nil) then
+                    cat.hiss = false
+                    return
+                end
+            end
+            return go_to_state(sg, statename, params, ...)
+        end
     end
     cat:ListenForEvent("newcombattarget", SyncRetreatSpeed)
     cat:ListenForEvent("onhitother", function(inst, data)
