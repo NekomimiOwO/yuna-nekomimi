@@ -6633,6 +6633,81 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     assert(client_den._yuna_home_label.Label.enabled == true)
     assert(client_den._yuna_home_label.Label.text == (pt and "Casa de flt:Mochi" or "flt:Mochi's Home"))
 
+    -- 5) Kiting stategraph fixes: walk_start calls WalkForward() and attack frame-22 frees busy/attack tags in tamed combat/retreat.
+    local old_te = TimeEvent
+    local old_vec3 = Vector3
+    local old_map = TheWorld.Map
+    TimeEvent = function(t, fn) return { time = t, fn = fn } end
+    Vector3 = function(x, y, z) return { x = x, y = y, z = z } end
+    TheWorld.Map = { IsPassableAtPoint = yes }
+    local kgraph = {
+        states = {
+            hiss = { onenter = noop },
+            pawgroundaction = { onenter = noop },
+            pounceplayaction = { onenter = noop },
+            walk_start = { onenter = noop },
+            attack = { timeline = { TimeEvent(16 * FRAMES, noop) } },
+            pounceattack = { onenter = noop },
+        },
+    }
+    graph_hooks.catcoon(kgraph)
+    local wf_calls = 0
+    local removed_tags = {}
+    local kcat = entity("catcoon")
+    kcat.components.locomotor = { WalkForward = function() wf_calls = wf_calls + 1 end }
+    kcat.components.combat = { target = nil }
+    kcat.sg = {
+        currentstate = { name = "attack" },
+        RemoveStateTag = function(_, tg) removed_tags[tg] = true end,
+    }
+    assert(#kgraph.states.attack.timeline == 2 and kgraph.states.attack.timeline[2].time == 22 * FRAMES)
+    -- Wild catcoon: untouched
+    kgraph.states.walk_start.onenter(kcat)
+    kgraph.states.attack.timeline[2].fn(kcat)
+    assert(wf_calls == 0 and not removed_tags.busy and not removed_tags.attack)
+    -- Tamed calm catcoon: untouched
+    kcat._yuna_bond = { owner = "KU_K" }
+    kgraph.states.walk_start.onenter(kcat)
+    kgraph.states.attack.timeline[2].fn(kcat)
+    assert(wf_calls == 0 and not removed_tags.busy and not removed_tags.attack)
+    -- Tamed in combat: WalkForward + removes busy/attack tags
+    kcat.components.combat.target = hound1
+    kgraph.states.walk_start.onenter(kcat)
+    kgraph.states.attack.timeline[2].fn(kcat)
+    assert(wf_calls == 1 and removed_tags.busy and removed_tags.attack)
+    -- Possessed in combat: untouched
+    removed_tags = {}
+    kcat._yuna_pilot = owner
+    kgraph.states.walk_start.onenter(kcat)
+    kgraph.states.attack.timeline[2].fn(kcat)
+    assert(wf_calls == 1 and not removed_tags.busy and not removed_tags.attack)
+    kcat._yuna_pilot = nil
+    -- Tamed retreating: WalkForward + removes busy/attack tags
+    kcat.components.combat.target = nil
+    kcat._yuna_bond.retreating = true
+    kgraph.states.walk_start.onenter(kcat)
+    kgraph.states.attack.timeline[2].fn(kcat)
+    assert(wf_calls == 2 and removed_tags.busy and removed_tags.attack)
+
+    -- FindSafeKitePoint respects step=2.2 and keeps target within dt<=3.8 (inside CATCOON_ATTACK_RANGE=4.0).
+    local lone_mob = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0)
+    lone_mob.Transform = { GetWorldPosition = function() return 1.5, 0, 0 end }
+    nearby = { lone_mob }
+    local kpt = Companion.FindSafeKitePoint(kcat, lone_mob)
+    assert(kpt ~= nil)
+    local kdt = math.sqrt((kpt.x - 1.5) ^ 2 + kpt.z ^ 2)
+    assert(kdt >= 2.2 and kdt <= 3.8, "kite point must stay inside attack range (got " .. tostring(kdt) .. ")")
+    -- Enemy at 2.0 u: pushing straight back by 2.2 u would be 4.2 u (> 3.8), so candidate must angle sideways <= 3.8 u.
+    lone_mob.Transform = { GetWorldPosition = function() return 2.0, 0, 0 end }
+    local kpt2 = Companion.FindSafeKitePoint(kcat, lone_mob)
+    if kpt2 ~= nil then
+        local kdt2 = math.sqrt((kpt2.x - 2.0) ^ 2 + kpt2.z ^ 2)
+        assert(kdt2 <= 3.8, "angled kite point must stay <= 3.8 u (got " .. tostring(kdt2) .. ")")
+    end
+    TimeEvent = old_te
+    Vector3 = old_vec3
+    TheWorld.Map = old_map
+
     Ents, TheSim, FindEntity, AllPlayers, TheWorld.state, GetTime = old_ents, old_sim, old_find, old_all, old_state, old_time
     TheWorld.ListenForEvent, TheWorld._yuna_kill_xp_hook, TheWorld._yuna_companions = old_listen, old_hook, old_companions
     CreateEntity, TheNet.IsDedicated, TheWorld.ismastersim = old_create, old_ded, old_master

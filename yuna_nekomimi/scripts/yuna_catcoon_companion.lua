@@ -720,7 +720,7 @@ local function FindSafeKitePoint(cat, target)
     end
     if rx == 0 and rz == 0 then return nil end
     local base = math.atan2(rz, rx)
-    local step = 2.6
+    local step = 2.2
     local offsets = { 0, 35, -35, 70, -70, 110, -110 }
     local tx, _, tz = target.Transform:GetWorldPosition()
     local best_x, best_z, best_min_d
@@ -730,7 +730,7 @@ local function FindSafeKitePoint(cat, target)
         local passable = not TheWorld or not TheWorld.Map or not TheWorld.Map.IsPassableAtPoint
             or TheWorld.Map:IsPassableAtPoint(px, 0, pz)
         local dt = math.sqrt((px - tx) * (px - tx) + (pz - tz) * (pz - tz))
-        if passable and dt <= 5.6 then
+        if passable and dt <= 3.8 then
             local min_d, safe = math.huge, true
             for _, mob in ipairs(threats) do
                 local mx, _, mz = mob.Transform:GetWorldPosition()
@@ -741,7 +741,7 @@ local function FindSafeKitePoint(cat, target)
                 end
                 if d < min_d then min_d = d end
             end
-            if safe and min_d >= 2.5 and min_d > cur_min_d + 0.35
+            if safe and min_d >= 2.2 and min_d > cur_min_d + 0.25
                 and (best_min_d == nil or min_d > best_min_d) then
                 best_x, best_z, best_min_d = px, pz, min_d
             end
@@ -1006,7 +1006,7 @@ function Companion.ConfigureBrain(brain)
                 return false
             end
             if not (combat.InCooldown and combat:InCooldown())
-                or (combat.GetCooldown ~= nil and combat:GetCooldown() < 0.45) then
+                or (combat.GetCooldown ~= nil and combat:GetCooldown() < 0.25) then
                 return false
             end
             if cat.sg and cat.sg.HasAnyStateTag and cat.sg:HasAnyStateTag("busy", "attack", "jumping") then

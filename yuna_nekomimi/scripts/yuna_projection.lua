@@ -136,6 +136,49 @@ function Spirit.ConfigureCatcoon(sg)
         end
     end
 
+    local function IsTamedCombatOrRetreat(inst)
+        local bond = inst._yuna_bond
+        if bond == nil or bond.owner == nil or inst._yuna_pilot ~= nil then
+            return false
+        end
+        local combat = inst.components and inst.components.combat
+        return (combat ~= nil and combat.target ~= nil)
+            or bond.retreating or inst._yuna_homebound
+            or (inst._yuna_evade_target ~= nil and (inst._yuna_evade_until or 0) > GetTime())
+    end
+
+    local walk_start = sg.states.walk_start
+    if walk_start ~= nil and walk_start.onenter ~= nil then
+        local enter = walk_start.onenter
+        walk_start.onenter = function(inst, ...)
+            local result = enter(inst, ...)
+            if IsTamedCombatOrRetreat(inst) and inst.components.locomotor ~= nil
+                and inst.components.locomotor.WalkForward ~= nil then
+                inst.components.locomotor:WalkForward()
+            end
+            return result
+        end
+    end
+
+    local attack_state = sg.states.attack
+    if attack_state ~= nil and attack_state.timeline ~= nil and TimeEvent ~= nil then
+        local cancel_ev = TimeEvent(22 * FRAMES, function(inst)
+            if IsTamedCombatOrRetreat(inst) and inst.sg ~= nil
+                and inst.sg.currentstate ~= nil and inst.sg.currentstate.name == "attack" then
+                inst.sg:RemoveStateTag("busy")
+                inst.sg:RemoveStateTag("attack")
+            end
+        end)
+        if cancel_ev ~= nil then
+            table.insert(attack_state.timeline, cancel_ev)
+            if type(cancel_ev) == "table" and cancel_ev.time ~= nil then
+                table.sort(attack_state.timeline, function(a, b)
+                    return (a and a.time or 0) < (b and b.time or 0)
+                end)
+            end
+        end
+    end
+
     local pounceattack = sg.states.pounceattack
     if pounceattack ~= nil and pounceattack.onenter ~= nil then
         local enter = pounceattack.onenter
