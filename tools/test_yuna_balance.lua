@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.61" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.62" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -2813,13 +2813,15 @@ do
     cat.components.combat={defaultdamage=25,SetDefaultDamage=function(self,amount) self.defaultdamage=amount end}
     local bond={owner="Yuna"}
     cat._yuna_bond=bond
+    Progress.Apply(cat)
+    assert(health.maxhealth==200 and health.currenthealth==138)
     cat._yuna_pilot=true
     Progress.Award(cat,8)
     assert(bond.xp==nil)
     cat._yuna_pilot=nil
     for i=1,4 do Progress.Award(cat,8) end
     assert(bond.level==2 and bond.xp==0)
-    assert(health.maxhealth==155 and health.currenthealth==138 and cat.components.combat.defaultdamage==26)
+    assert(health.maxhealth==205 and health.currenthealth==138 and cat.components.combat.defaultdamage==26)
     Progress.Award(cat,22)
     Progress.OnDeath(bond)
     assert(bond.level==1 and bond.xp==16)
@@ -2828,15 +2830,15 @@ do
     Progress.Award(cat,704)
     local level,xp,needed=Progress.Status(bond)
     assert(level==10 and xp==0 and needed==160)
-    assert(health.maxhealth==195 and health.currenthealth==138 and cat.components.combat.defaultdamage==34)
+    assert(health.maxhealth==245 and health.currenthealth==138 and cat.components.combat.defaultdamage==34)
     Progress.Award(cat,159)
     assert(bond.level==10 and bond.xp==159)
     Progress.Award(cat,1)
-    assert(bond.level==11 and bond.xp==0 and health.maxhealth==212)
+    assert(bond.level==11 and bond.xp==0 and health.maxhealth==257)
     Progress.Award(cat,2144)
     level,xp,needed=Progress.Status(bond)
     assert(level==19 and xp==0 and needed==376)
-    assert(health.maxhealth==420 and health.currenthealth==138 and cat.components.combat.defaultdamage==43)
+    assert(health.maxhealth==425 and health.currenthealth==138 and cat.components.combat.defaultdamage==43)
     Progress.Award(cat,376)
     level,xp,needed=Progress.Status(bond)
     assert(level==20 and xp==0 and needed==0)
@@ -3153,7 +3155,7 @@ local function TestCompanionProgress()
             SendModRPCToClient=function(key,id,guid,trust,care,hungry,personality,name,order,hunt,points,lives,level,xp,next_xp,hp,max_hp,can_pet)
                 assert(key=="menu" and id==p.userid and guid==buddy.GUID)
                 assert(trust==91 and care==50 and not hungry and name=="Teste" and not hunt)
-                assert(points==10 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==150)
+                assert(points==10 and lives==6 and level==1 and xp==0 and next_xp==32 and hp<=max_hp and max_hp==200)
                 assert(can_pet==false)
                 called=true
             end
@@ -4135,8 +4137,8 @@ do
     TheWorld.state={cycles=1,time=.1}
     TheWorld._yuna_companions={}
     local h=cat.components.health
-    h:SetMaxHealth(150)
-    h:SetCurrentHealth(140)
+    h:SetMaxHealth(200)
+    h:SetCurrentHealth(190)
     h.IsHurt=function(self) return self.currenthealth<self.maxhealth end
     cat._yuna_den_home=nil
     cat.components.follower={GetLeader=noop}
@@ -4159,10 +4161,10 @@ do
     local task=cat._yuna_care_task
     assert(task.delay==5)
     task.fn(cat)
-    assert(h.currenthealth==140)
+    assert(h.currenthealth==190)
     elapsed=5
     task.fn(cat)
-    near(h.currenthealth,140+150*5/480)
+    near(h.currenthealth,190+200*5/480)
     deep=true
     task.fn(cat)
     deep=false
@@ -4171,11 +4173,11 @@ do
     cat._yuna_pilot=nil
     light=false
     task.fn(cat)
-    near(h.currenthealth,140+150*5/480)
+    near(h.currenthealth,190+200*5/480)
     cat._yuna_den_home={}
     light=true
     for i=1,12 do task.fn(cat) end
-    assert(h.currenthealth==150 and r.contentment==35)
+    assert(h.currenthealth==200 and r.contentment==35)
     AllPlayers=previous_players
     TheWorld._yuna_companions,TheWorld.state=old,state
 end
@@ -4892,20 +4894,20 @@ do
     near(restored.components.health.currenthealth, 110)
     assert(restored._yuna_bond.stored_at == nil)
 
-    restored.components.health.currenthealth = 75
+    restored.components.health.currenthealth = 100
     Bond.Move(restored, den)
     TheWorld.state.time = 240 / 480
     local restored2 = make_heal_cat()
     Bond.Restore(restored2, den._yuna_bond)
-    near(restored2.components.health.currenthealth, 150)
+    near(restored2.components.health.currenthealth, 200)
     assert(restored2._yuna_bond.stored_at == nil, "closed stump must heal 50% HP in half a day")
 
-    restored2.components.health.currenthealth = 145
+    restored2.components.health.currenthealth = 195
     Bond.Move(restored2, den)
     TheWorld.state.time = 340 / 480
     local restored3 = make_heal_cat()
     Bond.Restore(restored3, den._yuna_bond)
-    assert(restored3.components.health.currenthealth == 150)
+    assert(restored3.components.health.currenthealth == 200)
 
     -- Level 20 (455 HP): 240s inside closed stump heals 227.5 -> 455.
     local l20 = make_heal_cat()
@@ -4927,7 +4929,7 @@ do
 
     -- Open stump healing: awake inside stump heals maxhealth * 5 / 480 (yuna_catcoon_den), napping heals once (yuna_catcoon_nap).
     local open_cat, open_stat, open_reset = make_heal_cat()
-    local tick_l1 = 150 * 5 / 480
+    local tick_l1 = 200 * 5 / 480
     open_cat.components.health.currenthealth = 120
     open_cat._yuna_den_home = {}
     open_cat._yuna_care_task.fn(open_cat)
@@ -4958,7 +4960,7 @@ do
 
     -- Feeding meat/fish heals +20 HP (clamped at max); collector gifts and hostile feedings do not heal.
     local fed_cat = make_heal_cat()
-    fed_cat.components.health.currenthealth = 100
+    fed_cat.components.health.currenthealth = 150
     local function feed_item(prefab, foodtype)
         local item = entity(prefab)
         item.components.inventoryitem = {}
@@ -4966,13 +4968,13 @@ do
         fed_cat.components.trader.onaccept(fed_cat, owner, item)
     end
     feed_item("petals", nil)
-    assert(fed_cat.components.health.currenthealth == 100, "collector gift must not heal")
+    assert(fed_cat.components.health.currenthealth == 150, "collector gift must not heal")
     feed_item("meat", FOODTYPE.MEAT)
-    assert(fed_cat.components.health.currenthealth == 120, "meat must heal +20 HP")
+    assert(fed_cat.components.health.currenthealth == 170, "meat must heal +20 HP")
     feed_item("fishmeat", FOODTYPE.MEAT)
-    assert(fed_cat.components.health.currenthealth == 140, "fish must heal +20 HP")
+    assert(fed_cat.components.health.currenthealth == 190, "fish must heal +20 HP")
     feed_item("monstermeat", FOODTYPE.MEAT)
-    assert(fed_cat.components.health.currenthealth == 150, "heal must clamp at maxhealth")
+    assert(fed_cat.components.health.currenthealth == 200, "heal must clamp at maxhealth")
     fed_cat.components.health.currenthealth = 90
     fed_cat.components.combat.target = owner
     feed_item("meat", FOODTYPE.MEAT)
@@ -4992,7 +4994,7 @@ do
     local home_exit = { hole = home_den, cx = 0, cz = 0, visitors = {} }
     home_cat._yuna_den_home = home_exit
     Companion.GoingHome(home_cat, home_cat._yuna_bond)
-    near(Routine.Wait(home_cat._yuna_bond), 128)
+    near(Routine.Wait(home_cat._yuna_bond), 216)
     assert(home_cat._yuna_bond.heal_to_full == true,
         "going home hurt must schedule full recovery rest")
     assert(not CatcoonBurrow.CanLeave(home_exit, home_cat),
@@ -5020,20 +5022,20 @@ do
     -- Reaching full HP via Tick inside open stump clears heal_to_full.
     home_cat._yuna_bond.heal_to_full = true
     home_cat._yuna_bond.rest_until = 999999
-    home_cat.components.health.currenthealth = 149
+    home_cat.components.health.currenthealth = 199
     home_cat._yuna_care_task.fn(home_cat)
-    assert(home_cat.components.health.currenthealth == 150
+    assert(home_cat.components.health.currenthealth == 200
         and home_cat._yuna_bond.heal_to_full == nil and home_cat._yuna_bond.rest_until == nil)
 
     -- Reaching full HP via feeding inside open stump also clears heal_to_full.
     home_cat._yuna_bond.heal_to_full = true
     home_cat._yuna_bond.rest_until = 999999
-    home_cat.components.health.currenthealth = 140
+    home_cat.components.health.currenthealth = 190
     local meat = entity("meat")
     meat.components.inventoryitem = {}
     meat.components.edible = { foodtype = FOODTYPE.MEAT }
     home_cat.components.trader.onaccept(home_cat, owner, meat)
-    assert(home_cat.components.health.currenthealth == 150
+    assert(home_cat.components.health.currenthealth == 200
         and home_cat._yuna_bond.heal_to_full == nil and home_cat._yuna_bond.rest_until == nil)
     Ents[home_cat.GUID] = nil
 
@@ -5956,12 +5958,13 @@ do
     assert(set_calls == 1 and pcat.components.combat.target == wild_bee)
     assert(pcat.components.combat:DoAttack(wild_bee) == wild_bee and atk_calls == 1)
 
-    -- c) Hunt mode retreats when attacked by wild bee at <=10% safety floor or outnumbered by 4 bees.
+    -- c) Hunt mode retreats when attacked by wild bee at <=10% safety floor or hurt against 4 bees.
     local wild_bee3 = make_mob("bee", { "smallcreature", "bee" }, 100, 10)
     local wild_bee4 = make_mob("bee", { "smallcreature", "bee" }, 100, 10)
     nearby_mobs = { wild_bee, wild_bee2, wild_bee3, wild_bee4 }
+    pcat.components.health.currenthealth = 100
     pcat:PushEvent("attacked", { attacker = wild_bee })
-    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true, "outnumbered by 4 bees should retreat")
+    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true, "hurt against 4 bees should retreat")
     Companion.GoingHome(pcat, pcat._yuna_bond)
     nearby_mobs = { wild_bee }
     pcat._yuna_bond.collar.order = "stay"
@@ -6186,28 +6189,48 @@ do
 
     tcat._yuna_bond.level = 1
     Progress.Apply(tcat)
-    tcat.components.health.currenthealth = 150
+    tcat.components.health.currenthealth = 200
     nearby = { bee1 }
     assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L1 vs 1 bee should accept")
     nearby = { bee1, bee2 }
     assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L1 vs 2 bees should accept")
     nearby = { bee1, bee2, bee3 }
-    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "L1 vs 3 bees should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L1 (200 HP) vs 3 bees should accept")
     nearby = { sp1 }
     assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L1 vs 1 spider should accept")
     nearby = { sp1, sp2 }
     assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L1 vs 2 spiders should accept")
     nearby = { sp1, sp2, sp3 }
-    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == false, "L1 vs 3 spiders should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L1 (200 HP) hybrid vs 3 spiders should assist while healthy")
+    tcat.components.health.currenthealth = 110
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == false, "L1 (110 HP) vs 3 spiders must retreat from pack danger")
+    tcat.components.health.currenthealth = 200
     nearby = { hound }
     assert(Companion.HasHealthAdvantage(tcat, hound, nil) == true, "L1 vs 1 hound should accept")
+    nearby = { hound, hnd2 }
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == true, "L1 (200 HP) hybrid vs 2 hounds should assist while healthy")
+    tcat.components.health.currenthealth = 100
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == false, "L1 (100 HP) vs 2 hounds must retreat from pack danger")
+    local hnd3 = mk_mob("hound", { "monster", "hound" }, 150, 20, 2.0, -2, 0)
+    nearby = { hound, hnd2, hnd3 }
+    tcat.components.health.currenthealth = 149
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == false, "L1 (149 HP) vs 3 hounds must retreat from pack danger")
+    tcat.components.health.currenthealth = 200
     nearby = { pig }
-    assert(Companion.HasHealthAdvantage(tcat, pig, nil) == false, "L1 vs 1 pigman should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, pig, nil) == true, "L1 (200 HP) vs 1 pigman should assist while healthy")
+    tcat.components.health.currenthealth = 99
+    assert(Companion.HasHealthAdvantage(tcat, pig, nil) == false, "L1 (99 HP) vs 1 pigman must retreat at <=3 hits")
 
-    -- Lv 10 forecast unlocks winnable borderline fights while rejecting lethal ones.
+    -- Path A win-forecast finishes low-HP wild Catcoon even at <=3 hits.
+    local wc_low = mk_mob("catcoon", { "smallcreature", "catcoon" }, 25, 25, 2.0, 2, 0)
+    tcat.components.health.currenthealth = 75
+    nearby = { wc_low }
+    assert(Companion.HasHealthAdvantage(tcat, wc_low, nil) == true, "L1 (75 HP) should finish 25 HP wild catcoon")
+
+    -- Lv 10 hybrid assists while healthy and retreats at <=3 hits on unwinnable heavy hitters.
     tcat._yuna_bond.level = 10
     Progress.Apply(tcat)
-    tcat.components.health.currenthealth = 195
+    tcat.components.health.currenthealth = 245
     nearby = { frog1, frog2 }
     assert(Companion.HasHealthAdvantage(tcat, frog1, nil) == true, "L10 vs 2 frogs should accept")
     nearby = { bee1, bee2, bee3 }
@@ -6219,13 +6242,18 @@ do
     nearby = { warrior }
     assert(Companion.HasHealthAdvantage(tcat, warrior, nil) == true, "L10 vs 1 spider_warrior should accept")
     nearby = { merm }
-    assert(Companion.HasHealthAdvantage(tcat, merm, nil) == false, "L10 vs 1 merm should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, merm, nil) == true, "L10 (245 HP) hybrid vs 1 merm should assist while healthy")
     nearby = { hound, hnd2 }
-    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == false, "L10 vs 2 hounds should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == true, "L10 (245 HP) vs 2 hounds should accept")
     nearby = { tallbird }
-    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L10 vs 1 tallbird should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == true, "L10 (245 HP) hybrid vs 1 tallbird should assist while healthy")
+    tcat.components.health.currenthealth = 150
+    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L10 (150 HP) vs 1 tallbird must retreat at <=3 hits")
+    tcat.components.health.currenthealth = 245
     nearby = { knight }
-    assert(Companion.HasHealthAdvantage(tcat, knight, nil) == false, "L10 vs 1 knight should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, knight, nil) == true, "L10 (245 HP) hybrid vs 1 knight should assist while healthy")
+    tcat.components.health.currenthealth = 120
+    assert(Companion.HasHealthAdvantage(tcat, knight, nil) == false, "L10 (120 HP) vs 1 knight must retreat at <=3 hits")
 
     -- Anti-Burst Volley Guard: 65 HP vs 3 spiders ready to bite together (burst=60).
     tcat.components.health.currenthealth = 65
@@ -6246,6 +6274,10 @@ do
     nearby = { bee1 }
     tcat._yuna_recent_hits = { { t = tnow - 1, dmg = 60 }, { t = tnow, dmg = 60 } }
     assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "high real DPS spike should retreat")
+    -- Expired hits pruned by RecentDPS must not crash on #cat._yuna_recent_hits.
+    tcat._yuna_recent_hits = { { t = tnow - 10, dmg = 60 }, { t = tnow - 9, dmg = 60 } }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "expired recent hits must not error or trigger spike")
+    assert(tcat._yuna_recent_hits == nil)
     tcat._yuna_recent_hits = nil
 
     tcat._yuna_bond.level = 20
@@ -6258,7 +6290,9 @@ do
     nearby = { warrior }
     assert(Companion.HasHealthAdvantage(tcat, warrior, nil) == true, "L20 vs 1 spider_warrior should accept")
     nearby = { tallbird }
-    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L20 vs tallbird should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == true, "L20 (455 HP) hybrid vs tallbird should assist while healthy")
+    tcat.components.health.currenthealth = 150
+    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L20 (150 HP) vs tallbird must retreat at <=3 hits")
 
     -- 4) FindSafeKitePoint dodges sideways when enemy B is behind, and returns nil when surrounded.
     local eA = mk_mob("spider", { "hostile", "spider" }, 100, 20, 2.0, 2, 0)
@@ -6450,13 +6484,15 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
     assert(cat.components.combat.keeptargetfn(cat, hound1) == true, "self-defense must keep target with owner == nil")
 
-    -- Reset and check 2 hounds attacking first STILL flees.
+    -- Reset and check hurt Kitty against 2 hounds STILL flees.
     cat._yuna_duel_target, cat._yuna_duel_owner, cat._yuna_self_defense = nil, nil, nil
     cat.components.combat.target = nil
     cat._yuna_recent_hits = nil
+    cat.components.health.currenthealth = 100
     nearby = { hound1, hound2 }
     cat:PushEvent("attacked", { attacker = hound1, damage = 20 })
     assert(cat._yuna_bond.retreating == true and cat._yuna_homebound == true and cat._yuna_duel_target == nil)
+    cat.components.health.currenthealth = cat.components.health.maxhealth
 
     -- Reset and check Bee Box bee & Peaceful mode STILL flee.
     Companion.GoingHome(cat, cat._yuna_bond)
@@ -6736,8 +6772,9 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     assert(cat._yuna_duel_target == wc1 and cat._yuna_self_defense == true and not cat._yuna_bond.retreating)
     assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
 
-    -- (b) 2 wild catcoons attacking Lv 4 Kitty in Hunt -> Flee and exit hiss.
+    -- (b) 2 wild catcoons attacking hurt Lv 4 Kitty (120 -> 95 HP) in Hunt -> Flee and exit hiss.
     reset_cat(4, true)
+    cat.components.health.currenthealth = 120
     wc1.components.combat.target = cat
     wc2.components.combat.target = cat
     nearby = { wc1, wc2 }
@@ -6786,6 +6823,43 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     assert(cat._yuna_duel_target == wc1 and cat._yuna_duel_owner == owner and not cat._yuna_bond.retreating,
         "Hunt Kitty must engage wild catcoon attacking Yuna")
 
+    -- (7) v2.0.62: 200-455 HP curve, existing-save auto-upgrade, and Lv 1 (200 HP) vs 1 wild catcoon.
+    assert(Progress.MaxHealth({ level = 1 }) == 200)
+    assert(Progress.MaxHealth({ level = 4 }) == 215)
+    assert(Progress.MaxHealth({ level = 10 }) == 245)
+    assert(Progress.MaxHealth({ level = 11 }) == 257)
+    assert(Progress.MaxHealth({ level = 19 }) == 425)
+    assert(Progress.MaxHealth({ level = 20 }) == 455)
+    do
+        local Bond = require("yuna_catcoon_bond")
+        local old_cat = mk_mob("catcoon", { "catcoon" }, 165, 28, 1.94)
+        old_cat.components.health.SetCurrentHealth = function(self, v) self.currenthealth = v end
+        old_cat.components.combat.SetDefaultDamage = function(self, v) self.defaultdamage = v end
+        old_cat.components.combat.SetAttackPeriod = function(self, p) self.min_attack_period = p end
+        old_cat.components.named = { SetName = noop }
+        old_cat._yuna_show_name = { value = no, set = noop }
+        old_cat.IsInLimbo = no
+        old_cat.DoPeriodicTask = function() return { Cancel = noop } end
+        old_cat.DoTaskInTime = function() return { Cancel = noop } end
+        local old_bond = {
+            owner = owner.userid, level = 4, xp = 0,
+            collar = { name = "Old", order = "follow", hunt = true },
+            players = { [owner.userid] = { trust = 100, contentment = 100 } },
+        }
+        Bond.Restore(old_cat, old_bond)
+        assert(old_cat.components.health.maxhealth == 215 and old_cat.components.health.currenthealth == 165,
+            "existing save Lv 4 must upgrade maxhealth 165->215 keeping currenthealth 165")
+    end
+    reset_cat(1, true)
+    assert(cat.components.health.maxhealth == 200)
+    wc1.components.combat.target = cat
+    nearby = { wc1 }
+    assert(Companion.HasHealthAdvantage(cat, wc1, nil) == true, "L1 (200 HP) must accept 1 wild catcoon")
+    cat:PushEvent("attacked", { attacker = wc1, damage = 25 })
+    assert(cat._yuna_duel_target == wc1 and cat._yuna_self_defense == true and not cat._yuna_bond.retreating,
+        "L1 (200 HP) Hunt Kitty must defend itself against 1 wild catcoon")
+    assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
+
     TimeEvent = old_te
     Vector3 = old_vec3
     TheWorld.Map = old_map
@@ -6796,4 +6870,4 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     ACTIONS, BufferedAction = old_actions, old_buffered
     ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
 end)()
-print("OK: v2.0.61 additions (Hunt self-defense, 100% participation XP, monstermeat pickup, built stump label, real kiting)")
+print("OK: v2.0.62 additions (200-455 HP curve, wild catcoon duels, universal anti-hiss fallback)")

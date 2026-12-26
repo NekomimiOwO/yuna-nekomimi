@@ -1,9 +1,10 @@
 local Progress = {}
 
+local BASE_HEALTH = 200
 local MAX_LEVEL = 20
 local EARLY_LEVEL_CAP = 10
 local EARLY_HEALTH_PER_LEVEL = 5
-local FIRST_LATE_HEALTH_GAIN = 17
+local FIRST_LATE_HEALTH_GAIN = 12
 local DAMAGE_PER_LEVEL = 1
 local MAX_KILL_XP = 600
 local XP_EXCLUDE_TAGS = {
@@ -39,7 +40,7 @@ end
 local function HealthBonus(level)
     local early = math.min(level, EARLY_LEVEL_CAP) - 1
     local late = math.max(0, level - EARLY_LEVEL_CAP)
-    -- Late levels grant 17, 19, 21, and so on. Sum the gains up to this level.
+    -- Late levels grant 12, 14, 16, and so on. Sum the gains up to this level.
     return early * EARLY_HEALTH_PER_LEVEL + late * (FIRST_LATE_HEALTH_GAIN + late - 1)
 end
 
@@ -50,7 +51,7 @@ end
 
 function Progress.MaxHealth(bond)
     local level = bond and bond.level or 1
-    return (TUNING.CATCOON_LIFE or 150) + HealthBonus(level)
+    return math.max(BASE_HEALTH, TUNING.CATCOON_LIFE or BASE_HEALTH) + HealthBonus(level)
 end
 
 function Progress.AttackPeriod(bond)

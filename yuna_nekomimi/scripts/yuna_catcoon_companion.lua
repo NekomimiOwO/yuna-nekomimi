@@ -552,6 +552,8 @@ end
 
 local CAT_SWING_WINDUP = 0.53
 local MOB_SWING_WINDUP = 0.40
+local NEAR_THREAT_HORIZON = 4.5
+local RETREAT_HITS_BUFFER = 3
 
 local function EffectiveMobCycle(mob, is_primary)
     local m_combat = mob.components.combat
@@ -583,13 +585,14 @@ local function HasHealthAdvantage(cat, enemy, owner)
         local m_dmg = m_combat and m_combat.defaultdamage or 0
         local m_cd = (m_combat and m_combat.GetCooldown and m_combat:GetCooldown()) or 0
         local m_hitrange = (m_combat and (m_combat.hitrange or m_combat.attackrange)) or 2.5
+        local base_period = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
         local dist = (cat.GetDistanceSqToInst and math.sqrt(cat:GetDistanceSqToInst(mob))) or 2.0
         local cycle_free = EffectiveMobCycle(mob, false)
         local cycle_focus = EffectiveMobCycle(mob, true)
         local dps_est = m_dmg / cycle_free
         local score = dps_est > 0 and (m_hp / dps_est) or math.huge
         table.insert(entries, {
-            hp = m_hp, dmg = m_dmg, cd = m_cd, hitrange = m_hitrange,
+            hp = m_hp, dmg = m_dmg, cd = m_cd, hitrange = m_hitrange, base_period = base_period,
             dist = dist, cycle_free = cycle_free, cycle_focus = cycle_focus, score = score,
         })
     end
@@ -621,8 +624,8 @@ local function HasHealthAdvantage(cat, enemy, owner)
         return false
     end
 
-    -- Layer 3: Discrete turn-by-turn hit forecast (O(N), zero per-frame cost).
-    local elapsed, expected, init_dps = 0, 0, 0
+    -- Layer 3: Discrete turn-by-turn hit forecast + near-term pack horizon (O(N), zero per-frame cost).
+    local elapsed, expected, raw_dps, near_dmg = 0, 0, 0, 0
     for k, e in ipairs(entries) do
         local prev_elapsed = elapsed
         local hits_k = math.ceil(e.hp / cat_dmg)
@@ -632,7 +635,7 @@ local function HasHealthAdvantage(cat, enemy, owner)
             elapsed = prev_elapsed + 0.40 + hits_k * cat_period
         end
         if e.dmg > 0 then
-            init_dps = init_dps + (e.dmg / e.cycle_free)
+            raw_dps = raw_dps + (e.dmg / e.base_period)
             local walk_delay = e.dist > e.hitrange and math.min(1.5, (e.dist - e.hitrange) / 5.0) or 0
             local first_hit = e.cd + MOB_SWING_WINDUP + walk_delay
             if elapsed > first_hit then
@@ -650,19 +653,46 @@ local function HasHealthAdvantage(cat, enemy, owner)
                 end
                 expected = expected + n_hits * e.dmg
             end
+            local win_t = math.min(elapsed, NEAR_THREAT_HORIZON)
+            if win_t > first_hit then
+                local n_near = 1
+                if prev_elapsed > first_hit then
+                    local free_end = math.min(prev_elapsed, win_t)
+                    local free_hits = math.floor((free_end - first_hit) / e.cycle_free)
+                    n_near = n_near + free_hits
+                    local next_t = first_hit + (free_hits + 1) * e.cycle_free
+                    if win_t > next_t then
+                        n_near = n_near + 1 + math.floor((win_t - next_t) / e.cycle_focus)
+                    end
+                else
+                    n_near = n_near + math.floor((win_t - first_hit) / e.cycle_focus)
+                end
+                near_dmg = near_dmg + n_near * e.dmg
+            end
         end
     end
 
-    -- Layer 4: Adaptive real-DPS calibration (apples-to-apples vs init_dps after >= 2 hits).
-    if cat._yuna_recent_hits and #cat._yuna_recent_hits >= 2 and init_dps > 0 then
+    -- Layer 4: Adaptive real-DPS calibration (fixed 2-hit fencepost against raw_dps).
+    if cat._yuna_recent_hits and #cat._yuna_recent_hits >= 2 and raw_dps > 0 then
         local real_dps = RecentDPS(cat)
-        if real_dps > init_dps * 1.25 and elapsed > 0 then
+        local recent_count = cat._yuna_recent_hits and #cat._yuna_recent_hits or 0
+        local normal_two_hit_dps = recent_count == 2 and (2 * max_dmg / RECENT_DPS_WINDOW) or 0
+        local dps_ref = math.max(raw_dps, normal_two_hit_dps)
+        if real_dps > dps_ref * 1.25 and elapsed > 0 then
             local avg_factor = (#entries + 1) / (2 * #entries)
-            local scale = math.min(2.5, real_dps / init_dps)
+            local scale = math.min(2.5, real_dps / dps_ref)
             expected = math.max(expected * scale, real_dps * elapsed * avg_factor)
+            near_dmg = math.max(near_dmg * scale, real_dps * math.min(elapsed, NEAR_THREAT_HORIZON))
         end
     end
-    return health.currenthealth - expected >= safety_floor
+
+    -- Layer 5: Hybrid decision — stay if full-fight forecast wins, OR while
+    -- above 3 hits from death and the attacking pack cannot kill Kitty soon.
+    if health.currenthealth - expected >= safety_floor then
+        return true
+    end
+    return health.currenthealth > max_dmg * RETREAT_HITS_BUFFER
+        and health.currenthealth - near_dmg > safety_floor + escape_buffer
 end
 
 local function TargetFocusScore(mob)

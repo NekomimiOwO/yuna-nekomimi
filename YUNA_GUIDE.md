@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **2.0.61** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **2.0.62** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-2.0.61.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-2.0.62.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -117,9 +117,9 @@ The empty kit and abandoned stump cannot spawn animals. The new home only releas
 The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Trying earlier shows current trust progress without consuming the collar. Catcoons with trust above 0 are protected from left-click attacks (both claws and weapons); use `Ctrl + click` to attack. Then right-click your Catcoon to open its menu.
 
 - The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. While the menu is open, the Catcoon stays still facing Yuna (up to 30 s), resuming immediately when the menu closes, an order is given, Yuna walks away, or danger appears. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow** (follows from 8 units and stops at 4; enters its own hollow stump with Yuna and exits with her), **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks for small-creature prey (`smallcreature`, such as rabbits and grounded birds) within **12 units**, including in **Free** mode away from its owner (excluding `killer`, `scarytoprey`, `mosquito` and mutant birds), and uses real `attack`/`pounceattack` swings against combat `cattoyairborne` targets (`bee`, `killerbee`, `mosquito`). **Peaceful** blocks all attacks and retaliation, fleeing whenever struck.
-- In **Hunt**, a companion outside can help against an enemy Yuna is fighting (within 16 units), **self-defend** when struck first by a combat enemy (even away from its owner), or fight combat prey like wild bees and frogs. Survival checks use a **discrete turn-by-turn hit forecast** (real `GetCooldown()`, bee/mosquito kiting, and primary-target hitstun) paired with an **anti-burst volley guard** (retreats before 2–3 synchronized hits can kill it), **checkmate** (finishes a lone 1-hit target before it can strike back), and **4 s adaptive real-DPS calibration** over the pack within 9 units (hounds, spiders, bees and frogs, plus enemies targeting the pair). In combat it focuses high-value/fragile threats first (ignoring Bee Box bees), performs **threat-aware safe kiting** during attack cooldown without stepping toward another enemy, skips the random post-`pounceattack` `hiss`, and scales combat agility from level 1 to 20 (**`1.1× → 1.5×` speed** and **`2.0 s → 1.6 s` attack period**). It never duels bosses, players or allied pets.
+- In **Hunt**, a companion outside can help against an enemy Yuna is fighting (within 16 units), **self-defend** when struck first by a combat enemy (even away from its owner, including wild unbonded Catcoons), or fight combat prey like wild bees and frogs. Survival checks use a **hybrid survival & assist AI**: Kitty stays when the **discrete turn-by-turn hit forecast** (real `GetCooldown()`, bee/mosquito kiting, and primary-target hitstun) predicts a clean win **or** while above **3 hits from death** and safe from near-term (**4.5 s**) pack lethality within 9 units (hounds, spiders, bees, frogs, and enemies targeting the pair), retreating at **2×** speed before burst/pack damage can kill it. It also keeps the **anti-burst volley guard** (retreats before 2–3 synchronized hits can kill it), **checkmate** (finishes a lone 1-hit target before it can strike back), and **4 s adaptive real-DPS calibration** (with a 2-hit fencepost fix). In combat it focuses high-value/fragile threats first (ignoring Bee Box bees), performs **threat-aware safe kiting** during attack cooldown without stepping toward another enemy, skips the random post-`pounceattack` `hiss`, and scales combat agility from level 1 to 20 (**`1.1× → 1.5×` speed** and **`2.0 s → 1.6 s` attack period**). It never duels bosses, players, tamed/bonding Catcoons, or allied pets.
 - If it loses that advantage, or faces danger in Peaceful mode, it retreats to a safe stump at **2× flee speed** (`3 → 6`) without getting stun-locked in its `hiss` animation by pursuing hits. It shelters for at least 30 seconds, then resumes its prior order. With no safe stump it runs away (also at flee speed). In **Free** mode at **≤ 40% HP**, it automatically heads back to its stump to rest until full health. Special lines while examining or interacting play occasionally, with a shared 18-second interval.
-- The collar panel shows level, XP and HP. A living companion earns **HP-based XP** whenever it **participates in the fight** (landing a hit within the last **30 s**): `1.6 × √MaxHP` (rounded, `×1.5` for `epic` bosses, clamped to **2–600** — e.g. 8 XP for a 25 HP rabbit/bird, 16 XP for a 100 HP spider, 20 XP for a 150 HP hound, 32 XP for a 400 HP Spider Warrior, 152 XP for a 4,000 HP Deerclops, 398 XP for a 27,500 HP Dragonfly), even if Yuna or another creature lands the finishing blow or the Catcoon has retreated into its stump. Yuna's own solo kills anywhere — including melee, Feral Rend/Bleed, non-Catcoon possessed creatures, while the Catcoon is inside its stump, or while Yuna is in the Caves (granted on return to the surface) — grant **50% of that XP** (at least 1), without stacking on top of the 100% participation reward. Players, walls, structures, companions, `nolife` targets (like Lureplants), Abigail, shadow minions and balloons grant no XP. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP increases by 5 per level up to level 10, then by 17 at level 11, 19 at level 12 and 2 more each level thereafter. The Catcoon has 195 HP and 34 damage at level 10, 420 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.
+- The collar panel shows level, XP and HP. A living companion earns **HP-based XP** whenever it **participates in the fight** (landing a hit within the last **30 s**): `1.6 × √MaxHP` (rounded, `×1.5` for `epic` bosses, clamped to **2–600** — e.g. 8 XP for a 25 HP rabbit/bird, 16 XP for a 100 HP spider, 20 XP for a 150 HP hound, 32 XP for a 400 HP Spider Warrior, 152 XP for a 4,000 HP Deerclops, 398 XP for a 27,500 HP Dragonfly), even if Yuna or another creature lands the finishing blow or the Catcoon has retreated into its stump. Yuna's own solo kills anywhere — including melee, Feral Rend/Bleed, non-Catcoon possessed creatures, while the Catcoon is inside its stump, or while Yuna is in the Caves (granted on return to the surface) — grant **50% of that XP** (at least 1), without stacking on top of the 100% participation reward. Players, walls, structures, companions, `nolife` targets (like Lureplants), Abigail, shadow minions and balloons grant no XP. The first level-up costs 32 XP. The cost rises by 12 per step up to level 10. Level 11 costs 160 XP, and each further step costs 24 more through level 20. Each level adds 1 base damage. Maximum HP starts at 200 HP at level 1 and increases by 5 per level up to level 10, then by 12 at level 11, 14 at level 12 and 2 more each level thereafter (existing saves upgrade automatically; wild Catcoons remain at 150 HP). The Catcoon has 245 HP and 34 damage at level 10, 425 HP and 43 damage at level 19, and 455 HP and 44 damage at level 20. With both at full health, it can accept a duel against an isolated 400 HP Spider Warrior from level 19. Death costs one level, with a minimum of 1. The bond retains level and XP through housing and resurrection.
 - **Contentment** starts at 100% on taming and falls by **10 percentage points per active day** of the owner. Older saves convert the previous meter on first check. Hunger shows below 40%. Orders and ownership still work at zero.
 - Fish adds 50 points, large meat 35, small meat 20 and monster meat 15. Giving meat or fish to a tame companion also heals **20 HP**. Tamed Catcoons can also pick up raw **monster meat** from the ground to carry and stash (skipping trapped bait). The first three completed fetches each add 8 and the first three pets each add 5 per day. A light nap observed after 5 seconds inside the stump adds 10 and one outside near Yuna adds 5, once each per day. Resting inside its hollow stump (open or closed) heals **100% of max health in 1 day (`480 s`, ~`1.04%` every `5 s`; half health in half a day)** regardless of level (without double-healing while napping inside).
 - Each companion receives one **Straw Ball**, including in older saves. It goes into the stump or the companion's inventory if the home is unavailable or full. Taking the ball does not generate a replacement.
@@ -169,25 +169,25 @@ Your daily routine shapes one of four personalities (active while wearing the **
 
 | Level | Max HP | Base damage | Total XP | Natural prey from level 1 |
 |---:|---:|---:|---:|---:|
-| 1 | 150 | 25 | 0 | 0 |
-| 2 | 155 | 26 | 32 | 4 |
-| 3 | 160 | 27 | 76 | 10 |
-| 4 | 165 | 28 | 132 | 17 |
-| 5 | 170 | 29 | 200 | 25 |
-| 6 | 175 | 30 | 280 | 35 |
-| 7 | 180 | 31 | 372 | 47 |
-| 8 | 185 | 32 | 476 | 60 |
-| 9 | 190 | 33 | 592 | 74 |
-| 10 | 195 | 34 | 720 | 90 |
-| 11 | 212 | 35 | 880 | 110 |
-| 12 | 231 | 36 | 1064 | 133 |
-| 13 | 252 | 37 | 1272 | 159 |
-| 14 | 275 | 38 | 1504 | 188 |
-| 15 | 300 | 39 | 1760 | 220 |
-| 16 | 327 | 40 | 2040 | 255 |
-| 17 | 356 | 41 | 2344 | 293 |
-| 18 | 387 | 42 | 2672 | 334 |
-| 19 | 420 | 43 | 3024 | 378 |
+| 1 | 200 | 25 | 0 | 0 |
+| 2 | 205 | 26 | 32 | 4 |
+| 3 | 210 | 27 | 76 | 10 |
+| 4 | 215 | 28 | 132 | 17 |
+| 5 | 220 | 29 | 200 | 25 |
+| 6 | 225 | 30 | 280 | 35 |
+| 7 | 230 | 31 | 372 | 47 |
+| 8 | 235 | 32 | 476 | 60 |
+| 9 | 240 | 33 | 592 | 74 |
+| 10 | 245 | 34 | 720 | 90 |
+| 11 | 257 | 35 | 880 | 110 |
+| 12 | 271 | 36 | 1064 | 133 |
+| 13 | 287 | 37 | 1272 | 159 |
+| 14 | 305 | 38 | 1504 | 188 |
+| 15 | 325 | 39 | 1760 | 220 |
+| 16 | 347 | 40 | 2040 | 255 |
+| 17 | 371 | 41 | 2344 | 293 |
+| 18 | 397 | 42 | 2672 | 334 |
+| 19 | 425 | 43 | 3024 | 378 |
 | 20 | 455 | 44 | 3400 | 425 |
 
 The prey column assumes 8 XP per 25 HP kill (rabbit/bird) and no deaths. Larger enemies and bosses give more XP (`1.6 × √MaxHP`, `×1.5` for `epic` bosses, capped at 600), and Yuna's own kills anywhere share 50% of that XP with her living companion. Spare XP carries into the next level.

@@ -1,6 +1,6 @@
 # Yuna - Gata Espiritual
 
-Ficha da versão **2.0.61** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
+Ficha da versão **2.0.62** para *Don't Starve Together*. Os valores abaixo usam a configuração padrão do mod.
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
@@ -100,7 +100,7 @@ O kit vazio e o tronco abandonado não geram animais. O novo lar só libera o pr
 A coleira pode ser fabricada desde o início na aba da Yuna com **2 cordas, 1 pepita de ouro e 2 pétalas**. Depois de domesticar o Catcoon (100 de confiança), pegue a coleira no inventário e use o botão direito sobre seu companheiro para colocá-la. Tentar colocá-la antes mostra o progresso de confiança sem consumir o item. Catcoons com confiança maior que 0 ficam protegidos do clique esquerdo (garras e armas); use `Ctrl + clique` para atacar. Em seguida, clique nele com o botão direito para abrir o menu.
 
 - O menu mostra confiança, ganho de hoje, satisfação, vidas espirituais, personalidade e ordens atuais. Enquanto o menu está aberto, o Catcoon fica parado olhando para Yuna (por até 30 s) e volta a agir assim que o menu fecha, uma ordem é enviada, Yuna se afasta ou surge perigo. Você pode editar o nome (até 32 caracteres, com confirmação por Enter ou pelo botão) e pedir para **Seguir** (segue a partir de 8 unidades e para em 4; entra com Yuna no próprio tronco oco e sai junto), **Ficar**, **Livre**, **Voltar para casa** ou receber **Carinho**. **Caçar** procura presas pequenas (`smallcreature`, como coelhos e pássaros no chão) a até **12 unidades**, inclusive no modo **Livre** longe da dona (excluindo `killer`, `scarytoprey`, `mosquito` e aves mutantes), e usa ataques reais (`attack`/`pounceattack`) contra voadores de combate `cattoyairborne` (`bee`, `killerbee`, `mosquito`). **Pacífico** impede qualquer ataque ou revide e foge quando atingido.
-- Em **Caçar**, o companheiro na superfície pode ajudar contra uma criatura que Yuna enfrenta (a até 16 unidades) e também se **autodefender** quando atacado primeiro por um inimigo de combate (mesmo longe da dona) ou contra presas de combate como abelhas e sapos. A decisão usa **previsão discreta de golpes** (`GetCooldown()` real, *kite* de abelhas/mosquitos e desconto de *hitstun* no alvo focado) combinada com **guarda anti-rajada** (evita morrer para 2–3 mordidas sincronizadas), **xeque-mate** (finaliza alvo único que morre em 1 tapa antes de revidar) e **calibração adaptativa por DPS real (4 s)** sobre o grupo no raio de 9 unidades (cães, aranhas, abelhas e sapos, além de inimigos atacando a dupla). Durante a luta, ele foca primeiro o alvo mais perigoso/frágil (ignorando abelhas de Bee Box), executa **recuo lateral seguro** (*kiting*) durante o cooldown sem nunca avançar na direção de outro inimigo, desativa o `hiss` aleatório após `pounceattack` e ganha agilidade de combate escalando do nível 1 ao 20 (**velocidade `1,1× → 1,5×`** e **intervalo de ataque `2,0 s → 1,6 s`**). Nunca aceita duelos contra chefes, jogadores ou companheiros aliados.
+- Em **Caçar**, o companheiro na superfície pode ajudar contra uma criatura que Yuna enfrenta (a até 16 unidades) e também se **autodefender** quando atacado primeiro por um inimigo de combate (mesmo longe da dona, inclusive contra um Catcoon selvagem sem vínculo) ou contra presas de combate como abelhas e sapos. A decisão usa uma **IA híbrida de sobrevivência e ajuda**: permanece na luta quando a **previsão discreta de golpes** (`GetCooldown()` real, *kite* de abelhas/mosquitos e desconto de *hitstun* no alvo focado) indica vitória segura **ou** enquanto estiver **acima de 3 golpes da morte** e o bando atacante no raio de 9 unidades não conseguir matá-lo nos próximos **4,5 s** — equilibrando segurança com apoio real ao jogador. Mantém **guarda anti-rajada** (evita morrer para 2–3 mordidas sincronizadas), **xeque-mate** (finaliza alvo único que morre em 1 tapa antes de revidar) e **calibração adaptativa por DPS real (4 s)** (com correção contra falsos picos de 2 hits). Durante a luta, foca primeiro o alvo mais perigoso/frágil (ignorando abelhas de Bee Box), executa **recuo lateral seguro** (*kiting*) durante o cooldown sem nunca avançar na direção de outro inimigo, desativa o `hiss` aleatório após `pounceattack` e ganha agilidade de combate escalando do nível 1 ao 20 (**velocidade `1,1× → 1,5×`** e **intervalo de ataque `2,0 s → 1,6 s`**). Nunca aceita duelos contra chefes, jogadores, Catcoons domesticados/em domesticação ou companheiros aliados.
 - Se perder essa vantagem ou estiver em Pacífico diante de um perigo, interrompe a luta e procura o tronco com **2× de velocidade de fuga** (`3 → 6`), sem ficar preso na animação de `hiss` ao levar golpes perseguido. Fica abrigado por pelo menos 30 segundos e depois retoma a ordem anterior. Sem um tronco utilizável, tenta se afastar do inimigo (também em velocidade de fuga). Em **Livre** com vida **≤ 40%**, volta automaticamente ao tronco para descansar até encher a vida. As falas especiais ao examinar ou interagir são ocasionais e compartilham um intervalo de 18 segundos.
 - A **satisfação** começa em 100% na domesticação e cai **10 pontos percentuais por dia ativo da dona**. O aviso de fome surge abaixo de 40%. Mesmo a zero ele continua domesticado e obedece. A primeira leitura de um vínculo antigo converte o medidor anterior.
 - Peixe recupera 50 pontos de satisfação, carne grande 35, pequena 20 e carne de monstro 15. Dar carne ou peixe ao companheiro domesticado também recupera **20 de vida**. Catcoons domesticados também podem recolher **carne de monstro crua** do chão para guardar no inventário/tronco (exceto iscas presas em armadilhas). As três primeiras devoluções da bolinha dão 8 cada e os três primeiros carinhos dão 5 cada por dia. Um cochilo leve de pelo menos 5 s observado no tronco dá 10 e um ao ar livre perto da dona dá 5, cada um uma vez por dia. Descansar dentro do tronco oco (aberto ou fechado) regenera **100% da vida máxima em 1 dia (`480 s`, cerca de `1,04%` a cada `5 s`; metade da vida em meio dia)**, independentemente do nível (sem acumular em dobro se estiver cochilando lá dentro).
@@ -148,29 +148,29 @@ Sua rotina diária molda uma das quatro personalidades (ativas com a **Coleira d
 
 ### Nível do Catcoon
 
-O painel da coleira mostra nível, XP e vida. O companheiro vivo ganha **XP baseado na vida máxima** do alvo abatido: `1,6 × √VidaMáx` (arredondado, `×1,5` para chefes `epic`, limitado entre **2 e 600** — ex.: 8 XP para coelho/pássaro de 25 HP, 16 XP para aranha de 100 HP, 20 XP para cão de 150 HP, 32 XP para Aranha Guerreira de 400 HP, 152 XP para Deerclops de 4.000 HP, 398 XP para Dragonfly de 27.500 HP). Basta o companheiro **participar do combate** (acertando o alvo nos últimos **30 s**) para receber **100% desse XP** na morte do inimigo — mesmo que Yuna ou outra criatura dê o golpe final ou ele já tenha recuado para o tronco. Qualquer abate solo feito pela própria Yuna — incluindo corpo a corpo, sangramento feral, animais possuídos que não sejam o próprio Catcoon, com o companheiro dentro do tronco ou até nas Cavernas (entregue ao voltar à superfície) — rende **50% desse XP** (mínimo 1), sem acumular com os 100% da participação. Jogadores, paredes, estruturas, companheiros, alvos `nolife` (como Lureplant), Abigail, lacaios das sombras e balões não concedem XP. O nível 2 requer 32 XP e cada etapa seguinte custa 12 XP a mais até o nível 10. Do nível 10 para o 11 são 160 XP, e cada etapa seguinte custa 24 XP a mais, até o nível 20. São 720 XP do nível 1 ao 10 e mais 2.680 XP do 10 ao 20. Cada nível soma 1 de dano base. A vida máxima ganha 5 por nível até o 10. Depois, os ganhos são 17 no nível 11, 19 no 12 e mais 2 a cada nível seguinte. Subir de nível preserva a vida atual.
+O painel da coleira mostra nível, XP e vida. O companheiro vivo ganha **XP baseado na vida máxima** do alvo abatido: `1,6 × √VidaMáx` (arredondado, `×1,5` para chefes `epic`, limitado entre **2 e 600** — ex.: 8 XP para coelho/pássaro de 25 HP, 16 XP para aranha de 100 HP, 20 XP para cão de 150 HP, 32 XP para Aranha Guerreira de 400 HP, 152 XP para Deerclops de 4.000 HP, 398 XP para Dragonfly de 27.500 HP). Basta o companheiro **participar do combate** (acertando o alvo nos últimos **30 s**) para receber **100% desse XP** na morte do inimigo — mesmo que Yuna ou outra criatura dê o golpe final ou ele já tenha recuado para o tronco. Qualquer abate solo feito pela própria Yuna — incluindo corpo a corpo, sangramento feral, animais possuídos que não sejam o próprio Catcoon, com o companheiro dentro do tronco ou até nas Cavernas (entregue ao voltar à superfície) — rende **50% desse XP** (mínimo 1), sem acumular com os 100% da participação. Jogadores, paredes, estruturas, companheiros, alvos `nolife` (como Lureplant), Abigail, lacaios das sombras e balões não concedem XP. O nível 2 requer 32 XP e cada etapa seguinte custa 12 XP a mais até o nível 10. Do nível 10 para o 11 são 160 XP, e cada etapa seguinte custa 24 XP a mais, até o nível 20. São 720 XP do nível 1 ao 10 e mais 2.680 XP do 10 ao 20. Cada nível soma 1 de dano base. A vida máxima do companheiro começa com 200 HP no nível 1 e ganha 5 por nível até o 10 (245 HP). Depois, os ganhos são 12 no nível 11, 14 no 12 e mais 2 a cada nível seguinte, mantendo o teto de 455 HP no nível 20 (saves existentes atualizam automaticamente; Catcoons selvagens continuam com 150 HP). Subir de nível preserva a vida atual.
 
 | Nível | Vida máxima | Dano base | XP acumulado | Presas comuns desde o nível 1 |
 |---:|---:|---:|---:|---:|
-| 1 | 150 | 25 | 0 | 0 |
-| 2 | 155 | 26 | 32 | 4 |
-| 3 | 160 | 27 | 76 | 10 |
-| 4 | 165 | 28 | 132 | 17 |
-| 5 | 170 | 29 | 200 | 25 |
-| 6 | 175 | 30 | 280 | 35 |
-| 7 | 180 | 31 | 372 | 47 |
-| 8 | 185 | 32 | 476 | 60 |
-| 9 | 190 | 33 | 592 | 74 |
-| 10 | 195 | 34 | 720 | 90 |
-| 11 | 212 | 35 | 880 | 110 |
-| 12 | 231 | 36 | 1064 | 133 |
-| 13 | 252 | 37 | 1272 | 159 |
-| 14 | 275 | 38 | 1504 | 188 |
-| 15 | 300 | 39 | 1760 | 220 |
-| 16 | 327 | 40 | 2040 | 255 |
-| 17 | 356 | 41 | 2344 | 293 |
-| 18 | 387 | 42 | 2672 | 334 |
-| 19 | 420 | 43 | 3024 | 378 |
+| 1 | 200 | 25 | 0 | 0 |
+| 2 | 205 | 26 | 32 | 4 |
+| 3 | 210 | 27 | 76 | 10 |
+| 4 | 215 | 28 | 132 | 17 |
+| 5 | 220 | 29 | 200 | 25 |
+| 6 | 225 | 30 | 280 | 35 |
+| 7 | 230 | 31 | 372 | 47 |
+| 8 | 235 | 32 | 476 | 60 |
+| 9 | 240 | 33 | 592 | 74 |
+| 10 | 245 | 34 | 720 | 90 |
+| 11 | 257 | 35 | 880 | 110 |
+| 12 | 271 | 36 | 1064 | 133 |
+| 13 | 287 | 37 | 1272 | 159 |
+| 14 | 305 | 38 | 1504 | 188 |
+| 15 | 325 | 39 | 1760 | 220 |
+| 16 | 347 | 40 | 2040 | 255 |
+| 17 | 371 | 41 | 2344 | 293 |
+| 18 | 397 | 42 | 2672 | 334 |
+| 19 | 425 | 43 | 3024 | 378 |
 | 20 | 455 | 44 | 3400 | 425 |
 
 A coluna de presas supõe apenas abates de 8 XP (25 HP, coelho/pássaro), sem mortes. Criaturas maiores e chefes dão mais XP (`1,6 × √VidaMáx`, `×1,5` para `epic`, limite 600), e abates da própria Yuna em qualquer lugar compartilham 50% desse XP. O excedente de uma subida passa para a seguinte.
@@ -179,20 +179,21 @@ A 5 presas por dia desde o nível 1, o nível 19 leva cerca de 76 dias e o níve
 
 A morte desconta um nível, com mínimo 1. A fração do progresso para o próximo nível é mantida ao voltar um nível. A progressão acompanha o vínculo pelo tronco, pelo Kit de Mudança e pelo retorno espiritual.
 
-Alguns exemplos da tabela do DST. A vantagem de vida permite iniciar o confronto. A vitória depende dos ataques, da posição e de reforços.
+Alguns exemplos da tabela do DST. Na IA híbrida, o companheiro ajuda mesmo contra alvos mais fortes enquanto estiver acima de 3 golpes da morte e fora de perigo imediato do bando (4,5 s), recuando em velocidade `2×` antes de correr risco real.
 
-| Criatura | Vida cheia | Dano base por golpe | Confronto isolado |
+| Criatura | Vida cheia | Dano base por golpe | Confronto isolado (200–455 HP) |
 |---|---:|---:|---|
 | Coelho / pássaro | 25 | — | Presa natural, 8 XP |
-| Morcego | 50 | 20 | Pode ajudar desde o nível 1 |
-| Aranha comum | 100 | 20 | Pode ajudar desde o nível 1 |
-| Abelha / abelha assassina | 100 | 10 | Pode ajudar desde o nível 1 quando isolada |
-| Cão | 150 | 20 | Com ambos de vida cheia, pode ajudar a partir do nível 2 |
-| Cão de Fogo / Gelo | 100 | 30 | Entra desde o nível 1 se estiver isolado; o dano cria risco de retirada |
-| Homem-Coelho | 200 | 40 | Com ambos de vida cheia, pode ajudar a partir do nível 11 |
-| Homem-Porco | 250 | 33 | Com ambos de vida cheia, pode ajudar a partir do nível 13 |
-| Aranha Guerreira | 400 | 20 | Com ambos de vida cheia, pode ajudar a partir do nível 19 se ela estiver isolada |
-| Tallbird | 800 | 50 | Precisa estar ferido mesmo no nível 20 e ainda bate forte |
+| Morcego | 50 | 20 | Vence desde o nível 1 |
+| Aranha comum | 100 | 20 | Vence desde o nível 1 |
+| Abelha / abelha assassina | 100 | 10 | Vence desde o nível 1 (até 3 abelhas) |
+| Cão | 150 | 20 | Vence desde o nível 1 |
+| Cão de Fogo / Gelo | 100 | 30 | Vence desde o nível 1 quando isolado |
+| Catcoon selvagem | 150 | 25 | Vence 1v1 em Caçar desde o nível 1 (200 HP) |
+| Homem-Coelho | 200 | 40 | Ajuda enquanto acima de 3 golpes da morte e recua com segurança se a vida cair |
+| Homem-Porco | 250 | 33 | Ajuda desde o nível 1 e recua perto de 3 golpes da morte; vence no nível 10+ |
+| Aranha Guerreira | 400 | 20 | Vence isolada com folga no nível 10+ |
+| Tallbird | 800 | 50 | Ajuda enquanto saudável e recua ao chegar perto de 3 golpes da morte |
 | Deerclops | 4.000 | 150 | Chefe, o companheiro recua |
 
 ### Vidas espirituais do Catcoon
