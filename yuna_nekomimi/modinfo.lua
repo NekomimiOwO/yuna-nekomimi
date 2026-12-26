@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "Yuna Mod Team"
-version = "2.0.2"
+version = "2.0.3"
 
 forumthread = ""
 

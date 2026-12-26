@@ -24,9 +24,16 @@ local function Profile(cat)
     return bond and bond.collar
 end
 
+local function IsDomesticHomeCreature(target)
+    local home = target ~= nil and target.components and target.components.homeseeker
+        and target.components.homeseeker.home or nil
+    return home ~= nil and home:IsValid() and home:HasAnyTag("beebox", "playerowned")
+end
+
 local function IsPreyType(target)
     return target ~= nil and target:HasAnyTag(PREY) and not target:HasAnyTag(DO_NOT_HUNT)
         and not (target.components.follower and target.components.follower:GetLeader())
+        and not IsDomesticHomeCreature(target)
 end
 
 local function IsPrey(target)
@@ -569,8 +576,9 @@ function Companion.ConfigureBrain(brain)
         return Vector3(profile.x, 0, profile.z)
     end, 2))
     stop.parent = root
+    local follow_idx
     for i, node in ipairs(root.children) do
-        if node.name == "Follow" then
+        if node.name == "Follow" and follow_idx == nil then
             local base_target = node.target_dist or 6
             local base_max = node.max_dist or 25
             local function IsYunaFollower(inst)
@@ -583,9 +591,21 @@ function Companion.ConfigureBrain(brain)
             node.max_dist_fn = function(inst)
                 return IsYunaFollower(inst) and 8 or base_max
             end
-            table.insert(root.children, i, stop)
-            return
+            follow_idx = i
+        elseif node.name == "play" and node.getactionfn ~= nil then
+            local get_play = node.getactionfn
+            node.getactionfn = function(inst, ...)
+                local action = get_play(inst, ...)
+                if action and inst._yuna_bond and inst._yuna_bond.owner
+                    and IsDomesticHomeCreature(action.target) then
+                    return nil
+                end
+                return action
+            end
         end
+    end
+    if follow_idx ~= nil then
+        table.insert(root.children, follow_idx, stop)
     end
 end
 
@@ -748,7 +768,7 @@ end
 
 local function ReactToOwnerCombat(player, threat, was_attacked)
     if not Bond.IsYuna(player) or player._yuna_burrow or not threat or not threat:IsValid()
-        or not threat.components.combat or IsPrey(threat) then return end
+        or not threat.components.combat or IsPrey(threat) or IsDomesticHomeCreature(threat) then return end
     if not was_attacked and not threat:HasAnyTag("epic", "monster", "hostile", "aggressive")
         and threat.components.combat.target ~= player then return end
 

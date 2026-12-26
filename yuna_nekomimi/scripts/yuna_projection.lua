@@ -1207,7 +1207,9 @@ end
 local AttachAnimal
 local function AttachFromSpirit(player, target, vessel)
     AttachAnimal(player, target)
-    if vessel.Dissipate ~= nil then vessel:Dissipate() else vessel:Remove() end
+    if IsEntity(vessel) and vessel.prefab == "yuna_spirit" then
+        if vessel.Dissipate ~= nil then vessel:Dissipate() else vessel:Remove() end
+    end
 end
 
 -- Native traps poll every .75 s. A sprinting host can cross their whole

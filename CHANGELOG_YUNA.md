@@ -4,11 +4,17 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.2](versoes/yuna_nekomimi-2.0.2.zip)
+> **Pacote atual** — [Yuna 2.0.3](versoes/yuna_nekomimi-2.0.3.zip)
 >
 > **Validação** — 93 arquivos de execução, 42 scripts Lua e 207 textos em cada idioma.
 
 ---
+
+## 2.0.3 — Proteção das abelhas de Bee Box e trava defensiva na possessão
+
+- **Abelhas de Bee Box protegidas do Catcoon companheiro (`yuna_catcoon_companion.lua`).** Adicionado `IsDomesticHomeCreature(target)` verificando se `homeseeker.home` possui as tags `"beebox"` ou `"playerowned"` (cobre a Bee Box dos jogadores e a da Pearl). O filtro foi aplicado em `IsPreyType` (bloqueando `targetfn`, `SetTarget` e `DoAttack`), em `ReactToOwnerCombat` (se uma abelha de Bee Box picar Yuna, o Catcoon não inicia duelo nem foge) e no nó `"play"` da `catcoonbrain` (bloqueando o pulo `ACTIONS.CATPLAYAIR` para Catcoons domesticados). Catcoons selvagens e a caça a abelhas de colmeia natural (`beehive`) permanecem inalterados.
+- **Trava defensiva em `AttachFromSpirit` (`yuna_projection.lua`).** Após `AttachAnimal(player, target)`, agora verifica `IsEntity(vessel) and vessel.prefab == "yuna_spirit"` antes de chamar `:Dissipate()`/`:Remove()` — prevenindo `LUA ERROR` caso o espírito seja invalidado por listeners durante a posse ou remoção acidental de entidade diferente de `yuna_spirit` (mesma proteção aplicada a `EndProjection` na `1.9.77`).
+- **Validação em servidor dedicado real (`0 LUA ERROR`).** Incluindo **upgrade de save real** (`v2.0.2` → `v2.0.3`) com `Mochi` (nível 20, XP `12`, confiança `100`, `9` vidas, em tronco movido): `SAVE_UPGRADE: PASS`, `BEEBOX_PROTECT: PASS`, `WILD_BEE_HUNT: PASS` e `SPIRIT_POSSESS: PASS`.
 
 ## 2.0.2 — Catcoon em Seguir sai do tronco junto com Yuna
 

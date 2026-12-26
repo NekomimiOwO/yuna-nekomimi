@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.2" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.3" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -5135,3 +5135,136 @@ do
     TheWorld.state.cycles, TheWorld.state.time = old_cycles, old_time
 end
 print("OK: 2.0.1 reserved stump preserves healed HP, legacy fallback works, and midnight rollover stays monotonic")
+
+-- Next release: protect Bee Box bees (beebox / playerowned) from tamed Catcoon hunting, attacks, and CATPLAYAIR pounces.
+do
+    local Companion = require("yuna_catcoon_companion")
+    local old_find = FindEntity
+    local old_while, old_run, old_face, old_wander = WhileNode, RunAway, FaceEntity, Wander
+    WhileNode = function(_, name) return { name = name } end
+    RunAway = function() return {} end
+    FaceEntity = function() return {} end
+    Wander = function() return {} end
+
+    local follow_node = { name = "Follow", target_dist = 6, max_dist = 25 }
+    local beebox = entity("beebox")
+    beebox:AddTag("beebox")
+    beebox:AddTag("playerowned")
+    local hermit_box = entity("beebox_hermit")
+    hermit_box:AddTag("beebox")
+    hermit_box:AddTag("playerowned")
+    local beehive = entity("beehive")
+    beehive:AddTag("beehive")
+
+    local function make_bee(home)
+        local b = entity("bee")
+        b:AddTag("smallcreature")
+        b:AddTag("bee")
+        b.components.health = { IsDead = no, currenthealth = 100, maxhealth = 100 }
+        b.components.homeseeker = home and { home = home } or nil
+        return b
+    end
+
+    local box_bee = make_bee(beebox)
+    local hermit_bee = make_bee(hermit_box)
+    local wild_hive_bee = make_bee(beehive)
+    local free_bee = make_bee(nil)
+
+    local play_target = box_bee
+    local play_node = {
+        name = "play",
+        getactionfn = function() return play_target and { target = play_target } or nil end,
+    }
+    local root_children = { follow_node, play_node }
+    local brain = { inst = entity("catcoon"), bt = { root = { children = root_children } } }
+    Companion.ConfigureBrain(brain)
+    WhileNode, RunAway, FaceEntity, Wander = old_while, old_run, FaceEntity, Wander
+
+    -- Ensure stop node was still inserted immediately before Follow.
+    local follow_idx, stop_idx
+    for i, n in ipairs(root_children) do
+        if n.name == "Follow" then follow_idx = i end
+        if n.name == "Wait by the spot Yuna picked" then stop_idx = i end
+    end
+    assert(follow_idx ~= nil and stop_idx == follow_idx - 1, "stop node must precede Follow")
+
+    local cat = entity("catcoon")
+    local set_calls, attack_calls = 0, 0
+    cat.components.combat = {
+        target = nil,
+        CanTarget = yes,
+        CalcDamage = function() return 25 end,
+        SetTarget = function(self, t) set_calls = set_calls + 1 self.target = t end,
+        DoAttack = function(self, t) attack_calls = attack_calls + 1 return t end,
+    }
+    cat.components.named = {}
+    cat.components.sleeper = { IsAsleep = no, SetSleepTest = noop }
+    cat.AddComponent = function(self, name) self.components[name] = self.components[name] or {} end
+    cat.PickRandomGift = noop
+    Companion.Attach(cat)
+
+    -- Untamed wild Catcoon retains vanilla play action on Bee Box bee.
+    assert(play_node.getactionfn(cat) ~= nil and play_node.getactionfn(cat).target == box_bee)
+
+    -- Tamed Catcoon with Hunt enabled.
+    cat._yuna_bond = {
+        owner = "KU_BEE_OWNER",
+        players = { KU_BEE_OWNER = { trust = 100 } },
+        collar = { order = "free", hunt = true },
+    }
+    assert(play_node.getactionfn(cat) == nil, "tamed catcoon must not pounce/play with player beebox bee")
+    play_target = hermit_bee
+    assert(play_node.getactionfn(cat) == nil, "tamed catcoon must not pounce/play with hermit beebox bee")
+    play_target = wild_hive_bee
+    assert(play_node.getactionfn(cat) ~= nil and play_node.getactionfn(cat).target == wild_hive_bee)
+    play_target = free_bee
+    assert(play_node.getactionfn(cat) ~= nil and play_node.getactionfn(cat).target == free_bee)
+
+    local candidates = { box_bee, hermit_bee }
+    FindEntity = function(_, radius, fn)
+        assert(radius == 12)
+        for _, ent in ipairs(candidates) do
+            if fn(ent) then return ent end
+        end
+    end
+    assert(cat.components.combat.targetfn(cat) == nil, "targetfn must skip beebox and hermit beebox bees")
+    cat.components.combat:SetTarget(box_bee)
+    cat.components.combat:SetTarget(hermit_bee)
+    assert(set_calls == 0 and cat.components.combat.target == nil)
+    assert(cat.components.combat:DoAttack(box_bee) == nil and attack_calls == 0)
+    assert(cat.components.combat:DoAttack(hermit_bee) == nil and attack_calls == 0)
+
+    -- Wild beehive bee and homeless bee remain valid prey.
+    candidates = { box_bee, wild_hive_bee }
+    assert(cat.components.combat.targetfn(cat) == wild_hive_bee)
+    cat.components.combat:SetTarget(wild_hive_bee)
+    assert(set_calls == 1 and cat.components.combat.target == wild_hive_bee)
+    assert(cat.components.combat:DoAttack(wild_hive_bee) == wild_hive_bee and attack_calls == 1)
+
+    candidates = { hermit_bee, free_bee }
+    assert(cat.components.combat.targetfn(cat) == free_bee)
+    cat.components.combat:SetTarget(free_bee)
+    assert(set_calls == 2 and cat.components.combat.target == free_bee)
+    assert(cat.components.combat:DoAttack(free_bee) == free_bee and attack_calls == 2)
+
+    -- Bee Box bee stinging Yuna must not make the companion duel or flee home.
+    local old_companions = TheWorld._yuna_companions
+    local owner = entity("yuna")
+    owner.userid = "KU_BEE_OWNER"
+    owner.DoPeriodicTask = noop
+    owner.IsNear = yes
+    cat.IsNear = yes
+    cat.components.combat.target = nil
+    cat.components.follower = { GetLeader = noop, StopFollowing = noop }
+    cat.components.homeseeker = nil
+    box_bee.components.combat = {}
+    TheWorld._yuna_companions = { KU_BEE_OWNER = cat }
+    Companion.Track(owner)
+    owner:PushEvent("attacked", { attacker = box_bee })
+    assert(cat._yuna_duel_target == nil and not cat._yuna_bond.retreating,
+        "beebox bee stinging Yuna must not trigger duel or retreat")
+    TheWorld._yuna_companions = old_companions
+
+    FindEntity = old_find
+end
+print("OK: Bee Box bees protected from tamed Catcoon hunting, attacks, and CATPLAYAIR play")
