@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.6" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.0.61" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -6343,7 +6343,7 @@ do
 end
 print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat agility, pounceattack hiss)")
 
--- v2.0.6 additions: Hunt self-defense, 100% XP on participation (30 s window), monstermeat ground pickup, built stump label.
+-- v2.0.61 additions: Hunt self-defense, 100% XP on participation (30 s window), monstermeat ground pickup, built stump label, and real kiting.
 ;(function()
     local old_ents, old_sim, old_find, old_all, old_state, old_time = Ents, TheSim, FindEntity, AllPlayers, TheWorld.state, GetTime
     local old_listen, old_hook, old_companions = TheWorld.ListenForEvent, TheWorld._yuna_kill_xp_hook, TheWorld._yuna_companions
@@ -6714,4 +6714,4 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     ACTIONS, BufferedAction = old_actions, old_buffered
     ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
 end)()
-print("OK: v2.0.6 additions (Hunt self-defense, 100% participation XP, monstermeat pickup, built stump label)")
+print("OK: v2.0.61 additions (Hunt self-defense, 100% participation XP, monstermeat pickup, built stump label, real kiting)")
