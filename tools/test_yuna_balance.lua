@@ -6704,6 +6704,88 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         local kdt2 = math.sqrt((kpt2.x - 2.0) ^ 2 + kpt2.z ^ 2)
         assert(kdt2 <= 3.8, "angled kite point must stay <= 3.8 u (got " .. tostring(kdt2) .. ")")
     end
+    -- 6) Wild unbonded catcoon duel & universal anti-hiss fallback in "attacked".
+    local function reset_cat(lv, hunt)
+        cat._yuna_bond.level = lv
+        cat._yuna_bond.collar.hunt = hunt
+        cat._yuna_bond.retreating = nil
+        cat._yuna_homebound = nil
+        cat._yuna_evade_target, cat._yuna_evade_until = nil, nil
+        cat._yuna_duel_target, cat._yuna_duel_owner, cat._yuna_self_defense = nil, nil, nil
+        cat._yuna_recent_hits = nil
+        cat.components.combat.target = nil
+        cat.sg.currentstate.name = "hiss"
+        cat.hiss = true
+        cat.components.homeseeker.home = stump
+        Progress.Apply(cat)
+        cat.components.health.currenthealth = cat.components.health.maxhealth
+    end
+    local function mk_wild_catcoon()
+        local w = mk_mob("catcoon", { "smallcreature", "animal", "catcoon" }, 150, 25, 2.0)
+        w.components.follower = { GetLeader = noop }
+        return w
+    end
+    local wc1, wc2 = mk_wild_catcoon(), mk_wild_catcoon()
+
+    -- (a) Lv 4 Kitty in Hunt defends itself against 1 wild unbonded catcoon.
+    reset_cat(4, true)
+    wc1.components.combat.target = cat
+    wc2.components.combat.target = nil
+    nearby = { wc1 }
+    cat:PushEvent("attacked", { attacker = wc1, damage = 25 })
+    assert(cat._yuna_duel_target == wc1 and cat._yuna_self_defense == true and not cat._yuna_bond.retreating)
+    assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
+
+    -- (b) 2 wild catcoons attacking Lv 4 Kitty in Hunt -> Flee and exit hiss.
+    reset_cat(4, true)
+    wc1.components.combat.target = cat
+    wc2.components.combat.target = cat
+    nearby = { wc1, wc2 }
+    cat:PushEvent("attacked", { attacker = wc1, damage = 25 })
+    assert(cat._yuna_bond.retreating == true and cat._yuna_homebound == true and cat._yuna_duel_target == nil)
+    assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
+
+    -- (c) Wild catcoon in Peaceful -> Flee and exit hiss.
+    reset_cat(4, false)
+    nearby = { wc1 }
+    cat:PushEvent("attacked", { attacker = wc1, damage = 25 })
+    assert(cat._yuna_bond.retreating == true and cat._yuna_duel_target == nil)
+    assert(cat.sg.currentstate.name == "idle" and cat.hiss == false)
+
+    -- (d) Non-BattleTarget combat attackers (other Yuna's tamed catcoon, bonding catcoon, eyeturret, other player) -> ALWAYS Flee and exit hiss.
+    local other_tamed = mk_wild_catcoon()
+    other_tamed._yuna_bond = { owner = "KU_OTHER" }
+    local bonding_cat = mk_wild_catcoon()
+    bonding_cat:AddTag("yuna_catcoon_bonding")
+    local turret = mk_mob("eyeturret", { "structure" }, 1000, 65, 3.0)
+    local other_player = mk_mob("wilson", { "player" }, 150, 20, 0.5)
+    other_player.userid = "KU_PVP"
+    for _, bad in ipairs({ other_tamed, bonding_cat, turret, other_player }) do
+        reset_cat(4, true)
+        nearby = { bad }
+        cat:PushEvent("attacked", { attacker = bad, damage = 10 })
+        assert(cat._yuna_bond.retreating == true and cat._yuna_duel_target == nil, "must flee from " .. bad.prefab)
+        assert(cat.sg.currentstate.name == "idle" and cat.hiss == false, "must cancel hiss from " .. bad.prefab)
+    end
+
+    -- (e) Owner Yuna accidentally hitting her own Kitty does NOT flee.
+    reset_cat(4, true)
+    owner:AddTag("player")
+    owner.components.health.currenthealth = 150
+    owner.components.combat = { defaultdamage = 10 }
+    nearby = { owner }
+    cat:PushEvent("attacked", { attacker = owner, damage = 10 })
+    assert(not cat._yuna_bond.retreating and cat._yuna_duel_target == nil)
+    owner.components.combat = nil
+
+    -- (f) Wild unbonded catcoon attacking Yuna while Kitty is in Hunt -> Kitty engages to help Yuna.
+    reset_cat(4, true)
+    nearby = { wc1 }
+    wc1.components.combat.target = owner
+    owner:PushEvent("attacked", { attacker = wc1 })
+    assert(cat._yuna_duel_target == wc1 and cat._yuna_duel_owner == owner and not cat._yuna_bond.retreating,
+        "Hunt Kitty must engage wild catcoon attacking Yuna")
+
     TimeEvent = old_te
     Vector3 = old_vec3
     TheWorld.Map = old_map

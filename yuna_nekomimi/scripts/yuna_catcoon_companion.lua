@@ -466,7 +466,7 @@ function Companion.GoingHome(cat, bond)
     SyncRetreatSpeed(cat)
 end
 
-local UNSAFE_TARGET = { "epic", "player", "companion", "catcoon", "structure", "wall", "INLIMBO", "notarget" }
+local UNSAFE_TARGET = { "epic", "player", "companion", "structure", "wall", "INLIMBO", "notarget" }
 local PACK_TAGS = { "hound", "spider", "bee", "frog" }
 
 local function IsDangerousAttacker(target)
@@ -477,10 +477,21 @@ end
 BattleTarget = function(target)
     if not target or not target:IsValid() or not target.components.combat
         or not target.components.health or target.components.health:IsDead()
-        or target:HasAnyTag(UNSAFE_TARGET) then return false end
+        or target:HasAnyTag(UNSAFE_TARGET)
+        or target._yuna_pilot ~= nil
+        or (target._yuna_bond ~= nil and target._yuna_bond.owner ~= nil)
+        or target:HasTag("yuna_catcoon_bonding") then
+        return false
+    end
     local follower = target.components.follower
     local leader = follower and follower:GetLeader()
     return not leader or not leader:HasAnyTag("player", "companion")
+end
+
+local function IsNonOwnerCombatAttacker(inst, bond, attacker)
+    if not attacker or not attacker:IsValid() or attacker == inst then return false end
+    if attacker.userid ~= nil and attacker.userid == bond.owner then return false end
+    return attacker.components ~= nil and attacker.components.combat ~= nil
 end
 
 local function RecordRecentDamage(cat, amount)
@@ -1194,7 +1205,9 @@ function Companion.Attach(cat)
         local target, attacker = inst._yuna_duel_target, data and data.attacker
         if attacker and attacker:IsValid() and attacker:HasTag("epic") then
             Flee(inst, attacker)
-        elseif profile and not profile.hunt and BattleTarget(attacker) then
+        elseif profile and not profile.hunt and IsNonOwnerCombatAttacker(inst, bond, attacker) then
+            Flee(inst, attacker)
+        elseif not BattleTarget(attacker) and IsNonOwnerCombatAttacker(inst, bond, attacker) then
             Flee(inst, attacker)
         elseif BattleTarget(target) and not CanContinueDuel(inst, target) then
             Flee(inst, target)
