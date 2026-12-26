@@ -531,46 +531,126 @@ local function CollectThreatPack(cat, enemy, owner)
     return pack
 end
 
+local CAT_SWING_WINDUP = 0.53
+local MOB_SWING_WINDUP = 0.40
+
+local function EffectiveMobCycle(mob, is_primary)
+    local m_combat = mob.components.combat
+    local base = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
+    local m_hp = mob.components.health and mob.components.health.maxhealth or 100
+    local runspeed = mob.components.locomotor and mob.components.locomotor.runspeed or 0
+    local overhead = (m_hp >= 500 or runspeed >= 7) and 0.25 or 0.75
+    local cycle = base + overhead
+    if mob:HasAnyTag("bee", "mosquito") then
+        cycle = cycle + 0.55
+    end
+    if is_primary and m_hp <= 400 and not mob:HasAnyTag("largecreature", "epic", "chess", "hound", "pig", "merm") then
+        cycle = cycle * 1.20
+    end
+    return cycle
+end
+
 local function HasHealthAdvantage(cat, enemy, owner)
     local health = cat.components.health
-    if not BattleTarget(enemy) or health.currenthealth <= health.maxhealth * .25 then return false end
+    if not BattleTarget(enemy) then return false end
     local cat_combat = cat.components.combat
     local cat_dmg = math.max(1, cat_combat and cat_combat.defaultdamage or TUNING.CATCOON_DAMAGE or 25)
     local cat_period = math.max(0.5, cat_combat and cat_combat.min_attack_period or Progress.AttackPeriod(cat._yuna_bond))
+    local cat_cd = (cat_combat and cat_combat.GetCooldown and cat_combat:GetCooldown()) or 0
     local entries = {}
     for _, mob in ipairs(CollectThreatPack(cat, enemy, owner)) do
         local m_hp = math.max(1, mob.components.health.currenthealth)
         local m_combat = mob.components.combat
         local m_dmg = m_combat and m_combat.defaultdamage or 0
-        local m_period = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
-        local dps = m_dmg / m_period
-        local ttk = math.ceil(m_hp / cat_dmg) * cat_period
-        local score = dps > 0 and (m_hp / dps) or math.huge
-        table.insert(entries, { hp = m_hp, dmg = m_dmg, dps = dps, ttk = ttk, score = score })
+        local m_cd = (m_combat and m_combat.GetCooldown and m_combat:GetCooldown()) or 0
+        local m_hitrange = (m_combat and (m_combat.hitrange or m_combat.attackrange)) or 2.5
+        local dist = (cat.GetDistanceSqToInst and math.sqrt(cat:GetDistanceSqToInst(mob))) or 2.0
+        local cycle_free = EffectiveMobCycle(mob, false)
+        local cycle_focus = EffectiveMobCycle(mob, true)
+        local dps_est = m_dmg / cycle_free
+        local score = dps_est > 0 and (m_hp / dps_est) or math.huge
+        table.insert(entries, {
+            hp = m_hp, dmg = m_dmg, cd = m_cd, hitrange = m_hitrange,
+            dist = dist, cycle_free = cycle_free, cycle_focus = cycle_focus, score = score,
+        })
     end
     table.sort(entries, function(a, b)
         if a.score ~= b.score then return a.score < b.score end
         return a.hp < b.hp
     end)
-    local elapsed, expected, total_dps = 0, 0, 0
+
+    -- Layer 1: Checkmate (guaranteed 1-hit kill before the lone enemy can strike).
+    if #entries == 1 and entries[1].hp <= cat_dmg
+        and cat_cd + CAT_SWING_WINDUP < entries[1].cd + MOB_SWING_WINDUP then
+        return true
+    end
+
+    -- Layer 2: Anti-burst synchronized volley guard (1, 2 or 3 simultaneous hits).
+    local burst, max_dmg = 0, 0
     for _, e in ipairs(entries) do
-        elapsed = elapsed + e.ttk
-        expected = expected + e.dps * elapsed + e.dmg * 0.5
-        total_dps = total_dps + e.dps
+        if e.dmg > max_dmg then max_dmg = e.dmg end
+        if e.dmg > 0 and e.dist <= e.hitrange + 2.5 and e.cd <= 0.9 then
+            burst = burst + e.dmg
+        end
     end
-    local real_dps = RecentDPS(cat)
-    if real_dps > total_dps and elapsed > 0 then
-        expected = math.max(expected, real_dps * elapsed)
+    local escape_buffer = max_dmg * 0.5
+    local safety_floor = math.max(15, health.maxhealth * 0.10)
+    if burst > 0 and health.currenthealth <= burst + escape_buffer + math.max(10, health.maxhealth * 0.06) then
+        return false
     end
-    return health.currenthealth - expected >= health.maxhealth * 0.20
+    if health.currenthealth <= safety_floor then
+        return false
+    end
+
+    -- Layer 3: Discrete turn-by-turn hit forecast (O(N), zero per-frame cost).
+    local elapsed, expected, init_dps = 0, 0, 0
+    for k, e in ipairs(entries) do
+        local prev_elapsed = elapsed
+        local hits_k = math.ceil(e.hp / cat_dmg)
+        if k == 1 then
+            elapsed = cat_cd + CAT_SWING_WINDUP + (hits_k - 1) * cat_period
+        else
+            elapsed = prev_elapsed + 0.40 + hits_k * cat_period
+        end
+        if e.dmg > 0 then
+            init_dps = init_dps + (e.dmg / e.cycle_free)
+            local walk_delay = e.dist > e.hitrange and math.min(1.5, (e.dist - e.hitrange) / 5.0) or 0
+            local first_hit = e.cd + MOB_SWING_WINDUP + walk_delay
+            if elapsed > first_hit then
+                local n_hits = 1
+                if prev_elapsed > first_hit then
+                    local free_span = prev_elapsed - first_hit
+                    local free_hits = math.floor(free_span / e.cycle_free)
+                    n_hits = n_hits + free_hits
+                    local next_t = first_hit + (free_hits + 1) * e.cycle_free
+                    if elapsed > next_t then
+                        n_hits = n_hits + 1 + math.floor((elapsed - next_t) / e.cycle_focus)
+                    end
+                else
+                    n_hits = n_hits + math.floor((elapsed - first_hit) / e.cycle_focus)
+                end
+                expected = expected + n_hits * e.dmg
+            end
+        end
+    end
+
+    -- Layer 4: Adaptive real-DPS calibration (apples-to-apples vs init_dps after >= 2 hits).
+    if cat._yuna_recent_hits and #cat._yuna_recent_hits >= 2 and init_dps > 0 then
+        local real_dps = RecentDPS(cat)
+        if real_dps > init_dps * 1.25 and elapsed > 0 then
+            local avg_factor = (#entries + 1) / (2 * #entries)
+            local scale = math.min(2.5, real_dps / init_dps)
+            expected = math.max(expected * scale, real_dps * elapsed * avg_factor)
+        end
+    end
+    return health.currenthealth - expected >= safety_floor
 end
 
 local function TargetFocusScore(mob)
     local m_hp = math.max(1, mob.components.health.currenthealth)
     local m_combat = mob.components.combat
     local m_dmg = m_combat and m_combat.defaultdamage or 0
-    local m_period = math.max(0.5, m_combat and m_combat.min_attack_period or 2)
-    local dps = m_dmg / m_period
+    local dps = m_dmg / EffectiveMobCycle(mob, false)
     return m_hp / math.max(dps, 1)
 end
 

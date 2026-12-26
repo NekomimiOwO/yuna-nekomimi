@@ -5956,16 +5956,18 @@ do
     assert(set_calls == 1 and pcat.components.combat.target == wild_bee)
     assert(pcat.components.combat:DoAttack(wild_bee) == wild_bee and atk_calls == 1)
 
-    -- c) Hunt mode retreats when attacked by wild bee at <=25% HP or outnumbered by a second bee.
-    nearby_mobs = { wild_bee, wild_bee2 }
+    -- c) Hunt mode retreats when attacked by wild bee at <=10% safety floor or outnumbered by 4 bees.
+    local wild_bee3 = make_mob("bee", { "smallcreature", "bee" }, 100, 10)
+    local wild_bee4 = make_mob("bee", { "smallcreature", "bee" }, 100, 10)
+    nearby_mobs = { wild_bee, wild_bee2, wild_bee3, wild_bee4 }
     pcat:PushEvent("attacked", { attacker = wild_bee })
-    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true, "outnumbered by 2 bees should retreat")
+    assert(pcat._yuna_bond.retreating == true and pcat._yuna_homebound == true, "outnumbered by 4 bees should retreat")
     Companion.GoingHome(pcat, pcat._yuna_bond)
     nearby_mobs = { wild_bee }
     pcat._yuna_bond.collar.order = "stay"
     pcat._yuna_bond.collar.hunt = true
     pcat.components.combat.target = nil
-    pcat.components.health.currenthealth = 40 -- exactly 25% of 160
+    pcat.components.health.currenthealth = 16 -- exactly 10% safety floor of 160
     assert(pcat.components.combat:DoAttack(wild_bee) == nil and pcat._yuna_bond.retreating == true)
     Companion.GoingHome(pcat, pcat._yuna_bond)
     pcat._yuna_bond.collar.order = "stay"
@@ -6171,22 +6173,78 @@ do
     tcat:PushEvent("droppedtarget", { target = bee1 })
     assert(mults.yuna_catcoon_combat == nil and mults.yuna_catcoon_retreat == nil)
 
-    -- 3) TTK x DPS HasHealthAdvantage (Lv 1 and Lv 20) + recent real DPS spike.
+    -- 3) Discrete Turn Forecast + Anti-Burst Volley Guard + Checkmate + Adaptive Real-DPS.
+    local sp3 = mk_mob("spider", { "smallcreature", "spider" }, 100, 20, 3.0, 2, -2)
+    sp1.components.combat.min_attack_period = 3.0
+    sp2.components.combat.min_attack_period = 3.0
+    local frog1 = mk_mob("frog", { "smallcreature", "frog" }, 100, 10, 1.0, 2, 0)
+    local frog2 = mk_mob("frog", { "smallcreature", "frog" }, 100, 10, 1.0, 2, 2)
+    local pig = mk_mob("pigman", { "pig" }, 250, 33, 3.0, 2, 0)
+    local merm = mk_mob("merm", { "merm" }, 500, 30, 3.0, 2, 0)
+    local hnd2 = mk_mob("hound", { "monster", "hound" }, 150, 20, 2.0, 2, 2)
+    local knight = mk_mob("knight", { "chess", "hostile" }, 900, 40, 2.0, 2, 0)
+
     tcat._yuna_bond.level = 1
     Progress.Apply(tcat)
     tcat.components.health.currenthealth = 150
     nearby = { bee1 }
     assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L1 vs 1 bee should accept")
+    nearby = { bee1, bee2 }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L1 vs 2 bees should accept")
+    nearby = { bee1, bee2, bee3 }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "L1 vs 3 bees should retreat")
     nearby = { sp1 }
     assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L1 vs 1 spider should accept")
-    nearby = { bee1, bee2 }
-    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "L1 vs 2 bees should retreat")
+    nearby = { sp1, sp2 }
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L1 vs 2 spiders should accept")
+    nearby = { sp1, sp2, sp3 }
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == false, "L1 vs 3 spiders should retreat")
     nearby = { hound }
-    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == false, "L1 vs 1 hound should retreat")
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == true, "L1 vs 1 hound should accept")
+    nearby = { pig }
+    assert(Companion.HasHealthAdvantage(tcat, pig, nil) == false, "L1 vs 1 pigman should retreat")
 
-    -- Recent real DPS spike forces retreat even vs 1 bee.
+    -- Lv 10 forecast unlocks winnable borderline fights while rejecting lethal ones.
+    tcat._yuna_bond.level = 10
+    Progress.Apply(tcat)
+    tcat.components.health.currenthealth = 195
+    nearby = { frog1, frog2 }
+    assert(Companion.HasHealthAdvantage(tcat, frog1, nil) == true, "L10 vs 2 frogs should accept")
+    nearby = { bee1, bee2, bee3 }
+    assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == true, "L10 vs 3 bees should accept")
+    nearby = { sp1, sp2, sp3 }
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == true, "L10 vs 3 spiders should accept")
+    nearby = { pig }
+    assert(Companion.HasHealthAdvantage(tcat, pig, nil) == true, "L10 vs 1 pigman should accept")
+    nearby = { warrior }
+    assert(Companion.HasHealthAdvantage(tcat, warrior, nil) == true, "L10 vs 1 spider_warrior should accept")
+    nearby = { merm }
+    assert(Companion.HasHealthAdvantage(tcat, merm, nil) == false, "L10 vs 1 merm should retreat")
+    nearby = { hound, hnd2 }
+    assert(Companion.HasHealthAdvantage(tcat, hound, nil) == false, "L10 vs 2 hounds should retreat")
+    nearby = { tallbird }
+    assert(Companion.HasHealthAdvantage(tcat, tallbird, nil) == false, "L10 vs 1 tallbird should retreat")
+    nearby = { knight }
+    assert(Companion.HasHealthAdvantage(tcat, knight, nil) == false, "L10 vs 1 knight should retreat")
+
+    -- Anti-Burst Volley Guard: 65 HP vs 3 spiders ready to bite together (burst=60).
+    tcat.components.health.currenthealth = 65
+    nearby = { sp1, sp2, sp3 }
+    assert(Companion.HasHealthAdvantage(tcat, sp1, nil) == false, "anti-burst must retreat before triple spider bite")
+
+    -- Checkmate: 25 HP vs lone 20 HP spider on cooldown -> stay and finish!
+    local weak_sp = mk_mob("spider", { "smallcreature", "spider" }, 20, 20, 3.0, 2, 0)
+    weak_sp.components.combat.GetCooldown = function() return 2.0 end
+    tcat.components.combat.GetCooldown = function() return 0 end
+    tcat.components.health.currenthealth = 25
+    nearby = { weak_sp }
+    assert(Companion.HasHealthAdvantage(tcat, weak_sp, nil) == true, "checkmate must finish 1-hit kill before enemy hits")
+    tcat.components.combat.GetCooldown = nil
+
+    -- Adaptive real-DPS calibration: 2 heavy recent hits (60 + 60 in 4 s = 30 DPS) forces retreat.
+    tcat.components.health.currenthealth = 75
     nearby = { bee1 }
-    tcat._yuna_recent_hits = { { t = tnow - 1, dmg = 40 }, { t = tnow, dmg = 40 } }
+    tcat._yuna_recent_hits = { { t = tnow - 1, dmg = 60 }, { t = tnow, dmg = 60 } }
     assert(Companion.HasHealthAdvantage(tcat, bee1, nil) == false, "high real DPS spike should retreat")
     tcat._yuna_recent_hits = nil
 
