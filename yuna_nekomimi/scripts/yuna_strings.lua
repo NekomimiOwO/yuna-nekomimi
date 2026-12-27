@@ -152,26 +152,24 @@ local messages = {
     },
     guide_p2_title = { "2. Bond Collar, Orders & HUD", "2. Coleira, Ordens e HUD" },
     guide_p2_body = {
-        "• Craft a Bond Collar (2 Rope, 1 Gold Nugget, 2 Petals) anytime and right-click your tamed Catcoon to fit it.\n"
-        .. "• Left-click pets your Catcoon when available. Right-click opens the compact collar menu to name it, view stats, and give orders:\n"
-        .. "  – Follow: follows Yuna and enters its own stump with her.\n"
-        .. "  – Stay / Free: guards a spot or roams and rests at home.\n"
-        .. "  – Go home: returns to its stump (injured ones rest until full HP).\n"
+        "• Bond Collar (2 Rope, 1 Gold Nugget, 2 Petals): right-click your tamed Catcoon to fit it.\n"
+        .. "• Left-click pets it (or wakes it while sleeping). Right-click opens the compact collar menu:\n"
+        .. "  – Follow / Stay: follows Yuna (and enters its stump) or guards a spot.\n"
+        .. "  – Free / Go home: roams near home or returns to rest (injured rests to full HP).\n"
         .. "• Combat stances cycle: Peaceful -> Support -> Hunt -> Peaceful.\n"
         .. "  – Peaceful: never retaliates and flees attacks.\n"
-        .. "  – Support: only fights what Yuna attacks or what attacks Yuna.\n"
+        .. "  – Support: defends itself and helps Yuna, without hunting small prey.\n"
         .. "  – Hunt: self-defends, hunts small prey, and helps Yuna.\n"
-        .. "• On the surface, Yuna's HUD shows the Catcoon's live HP badge and quick Follow / Retreat buttons.",
-        "• Crie uma Coleira do Vínculo (2 Cordas, 1 Pepita de Ouro, 2 Pétalas) a qualquer hora e clique com o botão direito no Catcoon domesticado para colocar.\n"
-        .. "• Clique esquerdo faz carinho quando disponível. Clique direito abre o painel compacto para dar nome, ver status e mandar ordens:\n"
-        .. "  – Seguir: acompanha a Yuna e entra com ela no próprio tronco.\n"
-        .. "  – Ficar / Livre: guarda um ponto ou passeia e descansa no tronco.\n"
-        .. "  – Voltar para casa: retorna ao tronco (ferido descansa até encher a vida).\n"
+        .. "• Surface HUD: live HP badge and quick Follow / Free / Retreat buttons (hold right-click to drag HUD icons; double right-click resets).",
+        "• Coleira do Vínculo (2 Cordas, 1 Pepita de Ouro, 2 Pétalas): clique direito no Catcoon domesticado para colocar.\n"
+        .. "• Clique esquerdo faz carinho (ou acorda se estiver dormindo). Clique direito abre o painel compacto:\n"
+        .. "  – Seguir / Ficar: acompanha a Yuna (e entra no próprio tronco) ou guarda um ponto.\n"
+        .. "  – Livre / Voltar para casa: passeia perto da casa ou descansa (ferido cura até 100%).\n"
         .. "• Posturas de combate: Pacífico -> Suporte -> Caçar -> Pacífico.\n"
         .. "  – Pacífico: nunca revida e foge de ataques.\n"
-        .. "  – Suporte: só luta contra o que a Yuna atacar ou o que atacar a Yuna.\n"
+        .. "  – Suporte: se defende e ajuda a Yuna, sem caçar presas pequenas.\n"
         .. "  – Caçar: se defende, caça presas pequenas e ajuda a Yuna.\n"
-        .. "• Na superfície, o HUD mostra a vida do Catcoon em tempo real e os botões rápidos Seguir / Recuar.",
+        .. "• HUD na superfície: vida em tempo real e botões Seguir / Livre / Recuar (segure botão direito para arrastar ícones; duplo clique direito reseta).",
     },
     guide_p3_title = { "3. Personalities (6–20 pts)", "3. Personalidades (6–20 pts)" },
     guide_p3_body = {
@@ -190,18 +188,18 @@ local messages = {
     },
     guide_p4_title = { "4. Combat, Levels, Bosses & Rescue", "4. Combate, Nível, Chefes e Resgate" },
     guide_p4_body = {
-        "• Levels 1–20: grows from 200 to 455 HP, 25 to 44 damage, 1.1x to 1.5x combat speed, and faster attacks.\n"
-        .. "• XP scales with enemy Max HP (bonus for bosses): 100% XP when participating in the fight, or 50% XP from Yuna's solo kills anywhere (even in Caves, delivered on the surface).\n"
-        .. "• Safety: ignores player Bee Box bees and is immune to player-sourced damage when PvP is disabled (including while possessed).\n"
-        .. "• Retreat: in danger it flees at double speed without getting stunned or interrupted entering its stump. Fleeing in Follow switches to Free.\n"
-        .. "• Cautious boss finish: in Hunt/Support, joins Yuna only against weakened bosses (<= 250 HP) when it has enough health to survive a full hit safely (or land a lethal blow).\n"
-        .. "• Chase rescue (Trust > 80): sprints from around base or exits a nearby healthy stump only against hostiles already chasing Yuna.",
-        "• Níveis 1–20: evolui de 200 a 455 HP, 25 a 44 de dano, 1,1x a 1,5x de velocidade em combate e ataques mais rápidos.\n"
-        .. "• XP escala com a vida máxima (bônus para chefes): 100% participando da luta ou 50% em abates solo da Yuna em qualquer lugar (até nas Cavernas, entregue na superfície).\n"
-        .. "• Segurança: ignora abelhas de Bee Box domésticas e fica imune a dano de jogadores com PvP desligado (inclusive possuído).\n"
-        .. "• Recuo: em perigo foge em velocidade dobrada sem travar nem interromper a entrada no tronco. Fugir em Seguir muda para Livre.\n"
-        .. "• Finalização cautelosa de chefes: em Caçar/Suporte, ajuda a Yuna apenas em chefes fracos (<= 250 HP) quando tiver vida suficiente para aguentar um golpe cheio com segurança (ou dar o golpe final).\n"
-        .. "• Resgate por perseguição (Confiança > 80): corre de perto pela base ou sai de um tronco saudável por perto apenas contra hostis que já estejam perseguindo a Yuna.",
+        "• Levels 1–20: grows from 200 to 455 HP, 25 to 44 damage, 1.1x–1.5x combat speed, and faster attacks.\n"
+        .. "• XP scales with Max HP (bonus for bosses): 100% joining the fight, or 50% from Yuna's solo kills (even in Caves, delivered on the surface).\n"
+        .. "• Safety: ignores player Bee Box bees and is immune to player damage with PvP off (including possessed).\n"
+        .. "• Retreat & stances: flees at 2x speed without hiss stun or stump-entry interrupt. Arriving home switches to Free + Hunt (15 s shelter at full HP). Calling from Peaceful switches to Support.\n"
+        .. "• Cautious boss finish: in Hunt/Support, helps finish weak bosses (<= 250 HP) if it can survive a hit safely (or deal the lethal blow).\n"
+        .. "• Chase rescue (Trust > 80): runs from base or a healthy stump against hostiles chasing Yuna; steps in even if Yuna is low HP when it can win solo.",
+        "• Níveis 1–20: evolui de 200 a 455 HP, 25 a 44 de dano, 1,1x–1,5x de velocidade e ataques mais rápidos.\n"
+        .. "• XP escala com a vida máxima (bônus para chefes): 100% na luta ou 50% em abates solo da Yuna (até nas Cavernas, entregue na superfície).\n"
+        .. "• Segurança: ignora abelhas de Bee Box domésticas e é imune a dano de jogadores com PvP desligado (inclusive possuído).\n"
+        .. "• Recuo e posturas: foge a 2x sem travar nem interromper a entrada no tronco. Ao chegar em casa muda para Livre + Caçar (abrigo de 15 s com vida cheia). Chamar em Pacífico muda para Suporte.\n"
+        .. "• Finalização cautelosa: em Caçar/Suporte, ajuda em chefes fracos (<= 250 HP) se aguentar um golpe cheio com folga (ou der o golpe final).\n"
+        .. "• Resgate (Confiança > 80): corre de perto ou sai de um tronco saudável contra hostis perseguindo a Yuna; ajuda mesmo com ela em vida baixa se puder vencer sozinho.",
     },
     guide_p5_title = { "5. Home, Healing & Spirit Lives", "5. Casa, Cura e Vidas Espirituais" },
     guide_p5_body = {

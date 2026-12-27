@@ -7296,17 +7296,14 @@ print("OK: Catcoon friendly-fire protection respects ownership and the world's P
     nearby = { rabbit }
     assert(cat.components.combat.targetfn(cat) == nil, "Support must not hunt prey autonomously")
 
-    -- Attacked alone by spider without Yuna fighting it -> flee.
+    -- Attacked alone by spider while healthy -> self-defend without hunting prey autonomously.
     nearby = { spider }
     cat:PushEvent("attacked", { attacker = spider, damage = 20 })
-    assert(cat._yuna_bond.retreating == true and cat._yuna_duel_target == nil, "Support attacked alone must flee")
-    Companion.GoingHome(cat, cat._yuna_bond)
-    cat._yuna_bond.collar.order = "follow"
-    cat._yuna_bond.collar.hunt = false
-    cat._yuna_bond.collar.mode = "support"
-    cat._yuna_bond.retreating = nil
-    cat._yuna_homebound = nil
-    cat._yuna_evade_target, cat._yuna_evade_until = nil, nil
+    assert(cat._yuna_duel_target == spider and cat._yuna_self_defense == true and not cat._yuna_bond.retreating,
+        "Support attacked alone while healthy must self-defend")
+    cat._yuna_duel_target, cat._yuna_duel_owner, cat._yuna_self_defense = nil, nil, nil
+    cat.components.combat.target = nil
+    cat._yuna_recent_hits = nil
 
     -- Yuna attacks rabbit -> Support engages rabbit.
     nearby = { rabbit }
@@ -7594,7 +7591,7 @@ print("OK: v2.1.3 additions (Support stance, rally expiry -> flee, persistent Ca
     assert(cat._yuna_duel_target == nil, "must skip 350 HP Deerclops (over 250 HP cap)")
 
     -- 150 HP without Yuna fighting must not engage
-    deer.components.health.currenthealth = 150
+    deer.components.health.currenthealth = 140
     owner._yuna_active_fight = nil
     owner:PushEvent("attacked", { attacker = deer })
     assert(cat._yuna_duel_target == nil and cat._yuna_bond.retreating == true, "must flee 150 HP Deerclops if Yuna not fighting it")
@@ -8686,3 +8683,157 @@ print("OK: RMB HudDrag persistence, double-RMB reset, and 1.5x proportional DPI 
     GetTime, TheWorld._yuna_companions, Ents = old_time, old_companions, old_ents
 end)()
 print("OK: Wake action replaces Pet while sleeping, and Free returns Catcoon to home roaming area")
+
+;(function()
+    local old_time, old_companions, old_ents, old_sim, old_all = GetTime, TheWorld._yuna_companions, Ents, TheSim, AllPlayers
+    local sim_now = 5000
+    GetTime = function() return sim_now end
+    local Companion = require("yuna_catcoon_companion")
+    local Progress = require("yuna_catcoon_progress")
+
+    local nearby = {}
+    local function dist_ok(a, b, d)
+        local dx, dz = (a.x or 0) - (b.x or 0), (a.z or 0) - (b.z or 0)
+        return dx * dx + dz * dz <= d * d
+    end
+    TheSim = {
+        FindEntities = function(_, x, _, z, r, must, cant)
+            local out = {}
+            for _, m in ipairs(nearby) do
+                local dx, dz = (m.x or 0) - x, (m.z or 0) - z
+                if m:IsValid() and dx * dx + dz * dz <= r * r then
+                    local ok = true
+                    for _, t in ipairs(must or {}) do
+                        if t ~= "_combat" and t ~= "_health" and not m:HasTag(t) then ok = false; break end
+                    end
+                    if ok then
+                        for _, t in ipairs(cant or {}) do
+                            if m:HasTag(t) then ok = false; break end
+                        end
+                    end
+                    if ok then table.insert(out, m) end
+                end
+            end
+            return out
+        end,
+    }
+
+    local function mk_mob(prefab, tags, hp, maxhp, dmg, x, z)
+        local m = entity(prefab)
+        for _, t in ipairs(tags) do m:AddTag(t) end
+        m.x, m.z = x or 5, z or 0
+        m.components.health = { currenthealth = hp, maxhealth = maxhp, IsDead = function(s) return s.currenthealth <= 0 end }
+        m.components.combat = { target = nil, defaultdamage = dmg, min_attack_period = 2.0, hitrange = 2.5, attackrange = 2.5, playerdamagepercent = 1, GetCooldown = function() return 0 end }
+        m.GetPosition = function(s) return { x = s.x or 0, y = 0, z = s.z or 0 } end
+        m.IsNear = dist_ok
+        m.sg = { currentstate = { name = "idle" }, HasStateTag = no }
+        return m
+    end
+
+    local owner = entity("yuna")
+    owner.userid = "KU_PREEMPT"
+    owner.x, owner.z = 0, 0
+    owner.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no }
+    owner.components.inventory = { equipslots = {} }
+    owner.GetPosition = function(s) return { x = s.x or 0, y = 0, z = s.z or 0 } end
+    owner.IsNear = dist_ok
+
+    local den = entity("catcoonden")
+    den.x, den.z = 18, 0
+    den.GetPosition = owner.GetPosition
+    den.IsNear = dist_ok
+
+    local cat = entity("catcoon")
+    cat.x, cat.z = 1, 0
+    cat.components.health = { currenthealth = 215, maxhealth = 215, IsDead = no, IsHurt = no, SetMaxHealth = function(s, v) s.maxhealth = v end, SetCurrentHealth = function(s, v) s.currenthealth = v end }
+    cat.components.combat = { target = nil, defaultdamage = 28, min_attack_period = 1.9, attackrange = 2, hitrange = 2, SetDefaultDamage = function(s, v) s.defaultdamage = v end, SetAttackPeriod = function(s, v) s.min_attack_period = v end, CanTarget = yes, DropTarget = function(s) s.target = nil end, SetTarget = function(s, t) s.target = t end, GetCooldown = function() return 0 end }
+    cat.components.follower = { leader = owner, GetLeader = function(s) return s.leader end, StopFollowing = function(s) s.leader = nil end }
+    cat.components.locomotor = { Stop = noop, RemoveExternalSpeedMultiplier = noop, SetExternalSpeedMultiplier = noop }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop }
+    cat.components.homeseeker = { home = den }
+    cat.sg = { currentstate = { name = "idle" }, HasStateTag = no, GoToState = noop }
+    cat.GetPosition = owner.GetPosition
+    cat.IsNear = dist_ok
+    cat.IsInLimbo = no
+    cat._yuna_bond = {
+        owner = owner.userid, level = 12, xp = 0,
+        collar = { order = "follow", hunt = false, mode = "support", name = "Kitty" },
+        players = { [owner.userid] = { trust = 95 } },
+    }
+    Progress.Apply(cat)
+    cat.components.health.currenthealth = cat.components.health.maxhealth
+    AllPlayers = { owner }
+    TheWorld._yuna_companions = { [owner.userid] = cat }
+    Ents = { [owner.GUID] = owner, [cat.GUID] = cat, [den.GUID] = den }
+
+    local function reset()
+        cat._yuna_bond.retreating, cat._yuna_homebound, cat._yuna_evade_target, cat._yuna_evade_until = nil, nil, nil, nil
+        cat._yuna_duel_target, cat._yuna_duel_owner, cat._yuna_travel = nil, nil, nil
+        cat.components.combat.target = nil
+        cat.components.health.currenthealth = cat.components.health.maxhealth
+        cat._yuna_bond.collar.hunt, cat._yuna_bond.collar.mode = false, "support"
+        owner.components.health.currenthealth = 150
+        owner._yuna_active_fight = nil
+    end
+
+    -- 1) Full-HP Kitty near full Deerclops targeting it -> preemptive flee.
+    reset()
+    local deer = mk_mob("deerclops", { "epic", "hostile" }, 4000, 4000, 75, 6, 0)
+    deer.components.combat.target = cat
+    nearby = { deer }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(cat._yuna_bond.retreating == true, "must preemptively flee full Deerclops")
+
+    -- 2) Full-HP L12 Kitty near finishable Deerclops (150 HP) with Yuna fighting -> stays.
+    reset()
+    deer.components.health.currenthealth = 140
+    deer.components.combat.target = owner
+    owner._yuna_active_fight = { target = deer, time = sim_now }
+    owner._yuna_support_hits = { [deer] = { { time = sim_now, damage = 40 } } }
+    nearby = { deer }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(not cat._yuna_bond.retreating, "must NOT flee finishable Deerclops while healthy Yuna fights")
+
+    -- 3) 1-HP Kitty with Hound targeting it -> preemptive flee.
+    reset()
+    cat.components.health.currenthealth = 1
+    local hound = mk_mob("hound", { "monster", "hound" }, 150, 150, 20, 5, 0)
+    hound.components.combat.target = cat
+    nearby = { hound }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(cat._yuna_bond.retreating == true, "1-HP Kitty must preemptively flee targeting Hound")
+
+    -- 4) Full-HP Kitty in Support with 1 Spider targeting it -> stays.
+    reset()
+    local spider = mk_mob("spider", { "monster", "spider" }, 100, 100, 20, 4, 0)
+    spider.components.combat.target = cat
+    nearby = { spider }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(not cat._yuna_bond.retreating, "healthy Support Kitty must NOT flee 1 Spider")
+
+    -- 5) Calm Bee Box bee -> ignored; angry Bee Box bee targeting Kitty -> preemptive flee.
+    reset()
+    local box = entity("beebox"); box:AddTag("beebox")
+    local bee = mk_mob("bee", { "smallcreature", "bee" }, 50, 50, 10, 3, 0)
+    bee.components.homeseeker = { home = box }
+    bee.components.combat.target = nil
+    nearby = { bee }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(not cat._yuna_bond.retreating, "calm Bee Box bee must not trigger preemptive flee")
+
+    reset()
+    bee.components.combat.target = cat
+    nearby = { bee }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(cat._yuna_bond.retreating == true, "angry Bee Box bee targeting Kitty must trigger preemptive flee")
+
+    -- 6) Peaceful Kitty with 1 Spider targeting it -> preemptive flee.
+    reset()
+    cat._yuna_bond.collar.hunt, cat._yuna_bond.collar.mode = false, nil
+    nearby = { spider }
+    Companion._CheckPreemptiveDanger(cat)
+    assert(cat._yuna_bond.retreating == true, "Peaceful Kitty must preemptively flee targeting Spider")
+
+    GetTime, TheWorld._yuna_companions, Ents, TheSim, AllPlayers = old_time, old_companions, old_ents, old_sim, old_all
+end)()
+print("OK: preemptive danger flee (Boss & low-HP hostile targeting, angry Bee Box flee, Peaceful)")

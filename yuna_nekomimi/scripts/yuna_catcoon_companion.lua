@@ -504,8 +504,8 @@ function Companion.Command(player, guid, command, text)
                 cat._yuna_self_defense = nil
                 cat.components.combat:DropTarget()
             end
-        elseif command == "support" and (cat._yuna_self_defense
-            or (cat.components.combat.target ~= nil and cat.components.combat.target ~= cat._yuna_duel_target)) then
+        elseif command == "support" and cat.components.combat.target ~= nil
+            and cat.components.combat.target ~= cat._yuna_duel_target then
             cat._yuna_duel_target = nil
             cat._yuna_duel_owner = nil
             cat._yuna_self_defense = nil
@@ -1793,6 +1793,51 @@ function Companion.ConfigureBrain(brain)
     end
 end
 
+local function CheckPreemptiveDanger(cat)
+    if not cat or not cat:IsValid() or not TheSim or not TheSim.FindEntities or not cat.Transform then return end
+    local bond = cat._yuna_bond
+    if not bond or not bond.owner or cat._yuna_pilot or cat._yuna_den_home or cat._yuna_move
+        or (cat.IsInLimbo and cat:IsInLimbo()) then return end
+    local health = cat.components and cat.components.health
+    if not health or health:IsDead() then return end
+    local profile = bond.collar
+    if bond.retreating or cat._yuna_homebound or EvadeTarget(cat) ~= nil or IsEnteringHome(cat)
+        or (profile and profile.shelter) or ActiveRally(cat) ~= nil then return end
+    local owner = NearbyOwner(cat)
+    local x, _, z = cat.Transform:GetWorldPosition()
+
+    -- Pass 1: Nearby hostile or targeting Boss (epic within 10u).
+    for _, boss in ipairs(TheSim:FindEntities(x, 0, z, 10, { "epic", "_combat" }, { "INLIMBO", "player", "companion", "dead" })) do
+        local b_health = boss.components and boss.components.health
+        local b_combat = boss.components and boss.components.combat
+        if boss ~= cat and boss:IsValid() and b_health and not b_health:IsDead()
+            and b_combat and (b_combat.defaultdamage or 0) > 0 then
+            local threatening = b_combat.target == cat
+                or (owner ~= nil and b_combat.target == owner)
+                or (boss:HasTag("hostile") and cat:IsNear(boss, 8))
+            if threatening and not BossCanEngage(cat, boss, owner) then
+                Flee(cat, boss, owner)
+                return
+            end
+        end
+    end
+
+    -- Pass 2: Any attacker targeting Kitty within 8u that it cannot win against, cannot fight (e.g. angry Bee Box bees), or in Peaceful.
+    for _, mob in ipairs(TheSim:FindEntities(x, 0, z, 8, { "_health", "_combat" }, { "INLIMBO", "player", "structure", "wall", "notarget", "epic", "dead" })) do
+        local m_health = mob.components and mob.components.health
+        local m_combat = mob.components and mob.components.combat
+        if mob ~= cat and mob:IsValid() and m_health and not m_health:IsDead()
+            and m_combat and m_combat.target == cat and (m_combat.defaultdamage or 0) > 0 then
+            if IsDomesticHomeCreature(mob) or not CanAssistOwner(profile) or not BattleTarget(mob) or not HasHealthAdvantage(cat, mob, owner) then
+                Flee(cat, mob, owner)
+                return
+            end
+        end
+    end
+end
+
+Companion._CheckPreemptiveDanger = CheckPreemptiveDanger
+
 function Companion.Attach(cat)
     if cat.components.named == nil then cat:AddComponent("named") end
     cat:ListenForEvent("death", function(inst)
@@ -2039,7 +2084,7 @@ function Companion.Attach(cat)
                 if not HasHealthAdvantage(inst, attacker, owner) then
                     FallBack(inst, attacker, owner)
                 end
-            elseif (mode == "hunt" or (mode == "support" and IsOwnerThreat(attacker, owner)))
+            elseif (mode == "hunt" or mode == "support")
                 and not inst._yuna_homebound
                 and not bond.retreating and EvadeTarget(inst) == nil
                 and not IsDomesticHomeCreature(attacker)
@@ -2047,7 +2092,7 @@ function Companion.Attach(cat)
                 and HasHealthAdvantage(inst, attacker, owner) then
                 inst._yuna_duel_target = attacker
                 inst._yuna_duel_owner = owner
-                inst._yuna_self_defense = mode == "hunt" and true or nil
+                inst._yuna_self_defense = (mode == "hunt" or (mode == "support" and not IsOwnerThreat(attacker, owner))) and true or nil
                 local sleeper = inst.components.sleeper
                 if sleeper and sleeper:IsAsleep() then sleeper:WakeUp() end
                 if inst.sg and inst.sg.currentstate and inst.sg.currentstate.name == "hiss" then
@@ -2149,6 +2194,9 @@ function Companion.Attach(cat)
         SyncOwnerHealthByPet(inst)
         inst._yuna_last_owner_id = nil
     end)
+    if cat.DoPeriodicTask then
+        cat:DoPeriodicTask(0.5, CheckPreemptiveDanger)
+    end
 end
 
 local function MarkerTarget(cat)
