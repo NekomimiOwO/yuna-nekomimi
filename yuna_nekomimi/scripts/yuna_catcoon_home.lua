@@ -213,6 +213,21 @@ local function PreserveWildBond(cat, former_den)
     Bond.Move(cat, den)
 end
 
+function Home.CallResident(den)
+    local house, spawner = den._yuna_house, den.components.childspawner
+    if not spawner or spawner.childreninside ~= 1 or next(spawner.childrenoutside)
+        or den.lives_left <= 0 or den:HasAnyTag("burnt", "fire")
+        or (house and (house.empty or house.spirit)) then return end
+    -- The explicit order may wake the resident even when the stump is out
+    -- of sight or its normal schedule would keep it inside.
+    local gate, offscreen = spawner.canspawnfn, spawner.spawnoffscreen
+    spawner.canspawnfn, spawner.spawnoffscreen = nil, true
+    local ok, child = pcall(spawner.SpawnChild, spawner, nil, "catcoon")
+    spawner.canspawnfn, spawner.spawnoffscreen = gate, offscreen
+    if not ok then error(child, 0) end
+    return child
+end
+
 function Home.AttachStump(den)
     if not TheWorld.ismastersim then return end
     den:ListenForEvent("onburnt", Home.StumpLost)

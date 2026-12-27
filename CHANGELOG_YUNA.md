@@ -4,11 +4,82 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.1.0](versoes/yuna_nekomimi-2.1.0.zip)
+> **Pacote atual** — [Yuna 2.2.0](versoes/yuna_nekomimi-2.2.0.zip)
 >
-> **Validação** — 94 arquivos de execução, 43 scripts Lua e 210 textos em cada idioma.
+> **Validação** — 101 arquivos de execução, 47 scripts Lua e 241 folhas de texto em cada idioma.
 
 ---
+
+## 2.2.0 — Mudanças desde a 2.1.0 da Steam Workshop
+
+### Combate e comportamento do Catcoon
+
+- **Novo modo Suporte** ao lado de Pacífico e Caçar (ciclo `Pacífico → Suporte → Caçar → Pacífico`): não caça sozinho e foge se atacado sem a dona, mas ajuda contra qualquer alvo que a Yuna atacar ou que atacar a Yuna (ignorando abelhas de Bee Box e mantendo avaliação de risco).
+- **Combate em dupla e avaliação compartilhada:** considera o dano recente da Yuna, a distribuição de golpes, a vida e a absorção/durabilidade das armaduras dela; permite reagrupamento seguro e retorno ao combate caso a vantagem volte durante um recuo; corrigida a desistência intermitente sem fuga.
+- **Finalização cautelosa de chefes (`epic`):** em Caçar ou Suporte, o Catcoon pode ajudar a finalizar um chefe enfraquecido (`≤ 250 HP`) somente quando a Yuna está lutando contra ele e o Catcoon aguenta 1 golpe cheio com margem de segurança (ou dá o golpe final), recuando imediatamente se perder margem.
+- **Resgate automático por perseguição (Confiança > 80):** em Caçar ou Suporte (`Seguir` ou `Livre`), o Catcoon saudável corre da base ou sai de um tronco saudável próximo para resgatar a Yuna apenas contra hostis que já estejam perseguindo ela. Corrigido um travamento em que `hairball` interrompia a transição do resgate para `ChaseAndAttack`, além de manter o resgate ativo quando o inimigo perde o alvo por um instante enquanto Yuna continua lutando.
+- **Ordens à distância e vida no HUD:** botões rápidos **Seguir** (requer **Confiança > 60**, 2× velocidade, sai inclusive do tronco e volta ao combate atual até a luta acabar) e **Recuar** (cancela inclusive corridas de resgate; manda para o tronco ou portal da superfície) + medidor de vida do Catcoon sempre visível no HUD da Yuna na superfície.
+
+### Confiança, progressão, interface e livro
+
+- **Confiança unificada (0–100) e painel compacto:** removida a barra redundante de Satisfação; o painel da coleira (`620×390`) exibe 3 linhas limpas (sem aviso de fome nem rótulo de tier) e o carinho passou para o **clique esquerdo** (até 3×/dia mesmo em 100 Confiança). Faixas claras: `100` (-25% mana na possessão), `> 80` (resgate automático), `> 60` (atende chamado `Seguir`), `< 40` (chia `hiss` ao receber carinho), `< 20` (sem presentes); descanso no tronco agora escala com a Confiança.
+- **XP de chefes, marco no nível 10 e excedente no nível 20:** chefes `epic` agora concedem **`2,2×`** XP (teto `800`); ao atingir o **nível 10**, a morte nunca derruba abaixo de 10 (zera apenas o XP parcial do nível 10); XP ganho no nível 20 (inclusive das Cavernas) continua acumulado no vínculo para futuras expansões.
+- **Personalidades:** teto de **20 pontos** por hábito (saves antigos ajustados automaticamente) e **Brincalhão** fortalecido de `+1` para **`+5` sanidade** por retorno válido (até 2×/dia).
+- **Novo item — livro "Como Domar um Catcoon" (`yuna_catcoon_guide`):** receita exclusiva da Yuna (`3 Capim Cortado`, `2 Madeiras`, `2 Pétalas`) que abre um guia paginado de 5 páginas dentro do jogo em EN e PT-BR.
+
+### Tocas, rede e estabilidade
+
+- **Câmera livre nas tocas:** teclas **Q** e **E** liberadas para girar a câmera dentro das tocas mantendo o zoom enquadrado.
+- **Proteções anti-spam de RPC:** debounce/cooldown nos botões `Seguir`/`Recuar` (`0,4 s` cliente / `0,6 s` servidor + `Seguir` redundante silencioso) e rate-limits leves em `meditate`, `dodge` (fala sem mana) e `possess` (mantendo soltar host e reviver nos ossos instantâneos), além de deduplicação no cancelamento fantasma e ângulo inteiro em `drive`.
+
+## 2.1.7 — Confiança unificada, marco no nível 10, XP de chefes e proteções anti-spam
+
+- **Confiança unificada e remoção de Satisfação (`yuna_catcoon_routine.lua`, `yuna_catcoon_bond.lua`, `yuna_catcoon_companion.lua`, `yuna_catcoon_panel.lua`, `yuna_strings.lua`).** Removida a barra redundante de Satisfação (*Contentment*); o tempo de descanso no tronco passa a usar `Confiança`, o painel exibe apenas `Confiança X/100` (sem texto de tier nem aviso de fome) e o carinho segue disponível (até 3×/dia) mesmo em `100/100` para manter o hábito **Carinhoso**.
+- **Gatilhos claros por faixa de Confiança (`yuna_catcoon_companion.lua`, `yuna_catcoon_bond.lua`, `yuna_strings.lua`).** Resgate automático por perseguição requer **Confiança > 80**; chamado **Seguir** na superfície requer **Confiança > 60** (com fala `collar_call_trust` quando recusado; **Recuar** funciona em qualquer Confiança); carinho com **Confiança < 40** dispara a animação `hiss` em vez de `pawground`.
+- **XP de chefes (`epic`), marco no nível 10 e excedente no nível 20 (`yuna_catcoon_progress.lua`, `yuna_catcoon_companion.lua`).** Multiplicador de chefes `epic` aumentado de `1,5×` para **`2,2×`** (teto `MAX_KILL_XP` de `600` para **`800`** — ex.: Deerclops `222`/`111` solo, Moose/Antlion/Bearger `273`/`136` solo, Dragonfly `583`/`291` solo). Atingir o **nível 10** cria um marco de segurança na morte (morrer no nível 10 não reduz o nível, apenas zera o XP parcial). XP obtido no nível 20 (incluindo XP pendente das Cavernas) continua acumulado e salvo no vínculo para futuras expansões do limite de nível.
+- **Proteções anti-spam de RPC e correção de `Recuar` em resgate (`yuna_catcoon_orders.lua`, `yuna_catcoon_companion.lua`, `modmain.lua`, `yuna_skills.lua`, `yuna_spirit_controls.lua`, `yuna_projection.lua`).** Debounce no cliente (`0,4 s`) e cooldown por jogador no servidor (`0,6 s`) para `Seguir`/`Recuar`, guarda de `Seguir` redundante perto da Yuna e correção para que `Recuar` cancele uma corrida de `"rescue"`. Adicionados rate-limits leves para `meditate` (`0,25 s` cliente / `0,35 s` servidor em meditação normal), `dodge` (`0,3 s` cliente / `1,5 s` fala sem mana) e `possess` (`0,15 s` cliente/servidor, mantendo liberação de host e retorno pelos ossos instantâneos), além de deduplicação do cancelamento fantasma e ângulo inteiro em `drive`.
+- **Documentação e validação local (`YUNA_GUIDE.md`, `FICHA_YUNA.md`, `yuna_strings.lua`, `test_yuna_balance.lua`).** Guia no jogo, documentação EN/PT-BR e testes atualizados (`verify_mod.py`, sintaxe Lua 5.1 `47/47`, paridade `en`/`pt_BR` `241` textos, `test_yuna_balance.lua` em `en`/`pt_BR`, `git diff --check`).
+
+## 2.1.6 — Livro "Como Domar um Catcoon"
+
+- **Novo item `yuna_catcoon_guide` (`draw_yuna_catcoon_guide.py`, `prefabs/yuna_catcoon_guide.lua`, `widgets/yuna_catcoon_guide_screen.lua`, `modmain.lua`, `yuna_strings.lua`).** Guia de campo artesanal (receita da Yuna em `TOOLS`/`TECH.NONE`: `3 Capim Cortado`, `2 Madeiras` e `2 Pétalas`) com arte procedural no estilo do jogo (capa de couro marrom, lombada escura, fechos dourados, fita vermelha, páginas creme e patinha de Catcoon em ouro).
+- **Leitura paginada dentro do jogo (EN/PT-BR).** Botão direito no item abre uma janela (`760×520`) de **5 páginas** (`< Anterior`, `Próxima >`, `Página X / 5`, `ESC`/Fechar) com linguagem natural para jogadores (sem termos técnicos/unidades internas nem símbolos incompatíveis), cobrindo: amizade e domesticação, coleira/ordens/HUD, personalidades (`6–20`), combate/chefes/resgate e casa/cura/vidas espirituais.
+- **Buff na personalidade Brincalhão (`yuna_catcoon_companion.lua`).** Retornos válidos da Bolinha de Palha agora recuperam **+5 de sanidade** (antes `+1`), mantendo o limite de até `2×/dia` (até `+10` sanidade/dia).
+- **Câmera livre para girar nas tocas (`yuna_burrow.lua`).** Removido o bloqueio `SetControllable(false)` dentro das tocas para liberar **Q** e **E** (rotação de câmera), mantendo o zoom enquadrado em `<= 18`.
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `steam_mods=[]`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.1.6`, `71`), sintaxe Lua 5.1 (`47/47` arquivos), paridade `en`/`pt_BR` (`240` folhas de texto), `test_yuna_balance.lua` (`en`/`pt_BR`, incluindo seção `v2.1.6`), `git diff --check` e `V216GuideBook` (`19,2 s`, pasta descartável + *junction* + cache limpo: `VTEST_G1_GUIDE_RECIPE_AND_PREFAB PASS cutgrass=3 log=2 petals=2`, `VTEST_G2_GUIDE_READ_ACTION PASS`).
+
+## 2.1.5 — Painel compacto, carinho no botão esquerdo e teto de 20 pontos nas personalidades
+
+- **Acariciar movido para o botão esquerdo (`modmain.lua`, `yuna_catcoon_bond.lua`).** `YUNA_PET_CATCOON` agora é uma ação de clique esquerdo (`rmb = false`, `not right` em `Bond.Collect`). O clique direito abre diretamente o painel da coleira e `Ctrl + clique` continua atacando.
+- **Painel da coleira enxuto (`yuna_catcoon_panel.lua`, `yuna_strings.lua`).** Janela reduzida de `700×480` para `620×390`, sem o botão de acariciar, mantendo o campo de nome + `Salvar nome`, **3 linhas curtas** (`Nível/XP/Vidas`, `Confiança/Satisfação`, `Personalidade curta • Ordem / Postura`) e **5 botões** em duas linhas (`Seguir`, `Ficar`, `Livre` / `Voltar para casa`, postura seguinte).
+- **Teto de 20 pontos nas personalidades (`yuna_catcoon_companion.lua`).** Adicionado `HABIT_CAP = 20`: `Train` nunca passa de `20` e `DecayHabits` limita automaticamente saves antigos que já estavam acima de `20`.
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `steam_mods=[]`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.1.5`, `71`), sintaxe Lua 5.1 (`45/45` arquivos), paridade `en`/`pt_BR` (`222` folhas de texto), `test_yuna_balance.lua` (`en`/`pt_BR`, incluindo seção `v2.1.5`), `git diff --check` e `V215PetPanelCap` (`18,1 s`, pasta descartável + *junction* + cache limpo: `VTEST_P1_LMB_PET_ACTION PASS care=85`, `VTEST_P2_HABIT_CAP_20 PASS playful=20 personality=playful`).
+
+## 2.1.4 — Finalização cautelosa de chefes e resgate por perseguição (base e toca)
+
+- **Exceção cautelosa para chefes (`epic`) em `yuna_catcoon_companion.lua`.** `BattleTarget` permanece inalterado (chefes seguem fora de caça, *rally*, troca de alvo e resgate), mas adicionamos `IsBossTarget` e `BossCanEngage` para permitir que o Catcoon em **Caçar** ou **Suporte** ajude a finalizar um chefe **somente quando a Yuna está lutando ativamente contra ele**, o chefe está com **≤ 250 HP** (também limitado por `max(4× dano, 2× golpe combinado)`) e o Catcoon aguenta **1 golpe cheio do chefe + margem de segurança** (ou consegue dar golpe fatal imediato antes do ataque do chefe). Se cair abaixo dessa margem ou a Yuna deixar de lutar, ele recua imediatamente sem tentar `TryCover`. `OwnerDamage` agora aplica `playerdamagepercent` para dano real de chefe na Yuna.
+- **Resgate da base e do tronco contra perseguidores (`yuna_catcoon_companion.lua`, `yuna_catcoon_routine.lua`).** No tick de `1 s` de `Companion.Track`, `RescueOwner` procura hostis **que já estejam com `combat.target == yuna`** (evitando puxar mobs sem *aggro*). Em **Caçar** ou **Suporte** (`Seguir` ou `Livre`), o Catcoon saudável pode correr a `2×` velocidade da base (até **32 u**) ou sair automaticamente do tronco oco (até **26 u**, ≥ 80% HP, sem `heal_to_full` e fora do abrigo `shelter_until` de recuo recente) quando a previsão de combate indicar vitória.
+- **Helper `Progress.Damage(bond)` (`yuna_catcoon_progress.lua`).** Fonte única de dano base por nível para a checagem de saída do tronco (`CanStumpRescue`).
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `steam_mods=[]`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.1.4`, `71`), sintaxe Lua 5.1 (`45/45` arquivos), paridade `en`/`pt_BR` (`215` folhas de texto), `test_yuna_balance.lua` (`en`/`pt_BR`, incluindo seção `v2.1.4`), `git diff --check` e `V214BossRescue` (`29,5 s`, pasta descartável + *junction* + cache limpo: `B1`–`B3` e `R1`–`R4` todos `PASS`, `B2 hit=true hp=271/271 lives=9`, `B3 hp=160 ret=true`, `R2/R3 travel=rescue`, `R4 inside=1`).
+
+## 2.1.3 — Modo Suporte, fim do chamado de volta após a batalha e vida do Catcoon no HUD
+
+- **Novo modo `Suporte` (`yuna_catcoon_companion.lua`, `yuna_catcoon_panel.lua`, `yuna_strings.lua`).** Adicionada a terceira postura de combate ao lado de **Pacífico** e **Caçar** (ciclo `Pacífico → Suporte → Caçar → Pacífico`, compatível com saves antigos `hunt = true/false`). Em **Suporte**, o Catcoon não caça presas por conta própria e foge se for atacado sozinho sem a dona envolvida, mas ajuda contra qualquer alvo que Yuna atacar ou que atacar Yuna (ignorando abelhas de Bee Box e mantendo a avaliação de risco).
+- **Chamado de volta volta a permitir fuga ao fim da batalha (`yuna_catcoon_companion.lua`).** Adicionado `ActiveRally(cat)` e limpeza imediata de `_yuna_rally` em `killed` (antes da reavaliação de `next_mob`) e `droppedtarget`, encerrando a imunidade de fuga assim que o alvo chamado morre ou Yuna para de lutar contra ele.
+- **Vida do Catcoon sempre visível no HUD (`yuna_catcoon_health_badge.lua`, `yuna.lua`, `modmain.lua`, `yuna_catcoon_companion.lua`).** Novo medidor replicado em tempo real (`_yuna_catcoon_hp`/`_yuna_catcoon_maxhp`, atualizado via `healthdelta`, `death` e tick de `1 s`, inclusive com regeneração no tronco fechado) posicionado na coluna de Mana e Energia da Yuna (e com os botões `Seguir`/`Recuar` logo abaixo), ocultando automaticamente durante possessão, fantasma, Cavernas ou morte do companheiro.
+- **Sincronização imediata de vida na morte e troca de vínculo (`yuna_catcoon_companion.lua`, `yuna_catcoon_bond.lua`, `modmain.lua`).** Adicionado `Bond.OnHealthChanged` e cache de `_yuna_last_owner_id` (além de `Forget(inst, true)` em `Bond.Move`), evitando que `Bond.Attach` limpe o vínculo antes de `Companion.Attach` zerar `_yuna_catcoon_hp`/`_yuna_catcoon_maxhp` na morte do companheiro (e evitando piscar `0/0` ao entrar/sair do tronco).
+- **Validação local e em servidor dedicado real (`0 LUA ERROR`, `Remaining: False`).** `verify_mod.py`, `FALAS_YUNA.json` (`2.1.3`, `71`), sintaxe Lua 5.1 (`45/45` arquivos), paridade `en`/`pt_BR` (`177` chaves / `215` folhas de texto), `test_yuna_balance.lua` (`en`/`pt_BR`, incluindo seção `v2.1.3`), `git diff --check` e `V213SupportRallyHP` (`VTEST_T1_SUPPORT_MODE PASS`, `VTEST_T2_RALLY_ENDS_CAN_FLEE PASS shp=39.0/210 lives=9`, `VTEST_T3_CATCOON_HP_NETVAR_SYNC PASS hit=190/210 stump=192/210 death=0/0`).
+
+## 2.1.2 — Combate em dupla e ordens à distância
+
+- Corrigida a desistência intermitente sem fuga. O Catcoon agora inicia o recuo no próprio evento em que larga o alvo, antes da limpeza do duelo.
+- A avaliação distribui os golpes conforme o alvo de cada inimigo. Para a Yuna, considera a vida, a absorção e a durabilidade das armaduras equipadas. O reagrupamento usa uma posição lateral alcançável e exige que ela tenha vida suficiente para um golpe redirecionado.
+- Durante um recuo automático, o Catcoon pode voltar antes de chegar ao tronco se Yuna ainda estiver atacando o inimigo e os dois tiverem margem de vitória. Ele recua de novo se reforços, mudança de alvo ou afastamento da Yuna tirarem essa margem.
+- **Seguir** e **Recuar** no HUD dão ordens em qualquer ponto da superfície para um Catcoon de coleira. O chamado faz o Catcoon caminhar a 2× da velocidade, inclusive saindo do tronco. Se chamado durante o recuo, ele volta para o combate atual da Yuna e fica até o confronto terminar, ela deixar de lutar ou receber outra ordem. **Recuar** manda para o tronco ou para o ponto de chegada da superfície se estiver sem abrigo.
+
+## 2.1.1 — Apoio no combate do Catcoon
+
+- A previsão do Catcoon passou a contar parte do dano que Yuna acabou de causar. Antes de abandonar um confronto desfavorável, ele podia tentar um reagrupamento curto atrás dela e retomar o duelo se surgisse uma abertura.
 
 ## 2.1.0 — Mudanças desde a 2.0.3 da Steam Workshop
 

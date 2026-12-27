@@ -33,26 +33,19 @@ function Routine.Tier(trust)
     return MOODS[Rank(trust)]
 end
 
--- Use the owner's active age for care, world time for the animal's itinerary.
-function Routine.Care(record, age)
-    if record.contentment == nil then
-        -- Migrate the old three-day meter once, keeping the displayed level.
-        record.contentment = math.max(0, 100 - math.max(0, age - record.fed) * 100 / (3 * DAY))
-    end
-    local elapsed = math.max(0, age - (record.care_age or age))
-    record.care_age = age
-    record.contentment = math.max(0, record.contentment - elapsed * 10 / DAY)
-    return math.ceil(record.contentment - .000001)
+-- Care is unified into Trust; keep these helpers for backward compatibility.
+function Routine.Care(record)
+    return record and record.trust or 0
 end
 
-function Routine.Add(record, amount)
-    record.contentment = math.min(100, record.contentment + amount)
+function Routine.Add()
 end
 
 function Routine.RestSeconds(record)
-    local range = REST[1 + math.min(4, math.floor((record.contentment or 100) / 20))]
-    -- Low trust favours longer rests within the same satisfaction band.
-    return math.floor(range[1] + (range[2] - range[1]) * (.5 * math.random() + .5 * (1 - record.trust / 100)))
+    local trust = record and record.trust or 0
+    local range = REST[1 + math.min(4, math.floor(trust / 20))]
+    -- Low trust favours longer rests within the same band.
+    return math.floor(range[1] + (range[2] - range[1]) * (.5 * math.random() + .5 * (1 - trust / 100)))
 end
 
 function Routine.Arrive(bond)
@@ -62,8 +55,10 @@ function Routine.Arrive(bond)
     bond.trip_at = nil
 end
 
-function Routine.Shelter(bond)
-    bond.rest_until = math.max(bond.rest_until or 0, Now() + 30)
+function Routine.Shelter(bond, seconds)
+    local wait = seconds or 30
+    bond.rest_until = math.max(bond.rest_until or 0, Now() + wait)
+    bond.shelter_until = math.max(bond.shelter_until or 0, Now() + wait)
     bond.trip_at = nil
 end
 
@@ -82,6 +77,7 @@ function Routine.Depart(bond)
     if bond and bond.owner then
         bond.heal_to_full = nil
         bond.rest_until = nil
+        bond.shelter_until = nil
         bond.trip_at = bond.collar and bond.collar.order == "free"
             and Now() + OUTSIDE[Rank(bond.players[bond.owner].trust)] or nil
     end

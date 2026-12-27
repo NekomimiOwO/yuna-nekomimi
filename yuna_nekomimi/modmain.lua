@@ -8,6 +8,7 @@ PrefabFiles = {
     "yuna_strawball",
     "yuna_catcoon_kit",
     "yuna_catcoon_collar",
+    "yuna_catcoon_guide",
     "yuna_catcoon_soul",
     "yuna_burrow_exit",
 }
@@ -203,14 +204,19 @@ AddBrainPostInit("rabbitbrain", Burrow.ConfigureRabbitBrain)
 AddBrainPostInit("molebrain", Burrow.ConfigureMoleBrain)
 local Bond = require("yuna_catcoon_bond")
 local pet_catcoon = AddAction("YUNA_PET_CATCOON", L.bond_pet, Bond.Pet)
-pet_catcoon.rmb = true
+pet_catcoon.rmb = false
 pet_catcoon.distance = 2
 pet_catcoon.priority = 2
 pet_catcoon.invalid_hold_action = true
+pet_catcoon.strfn = function(act)
+    return act.target ~= nil and act.target:HasTag("sleeping") and "WAKE" or "PET"
+end
+GLOBAL.STRINGS.ACTIONS.YUNA_PET_CATCOON = { PET = L.bond_pet, WAKE = L.bond_wake }
 AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(pet_catcoon, "doshortaction"))
 AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(pet_catcoon, "doshortaction"))
 
 local Companion = require("yuna_catcoon_companion")
+Companion.DepartRoom = Burrow.StepCalledResident
 local CatcoonProgress = require("yuna_catcoon_progress")
 local CatcoonProtection = require("yuna_catcoon_protection")
 AddComponentPostInit("burnable", CatcoonProtection.ConfigureBurnable)
@@ -222,6 +228,7 @@ Bond.OnActivity = Companion.Activity
 Bond.OnCollarChanged = Companion.Refresh
 Bond.OnGoingHome = Companion.GoingHome
 Bond.OnRetreatChanged = Companion.SyncRetreatSpeed
+Bond.OnHealthChanged = Companion.SyncOwnerHealthById
 Bond.MayFollow = Companion.MayFollow
 Bond.IsGift = Companion.IsGift
 Bond.OnGift = Companion.GivenGift
@@ -243,10 +250,17 @@ AddComponentAction("SCENE", "trader", function(inst, doer, actions, right)
     Companion.CollectMenu(inst, doer, actions, right)
 end)
 AddModRPCHandler("yuna_catcoon", "command", Companion.Command)
+AddModRPCHandler("yuna_catcoon", "surface_order", Companion.SurfaceOrder)
 AddClientModRPCHandler("yuna_catcoon", "menu", function(...)
     if GLOBAL.ThePlayer and GLOBAL.ThePlayer.prefab == "yuna" then
         local Panel = require("widgets/yuna_catcoon_panel")
         GLOBAL.TheFrontEnd:PushScreen(Panel(...))
+    end
+end)
+AddClientModRPCHandler("yuna_catcoon", "guide", function()
+    if GLOBAL.ThePlayer ~= nil and GLOBAL.ThePlayer:IsValid() then
+        local GuideScreen = require("widgets/yuna_catcoon_guide_screen")
+        GLOBAL.TheFrontEnd:PushScreen(GuideScreen())
     end
 end)
 AddPrefabPostInit("yuna", function(player)
@@ -281,6 +295,40 @@ AddCharacterRecipe("yuna_catcoon_collar", {
     atlas = "images/inventoryimages/yuna_catcoon_collar.xml",
     image = "yuna_catcoon_collar.tex",
 }, { "TOOLS" })
+
+STRINGS.NAMES.YUNA_CATCOON_GUIDE = L.guide_item
+STRINGS.RECIPE_DESC.YUNA_CATCOON_GUIDE = L.guide_recipe
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_GUIDE = L.guide_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_GUIDE = L.guide_inspect_yuna
+RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_guide.xml", "yuna_catcoon_guide.tex")
+AddCharacterRecipe("yuna_catcoon_guide", {
+    Ingredient("cutgrass", 3), Ingredient("log", 2),
+    Ingredient("petals", 2),
+}, GLOBAL.TECH.NONE, {
+    builder_tag = "yuna",
+    atlas = "images/inventoryimages/yuna_catcoon_guide.xml",
+    image = "yuna_catcoon_guide.tex",
+}, { "TOOLS" })
+local read_guide = AddAction("YUNA_READ_CATCOON_GUIDE", L.guide_read, function(act)
+    local doer, item = act.doer, act.invobject
+    if doer == nil or not doer:IsValid() or doer:HasAnyTag("playerghost", "dead")
+        or item == nil or not item:IsValid() or not item:HasTag("yuna_catcoon_guide") then
+        return false
+    end
+    SendModRPCToClient(GetClientModRPC("yuna_catcoon", "guide"), doer.userid)
+    return true
+end)
+read_guide.rmb = true
+read_guide.priority = 3
+read_guide.invalid_hold_action = true
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(read_guide, "doshortaction"))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(read_guide, "doshortaction"))
+AddComponentAction("INVENTORY", "inventoryitem", function(inst, doer, actions)
+    if inst:HasTag("yuna_catcoon_guide") and doer ~= nil and doer:IsValid()
+        and not doer:HasAnyTag("playerghost", "dead", "riding") then
+        table.insert(actions, read_guide)
+    end
+end)
 
 local YUNA_CHARACTER_FISHING = { "fishingrod", "oceanfishingrod" }
 
@@ -358,6 +406,7 @@ AddClassPostConstruct("widgets/redux/craftingmenu_widget", function(self)
 end)
 
 local Home = require("yuna_catcoon_home")
+Companion.ReleaseResident = Home.CallResident
 Companion.OnRefresh = Home.SyncName
 local Fragment = require("yuna_catcoon_fragment")
 CatcoonAction("YUNA_APPLY_CATCOON_FRAGMENT", L.fragment_apply, Home.UseFragment)
@@ -590,6 +639,13 @@ end)
 
 AddClassPostConstruct("widgets/statusdisplays", function(self)
     if self.owner ~= nil and self.owner:HasTag("yuna") then
+        local HudDrag = require("widgets/yuna_hud_drag")
+        if self.owner._yuna_vessel then
+            local CatcoonOrders = require("widgets/yuna_catcoon_orders")
+            self.yuna_catcoon_orders = self:AddChild(CatcoonOrders(self.owner))
+            HudDrag.ApplyDefault(self.yuna_catcoon_orders, -116, -140)
+            HudDrag.Attach(self.yuna_catcoon_orders, "orders", self.yuna_catcoon_orders._buttons)
+        end
         local YunaManaBadge = require("widgets/yuna_mana_badge")
         local YunaStaminaBadge = require("widgets/yuna_stamina_badge")
         local YunaAnimalHealthBadge = require("widgets/yuna_animal_health_badge")
@@ -597,12 +653,22 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
         if self.heart ~= nil and self.stomach ~= nil and self.brain ~= nil then
             self.yuna_mana:AttachFrozenMeters(self.heart, self.stomach, self.brain)
         end
-        self.yuna_mana:SetPosition(self.column1 or -120, 20, 0)
+        HudDrag.ApplyDefault(self.yuna_mana, self.column1 or -120, 20)
+        HudDrag.Attach(self.yuna_mana, "mana")
 
         self.yuna_stamina = self:AddChild(YunaStaminaBadge(self.owner))
-        self.yuna_stamina:SetPosition(self.column1 or -120, -76, 0)
+        HudDrag.ApplyDefault(self.yuna_stamina, self.column1 or -120, -76)
+        HudDrag.Attach(self.yuna_stamina, "stamina")
+
+        if self.owner._yuna_catcoon_hp ~= nil then
+            local YunaCatcoonHealthBadge = require("widgets/yuna_catcoon_health_badge")
+            self.yuna_catcoon_health = self:AddChild(YunaCatcoonHealthBadge(self.owner))
+            HudDrag.ApplyDefault(self.yuna_catcoon_health, self.column1 or -120, -150)
+            HudDrag.Attach(self.yuna_catcoon_health, "catcoon_health")
+        end
 
         self.yuna_animal_health = self:AddChild(YunaAnimalHealthBadge(self.owner))
+        HudDrag.Attach(self.yuna_animal_health, "animal_health")
         self.yuna_animal_health:Hide()
 
         local function UpdatePossessionHUD(displays)
@@ -613,7 +679,8 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
             local possessing = vessel ~= nil and vessel:IsValid() and vessel.prefab ~= "yuna_spirit"
             if possessing then
                 if displays.heart ~= nil then
-                    displays.yuna_animal_health:SetPosition(displays.heart:GetPosition())
+                    local hx, hy = displays.heart:GetPosition():Get()
+                    HudDrag.ApplyDefault(displays.yuna_animal_health, hx, hy)
                     displays.heart:Hide()
                     if displays.heart.StopWarning ~= nil then displays.heart:StopWarning() end
                 end
@@ -653,6 +720,9 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
             if displays.yuna_mana ~= nil then
                 displays.yuna_mana:Show()
             end
+            if displays.yuna_catcoon_health ~= nil then
+                displays.yuna_catcoon_health:SetHUDHidden(possessing or displays.isghostmode == true)
+            end
         end
 
         local function LayoutMeters(on_boat)
@@ -663,21 +733,37 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
             local x3, y3 = self.heart:GetPosition():Get()
             local dx = x1 - ((y2 == y1 or y2 == y3) and x2 or x3)
             local x = x1 + dx
-            self.yuna_mana:SetPosition(x, y1, 0)
+            HudDrag.ApplyDefault(self.yuna_mana, x, y1)
 
             -- Read the final badge geometry. DST centres the number at 0,
             -- Combined Status puts it at -40.5 when its number plates are on.
             local num = self.yuna_mana.num
             local num_y = num and num:GetPosition().y or 0
             local spacing = num_y < -20 and 96 or 74
-            local y = y1 - math.max(spacing, math.abs(y1 - y2), math.abs(y1 - y3))
+            local step = math.max(spacing, math.abs(y1 - y2), math.abs(y1 - y3))
+            local y = y1 - step
+            local stamina_x = x
             if on_boat and self.boatmeter then
                 local bx, by = self.boatmeter:GetPosition():Get()
-                if math.abs(x - bx) < 74 and math.abs(y - by) < 74 then
-                    x = bx + (dx < 0 and -74 or 74)
+                if math.abs(stamina_x - bx) < 74 and math.abs(y - by) < 74 then
+                    stamina_x = bx + (dx < 0 and -74 or 74)
                 end
             end
-            self.yuna_stamina:SetPosition(x, y, 0)
+            HudDrag.ApplyDefault(self.yuna_stamina, stamina_x, y)
+            if self.yuna_catcoon_health ~= nil then
+                local cat_x, cat_y = x, y - step
+                if on_boat and self.boatmeter then
+                    local bx, by = self.boatmeter:GetPosition():Get()
+                    if math.abs(cat_x - bx) < 74 and math.abs(cat_y - by) < 74 then
+                        cat_x = bx + (dx < 0 and -74 or 74)
+                    end
+                end
+                HudDrag.ApplyDefault(self.yuna_catcoon_health, cat_x, cat_y)
+                if self.yuna_catcoon_orders ~= nil then
+                    local orders_offset = num_y < -20 and 74 or 58
+                    HudDrag.ApplyDefault(self.yuna_catcoon_orders, cat_x + 26, cat_y - orders_offset)
+                end
+            end
         end
 
         self.inst:ListenForEvent("got_on_platform", function(_, platform)
@@ -782,10 +868,14 @@ AddSimPostInit(function()
         end
     end
 
+    local last_dodge_at
     local function TriggerDodge()
         local player = GLOBAL.ThePlayer
         local allow_ghost = player ~= nil and player._projectionview ~= nil and player._projectionview.animal == true
         if CanPlayerUseHotkey(allow_ghost) then
+            local now = GLOBAL.GetTime()
+            if last_dodge_at ~= nil and now - last_dodge_at < 0.3 then return end
+            last_dodge_at = now
             local dir = Controls.GetDirection()
             local angle = (dir ~= nil and dir >= 0) and dir or nil
             SendModRPCToServer(MOD_RPC["yuna"]["dodge"], angle)
@@ -805,10 +895,14 @@ AddSimPostInit(function()
         end
     end
 
+    local last_meditate_at
     local meditate_keycode = GLOBAL[TUNING.YUNA_MEDITATE_KEY]
     if meditate_keycode ~= nil then
         GLOBAL.TheInput:AddKeyDownHandler(meditate_keycode, function()
             if CanPlayerUseHotkey(false) then
+                local now = GLOBAL.GetTime()
+                if last_meditate_at ~= nil and now - last_meditate_at < 0.25 then return end
+                last_meditate_at = now
                 if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
                     SendModRPCToServer(MOD_RPC["yuna"]["meditate"], true)
                 else

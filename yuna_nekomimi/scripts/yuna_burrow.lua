@@ -375,8 +375,17 @@ end
 local function LeaveDen(child)
     local exit = child._yuna_den_home
     local locomotor = child.components.locomotor
-    if child:GetDistanceSqToInst(exit) > 1 then
-        local run = exit.resident_fleeing == true
+    local called = child.prefab == "catcoon" and child._yuna_travel and child._yuna_travel.kind == "follow"
+    local radius = called and 1.6 or 1
+    if called then
+        -- A visitor beside the opening can block the approach in the narrow
+        -- tunnel. Accept the entrance action just before that occupied space.
+        for visitor in pairs(exit.visitors) do
+            if visitor:IsValid() and visitor:IsNear(exit, 3.2) then radius = 3.2; break end
+        end
+    end
+    if child:GetDistanceSqToInst(exit) > radius^2 then
+        local run = called or exit.resident_fleeing == true
         if not locomotor.dest or child._yuna_den_running ~= run then
             child._yuna_den_running = run
             locomotor:GoToPoint(exit:GetPosition(), nil, run)
@@ -412,6 +421,11 @@ local function LeaveDen(child)
     child.sg:GoToState("idle")
     Dust(exit)
     Dust(hole)
+end
+
+function Burrow.StepCalledResident(child)
+    local exit = child._yuna_den_home
+    if exit and exit:IsValid() and CanResidentLeave(exit, child) then LeaveDen(child) end
 end
 
 function Burrow.ConfigureRabbitBrain(brain)
@@ -694,7 +708,6 @@ local function CloseView(player)
     local cam = view.camera
     cam:RemoveListener(view)
     cam:SetDistance(view.distance)
-    cam:SetControllable(view.control)
     local pan, heading = cam:GetGains()
     cam:SetGains(pan, heading, view.gain)
     if TheWorld ~= nil then TheWorld:PushEvent("yuna_den_view_changed") end
@@ -711,7 +724,7 @@ local function RefreshView(player)
     if not view then
         local cam = TheCamera
         local pan, heading, gain = cam:GetGains()
-        view = { camera = cam, distance = cam:GetDistance(), control = cam:IsControllable(), gain = gain }
+        view = { camera = cam, distance = cam:GetDistance(), gain = gain }
         player._yuna_den_view = view
         local distance = math.min(18, view.distance)
         function view.HoldZoom()
@@ -721,7 +734,6 @@ local function RefreshView(player)
             end
             Environment.Update(player, view)
             if cam:GetDistance() ~= distance then cam:SetDistance(distance) end
-            if cam:IsControllable() then cam:SetControllable(false) end
         end
         cam:SetGains(pan, heading, 3)
         cam:AddListener(view, view.HoldZoom)

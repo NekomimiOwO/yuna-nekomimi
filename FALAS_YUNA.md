@@ -1,6 +1,6 @@
 # Falas da Yuna
 
-**Versão 2.1.0** · **68 falas ativas** · 50 automáticas e 18 de exame
+**Versão 2.1.6** · **71 falas ativas** · 53 automáticas e 18 de exame
 
 Para sugerir uma troca, copie o identificador da linha e escreva o novo texto em português, inglês ou nos dois idiomas. Os textos nas tabelas reproduzem o mod. As condições foram resumidas para revisão.
 
@@ -79,6 +79,9 @@ A amizade temporária por devoluções e a domesticação permanente por confian
 | Quando o nome é inválido ou passa de 32 caracteres ou 128 bytes.<br>`collar_name_invalid` | Escolha até 32 caracteres. | Choose up to 32 characters. |
 | Ao salvar quando o companheiro mudou de estado, morreu, saiu de alcance ou já não é o mesmo do painel.<br>`collar_name_retry` | O nome não mudou. Abra o menu do companheiro de novo. | Name unchanged. Open my companion's menu again. |
 | Ao mandar o Catcoon para casa sem um tronco válido e seguro.<br>`collar_nohome` | Primeiro precisamos de um tronco seguro. | We need a safe stump first. |
+| Ao chamar o Catcoon na superfície.<br>`collar_call_say` | Vem cá, %s! | Come here, %s! |
+| Ao dar a ordem de recuo na superfície.<br>`collar_retreat_say` | Sai daqui, %s! | Get out of here, %s! |
+| Quando o tronco não pode liberar o Catcoon chamado.<br>`collar_call_blocked` | O tronco não abre agora. | The stump won't open right now. |
 
 ### Mudança de lar e ritual
 

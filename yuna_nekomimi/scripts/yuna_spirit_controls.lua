@@ -270,12 +270,16 @@ local function RefreshGhostVision(player)
                 if inst._yuna_ghostview == gview and inst:HasTag("playerghost") and inst._projectionview == nil then
                     ApplySpiritHighlights(inst, inst, gview, false)
                     UpdateGhostBanner(inst, gview)
-                    if GetOrderedTarget(inst) ~= nil then
+                    local ordered = GetOrderedTarget(inst)
+                    if ordered ~= nil then
                         local active = CanDrive(inst)
                         local angle = active and GetDirection() or -1
-                        if not active or angle >= 0 then
+                        if (not active or angle >= 0) and gview.cancel_sent_for ~= ordered then
+                            gview.cancel_sent_for = ordered
                             SendModRPCToServer(GetModRPC("yuna", "drive"), 0, angle, nil, nil, nil, not active)
                         end
+                    else
+                        gview.cancel_sent_for = nil
                     end
                 else
                     ClearGhostVision(inst)
@@ -294,7 +298,8 @@ local function Drive(player, target)
         return
     end
     local active = CanDrive(player)
-    local angle = active and target == nil and GetDirection() or -1
+    local raw_angle = active and target == nil and GetDirection() or -1
+    local angle = raw_angle >= 0 and math.floor(raw_angle + 0.5) % 360 or -1
     local attack = active and view.can_attack and TheInput:IsControlPressed(CONTROL_ATTACK) or false
     local sprint = active and view.animal and (TheInput:IsKeyDown(KEY_LSHIFT) or TheInput:IsKeyDown(KEY_RSHIFT)) or false
     local now = GetTime()
@@ -545,6 +550,16 @@ function Controls.UpdateHover(hoverer)
     end
 end
 
+local last_possess_at
+local function AllowPossess()
+    local now = GetTime()
+    if last_possess_at ~= nil and now - last_possess_at < 0.15 then
+        return false
+    end
+    last_possess_at = now
+    return true
+end
+
 function Controls.OnMouse(button, down)
     local player = ThePlayer
     local view = player ~= nil and player._projectionview or nil
@@ -555,7 +570,7 @@ function Controls.OnMouse(button, down)
             local target = GetHoverTarget(player, nil)
             local pt = TheInput:GetWorldPosition()
             local net_target = (target ~= nil and target.Network ~= nil) and target or nil
-            if net_target ~= nil or pt ~= nil then
+            if (net_target ~= nil or pt ~= nil) and (IsClientOwnSkeleton(target, player) or AllowPossess()) then
                 SendModRPCToServer(GetModRPC("yuna", "possess"), 0, net_target, pt ~= nil and pt.x or nil, pt ~= nil and pt.z or nil)
             end
         end
@@ -574,7 +589,7 @@ function Controls.OnMouse(button, down)
             end
             local pt = TheInput:GetWorldPosition()
             local net_target = (target ~= nil and target.Network ~= nil) and target or nil
-            if net_target ~= nil or pt ~= nil then
+            if (net_target ~= nil or pt ~= nil) and AllowPossess() then
                 SendModRPCToServer(GetModRPC("yuna", "possess"), view.seq, net_target, pt ~= nil and pt.x or nil, pt ~= nil and pt.z or nil)
             end
         end
@@ -593,7 +608,7 @@ function Controls.OnSpecial()
     end
     if view.animal then
         SendModRPCToServer(GetModRPC("yuna", "special"), view.seq)
-    else
+    elseif AllowPossess() then
         SendModRPCToServer(GetModRPC("yuna", "possess"), view.seq, nil, nil, nil, true)
     end
 end

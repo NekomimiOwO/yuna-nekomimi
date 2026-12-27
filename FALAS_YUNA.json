@@ -1,7 +1,7 @@
 {
   "personagem": "Yuna",
-  "versao_mod": "2.1.0",
-  "total_falas_personalizadas_ativas": 68,
+  "versao_mod": "2.2.0",
+  "total_falas_personalizadas_ativas": 71,
   "como_revisar": [
     "Use FALAS_YUNA.md para ler os textos lado a lado. O campo id identifica cada fala nas traduções da Yuna.",
     "O total soma falas automáticas e de exame. Mensagens de estado, exames genéricos de itens, perfil, falas silenciosas e adaptações do jogo aparecem à parte.",
@@ -282,6 +282,27 @@
       "trigger": "Ao mandar o Catcoon para casa sem um tronco válido e seguro.",
       "pt_BR": "Primeiro precisamos de um tronco seguro.",
       "en": "We need a safe stump first.",
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "collar_call_say",
+      "trigger": "Ao chamar o Catcoon na superfície.",
+      "pt_BR": "Vem cá, %s!",
+      "en": "Come here, %s!",
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "collar_retreat_say",
+      "trigger": "Ao dar a ordem de recuo na superfície.",
+      "pt_BR": "Sai daqui, %s!",
+      "en": "Get out of here, %s!",
+      "arquivo": "scripts/yuna_catcoon_companion.lua"
+    },
+    {
+      "id": "collar_call_blocked",
+      "trigger": "Quando o tronco não pode liberar o Catcoon chamado.",
+      "pt_BR": "O tronco não abre agora.",
+      "en": "The stump won't open right now.",
       "arquivo": "scripts/yuna_catcoon_companion.lua"
     },
     {

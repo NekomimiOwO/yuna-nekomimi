@@ -6,7 +6,7 @@ local EARLY_LEVEL_CAP = 10
 local EARLY_HEALTH_PER_LEVEL = 5
 local FIRST_LATE_HEALTH_GAIN = 12
 local DAMAGE_PER_LEVEL = 1
-local MAX_KILL_XP = 600
+local MAX_KILL_XP = 800
 local XP_EXCLUDE_TAGS = {
     "player", "playerghost", "wall", "structure", "companion",
     "nolife", "abigail", "shadowminion", "balloon", "FX", "DECOR",
@@ -48,7 +48,7 @@ function Progress.KillXP(victim)
     if max_hp <= 0 then return 0 end
     local xp = math.floor(1.6 * math.sqrt(max_hp) + 0.5)
     if victim:HasTag("epic") then
-        xp = math.floor(xp * 1.5 + 0.5)
+        xp = math.floor(xp * 2.2 + 0.5)
     end
     return math.clamp(xp, 2, MAX_KILL_XP)
 end
@@ -79,6 +79,11 @@ end
 function Progress.MaxHealth(bond)
     local level = bond and bond.level or 1
     return math.max(BASE_HEALTH, TUNING.CATCOON_LIFE or BASE_HEALTH) + HealthBonus(level)
+end
+
+function Progress.Damage(bond)
+    local level = math.clamp(bond and bond.level or 1, 1, MAX_LEVEL)
+    return (TUNING.CATCOON_DAMAGE or 25) + (level - 1) * DAMAGE_PER_LEVEL
 end
 
 function Progress.AttackPeriod(bond)
@@ -128,7 +133,6 @@ function Progress.Award(target, amount)
         return false
     end
     local level, xp, required = Progress.Status(bond)
-    if level >= MAX_LEVEL then return false end
     local before = level
     xp = xp + amount
     while level < MAX_LEVEL and xp >= required do
@@ -137,7 +141,7 @@ function Progress.Award(target, amount)
         required = Required(level)
     end
     bond.level = level
-    bond.xp = level == MAX_LEVEL and 0 or xp
+    bond.xp = xp
     if level ~= before and target.prefab == "catcoon" then Progress.Apply(target) end
     return true
 end
@@ -147,7 +151,10 @@ function Progress.OnDeath(bond)
     bond.stored_at = nil
     bond.heal_to_full = nil
     local level, xp, required = Progress.Status(bond)
-    if level > 1 then
+    if level == EARLY_LEVEL_CAP then
+        -- Checkpoint at level 10: never drop below 10, but lose partial XP in level 10.
+        bond.xp = 0
+    elseif level > 1 then
         bond.level = level - 1
         -- Keep the same fraction of progress in the lower level.
         bond.xp = required > 0 and math.floor(xp / required * Required(bond.level)) or 0

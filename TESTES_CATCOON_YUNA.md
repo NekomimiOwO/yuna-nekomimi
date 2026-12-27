@@ -4,6 +4,30 @@ Versão de referência **1.9.63**. A [ficha da personagem](FICHA_YUNA.md) reúne
 
 O servidor de teste já confirmou a aparição no local da morte, o retorno pelo tronco, a recuperação pelo Kit de Mudança, o bloqueio da oferenda durante a espera de 30 segundos e a preservação do nome e da coleira. Também foram testados o ritual de nove vidas, o fragmento de uma vida e a cura no cochilo. Os atalhos de itens, confiança, mana, vidas e morte forçada também foram conferidos no servidor. A primeira tabela registra observações no cliente em single-player. A [segunda tabela](#simulações-da-1958) reúne as simulações. Na lista completa, a coluna de resultado indica o que já foi exercitado.
 
+## Combate e ordens na 2.1.2
+
+Servidor dedicado offline em mundo descartável. Os golpes e o movimento passaram pelos componentes do DST. Alguns cenários controlaram posição, alvo e HP do adversário para repetir as condições. A suíte Lua também acionou os dois botões de HUD simulados em inglês e português.
+
+| Cenário | Resultado |
+| --- | --- |
+| Perda de alvo | Ao repetir 12 vezes a desistência insegura da 2.1.1, o Catcoon iniciou o recuo nas 12. O evento de perda de alvo confirma o recuo antes da limpeza do duelo. |
+| Vida, alvo e armadura | A armadura de madeira reduziu o golpe de 35 para 7 HP e abriu margem para o duelo. A previsão deixou de dar vitória com a Yuna a 30 HP ou a armadura prestes a quebrar, e passou a cobrar o Catcoon quando o cão mudou o alvo. |
+| Reagrupamento | Em uma rota livre, o Catcoon de nível 1 deslocou-se cerca de 3 unidades para o lado em 2 s, sem levar dano. Com a Yuna a 30 HP e um cão com a IA ativa mirando o Catcoon, ele escolheu o caminho de fuga. A Yuna manteve os 30 HP na rodada. Em outra rodada, com a Yuna saudável e um cão perseguindo de perto, o cão acertou o Catcoon e forçou o recuo antes de ele completar a manobra. A Yuna terminou com os mesmos 150 HP. |
+| Reentrada e recuo | Durante o trajeto ao tronco, o Catcoon continuou a fuga quando a ameaça ficou ferida mas a Yuna parou de atacar. Voltou ao receber a confirmação de um novo golpe da Yuna. A chegada e o ataque de um segundo cão o fizeram recuar novamente. |
+| Ordens remotas | Chamado do tronco a cerca de 38 unidades, fez o percurso em cerca de 6 s, a 2×, com deslocamento máximo de aproximadamente 1,62 unidade por 0,25 s observado. Com um visitante dentro da toca, o mesmo Catcoon caminhou até a abertura e saiu pelo próprio tronco em cerca de 0,75 s. Em Pacífico, o chamado durante a fuga prevaleceu para o duelo ativo. **Recuar** voltou a prevalecer quando acionado. Sem tronco, chegou ao portal e permaneceu no ponto indicado. |
+| Save anterior | O dedicado abriu o mundo criado na 2.1.1 e preservou a Yuna do cenário, o inventário, o Catcoon a 103/235 HP, nível 8, 17 XP, 94 de confiança, nome, ordem da coleira e as seis vidas do tronco. |
+
+## Combate em dupla na 2.1.1
+
+Servidor dedicado offline com o pacote da 2.1.1 e um mundo descartável. As Yunas foram criadas no servidor. Para repetir as condições, ajustamos a vida, o dano, as posições e os alvos dos cães de caça. O dano passou pelos componentes do DST. A movimentação do Catcoon usou a IA do mod. Houve rodadas com o cão parado e com a IA dele ativa.
+
+| Cenário | Resultado |
+| --- | --- |
+| Vida, armadura e alvo | Um golpe de 35 tirou 35 HP da Yuna sem armadura, 14 com armadura de grama (60%) e 7 com armadura de madeira (80%). Com o Catcoon em 105 HP e um golpe recente confirmado da Yuna, a decisão do Catcoon foi reagrupar nas 12 combinações de armadura, Yuna a 150 ou 30 HP e cão mirando nela ou nele. A 2.1.1 contabiliza parte do dano recente da Yuna. A vida e a armadura dela ficam fora da previsão de dano recebido. |
+| Tempo e trajeto de reagrupamento | No nível 1, o Catcoon usou o estado de caminhada e avançou cerca de 3,3 unidades/s em linha reta. Partindo a 7 unidades da Yuna, chegou perto dela em cerca de 2,25 s, ainda do lado do inimigo. No nível 20, a passada medida foi de cerca de 4,5 unidades/s, mas a mesma formação também o reteve perto da Yuna. Com a Yuna deslocada 2,5 unidades para o lado e o cão com IA ativa, o Catcoon passou para trás dela em cerca de 2,25 s. A janela encerrou em 3 s. |
+| Reentrada e mudança de risco | Retomou o alvo quando o cão passou a mirar na Yuna e ficou com 24 HP. Recuou depois de receber um golpe de um segundo cão. Com a Yuna a mais de 18 unidades, o cão voltando a mirar no Catcoon e a vida do cão elevada para retirar a abertura anterior, o teste isolou a checagem de alvo do motor em 12 repetições. Largou o alvo nas 12 e iniciou o recuo ao tronco em 4. A limpeza do registro do duelo e o início do recuo são agendados no mesmo instante. Se a limpeza roda primeiro, o recuo agendado perde o duelo que precisava validar. |
+| Retorno ao tronco já iniciado | Com 44 HP, manteve o destino mesmo quando a previsão do próprio mod indicou vitória contra o cão de 11 HP mirando na Yuna. Ficou parado no trajeto em linha reta até a Yuna se mover 3 unidades para o lado. Entrou sozinho pelo caminho liberado, passou para Livre e guardou os 44 HP, com aproximadamente 374 s de recuperação programada. Outro golpe confirmado da Yuna no mesmo cão não provocou a saída antecipada. |
+
 ## Resultados em partida com Teste
 
 | Versão | Cenário | Evidência e limites |

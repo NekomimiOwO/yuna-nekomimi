@@ -52,6 +52,7 @@ local messages = {
     home_label = { "Catcoon's Home", "Casa do Catcoon" },
     home_label_named = { "%s's Home", "Casa de %s" },
     bond_pet = { "Pet Catcoon", "Acariciar Catcoon" },
+    bond_wake = { "Wake up", "Acordar" },
     bond_status = { "Trust %d/100. Today +%d/20.", "Confiança %d/100. Hoje +%d/20." },
     bond_shy = { "Still a little shy around me.", "Ainda tem receio de mim." },
     bond_unavailable = { "I can only bond with one Catcoon on the surface.", "Só posso criar um vínculo com um Catcoon na superfície." },
@@ -81,9 +82,16 @@ local messages = {
     collar_need_trust = { "It doesn't trust me enough for a collar yet (%d/100).", "Ele ainda não confia o suficiente em mim para usar coleira (%d/100)." },
     collar_other_owner = { "That Catcoon already belongs to someone else.", "Esse Catcoon já pertence a outra pessoa." },
     collar_menu = { "Catcoon companion", "Companheiro Catcoon" },
-    collar_status = { "Trust %d/100  •  Contentment %d%%", "Confiança %d/100  •  Satisfação %d%%" },
+    collar_status = { "Trust %d/100", "Confiança %d/100" },
     collar_level = { "Level %d  •  XP %d/%d  •  HP %d/%d", "Nível %d  •  XP %d/%d  •  Vida %d/%d" },
     collar_max_level = { "Level %d (max)  •  HP %d/%d", "Nível %d (máx.)  •  Vida %d/%d" },
+    collar_level_compact = { "Level %d (XP %d/%d)  •  Lives %d", "Nível %d (XP %d/%d)  •  Vidas %d" },
+    collar_max_level_compact = { "Level %d (max)  •  Lives %d", "Nível %d (máx.)  •  Vidas %d" },
+    collar_short_playful = { "Playful", "Brincalhão" },
+    collar_short_hunter = { "Hunter", "Caçador" },
+    collar_short_affectionate = { "Affectionate", "Carinhoso" },
+    collar_short_collector = { "Collector", "Colecionador" },
+    collar_short_none = { "Forming personality", "Personalidade em formação" },
     collar_progress = { "Trust today +%d/20  •  Spirit lives %d", "Confiança hoje +%d/20  •  Vidas espirituais %d" },
     collar_playful = { "Playful • Fetch restores a little sanity", "Brincalhão • Buscar a bolinha recupera um pouco de sanidade" },
     collar_hunter = { "Hunter • Deals more damage to small prey", "Caçador • Causa mais dano a presas pequenas" },
@@ -104,13 +112,110 @@ local messages = {
     collar_name_done = { "That name suits those whiskers!", "Esse nome combina com seus bigodes!" },
     collar_name_clear = { "Little one it is, for now.", "Por enquanto vou te chamar de pequenino." },
     collar_follow = { "Follow", "Seguir" },
+    collar_retreat = { "Retreat", "Recuar" },
+    collar_call_say = { "Come here, %s!", "Vem cá, %s!" },
+    collar_call_trust = { "%s doesn't trust me enough to answer my call.", "%s não confia o suficiente em mim para atender ao chamado." },
+    collar_retreat_say = { "Get out of here, %s!", "Sai daqui, %s!" },
+    collar_free_say = { "Go roam free, %s!", "Vai passear livre, %s!" },
+    collar_call_blocked = { "The stump won't open right now.", "O tronco não abre agora." },
+    collar_catcoon = { "Catcoon", "Catcoon" },
     collar_stay = { "Stay", "Ficar" },
     collar_home = { "Go home", "Voltar para casa" },
     collar_hunt = { "Hunt", "Caçar" },
     collar_peace = { "Peaceful", "Pacífico" },
+    collar_support = { "Support", "Suporte" },
     collar_close = { "Close", "Fechar" },
     collar_nohome = { "We need a safe stump first.", "Primeiro precisamos de um tronco seguro." },
     collar_hungry = { "Hungry • Meat or fish restores contentment.", "Com fome • Carne ou peixe recupera a satisfação." },
+    guide_item = { "How to Tame a Catcoon", "Como Domar um Catcoon" },
+    guide_recipe = { "A field guide to befriending and raising a Catcoon companion.", "Um guia de campo para fazer amizade e criar um Catcoon." },
+    guide_inspect = { "Notes on befriending, training, and caring for a Catcoon.", "Anotações sobre como fazer amizade, treinar e cuidar de um Catcoon." },
+    guide_inspect_yuna = { "Everything I learned about winning a Catcoon's trust, nya.", "Tudo que aprendi sobre conquistar a confiança de um Catcoon, nya." },
+    guide_read = { "Read", "Ler" },
+    guide_prev = { "< Previous", "< Anterior" },
+    guide_next = { "Next >", "Próxima >" },
+    guide_page_fmt = { "Page %d / %d", "Página %d / %d" },
+    guide_p1_title = { "1. Befriending & Taming", "1. Amizade e Domesticação" },
+    guide_p1_body = {
+        "• Craft a Straw Ball (3 Cut Grass), equip it, and right-click the ground to throw.\n"
+        .. "• Three returns befriend a wild Catcoon for 2–4 min and earn Trust.\n"
+        .. "• Earn up to +20 Trust/day by playing fetch, offering meat or fish, giving small gifts (petals, cones, acorns, rocks — consumed directly, +1 Trust up to 3×/day), spending time together, and petting (Left-Click when available).\n"
+        .. "• Trusted Catcoons won't attack on left-click (use Ctrl + Click to attack).\n"
+        .. "• If an untamed Catcoon dies with its stump intact, it loses only 10 Trust and keeps the rest for the next resident.\n"
+        .. "• At 100/100 Trust, Yuna tames one Catcoon companion.",
+        "• Crie uma Bolinha de Palha (3 Capim Cortado), equipe e clique com o botão direito no chão para lançar.\n"
+        .. "• Três retornos deixam o Catcoon selvagem amigável por 2–4 min e dão Confiança.\n"
+        .. "• Ganhe até +20 Confiança/dia brincando de buscar, oferecendo carne ou peixe, dando presentinhos (pétalas, pinhas, bolotas, pedras — consumidos direto, +1 Confiança até 3×/dia), ficando por perto e fazendo carinho (clique esquerdo quando disponível).\n"
+        .. "• Catcoons que confiam em você não sofrem ataque no clique esquerdo (use Ctrl + clique para atacar).\n"
+        .. "• Se um Catcoon selvagem morrer com o tronco intacto, ele perde só 10 de Confiança para o próximo morador.\n"
+        .. "• Com 100/100 de Confiança, Yuna domestica um único companheiro Catcoon.",
+    },
+    guide_p2_title = { "2. Bond Collar, Orders & HUD", "2. Coleira, Ordens e HUD" },
+    guide_p2_body = {
+        "• Craft a Bond Collar (2 Rope, 1 Gold Nugget, 2 Petals) anytime and right-click your tamed Catcoon to fit it.\n"
+        .. "• Left-click pets your Catcoon when available. Right-click opens the compact collar menu to name it, view stats, and give orders:\n"
+        .. "  – Follow: follows Yuna and enters its own stump with her.\n"
+        .. "  – Stay / Free: guards a spot or roams and rests at home.\n"
+        .. "  – Go home: returns to its stump (injured ones rest until full HP).\n"
+        .. "• Combat stances cycle: Peaceful -> Support -> Hunt -> Peaceful.\n"
+        .. "  – Peaceful: never retaliates and flees attacks.\n"
+        .. "  – Support: only fights what Yuna attacks or what attacks Yuna.\n"
+        .. "  – Hunt: self-defends, hunts small prey, and helps Yuna.\n"
+        .. "• On the surface, Yuna's HUD shows the Catcoon's live HP badge and quick Follow / Retreat buttons.",
+        "• Crie uma Coleira do Vínculo (2 Cordas, 1 Pepita de Ouro, 2 Pétalas) a qualquer hora e clique com o botão direito no Catcoon domesticado para colocar.\n"
+        .. "• Clique esquerdo faz carinho quando disponível. Clique direito abre o painel compacto para dar nome, ver status e mandar ordens:\n"
+        .. "  – Seguir: acompanha a Yuna e entra com ela no próprio tronco.\n"
+        .. "  – Ficar / Livre: guarda um ponto ou passeia e descansa no tronco.\n"
+        .. "  – Voltar para casa: retorna ao tronco (ferido descansa até encher a vida).\n"
+        .. "• Posturas de combate: Pacífico -> Suporte -> Caçar -> Pacífico.\n"
+        .. "  – Pacífico: nunca revida e foge de ataques.\n"
+        .. "  – Suporte: só luta contra o que a Yuna atacar ou o que atacar a Yuna.\n"
+        .. "  – Caçar: se defende, caça presas pequenas e ajuda a Yuna.\n"
+        .. "• Na superfície, o HUD mostra a vida do Catcoon em tempo real e os botões rápidos Seguir / Recuar.",
+    },
+    guide_p3_title = { "3. Personalities (6–20 pts)", "3. Personalidades (6–20 pts)" },
+    guide_p3_body = {
+        "Daily habits shape one active personality (minimum 6 pts to form, capped at 20 pts; categories above 6 lose 1 pt per missed day):\n\n"
+        .. "• Playful (fetch, up to 2/day): eligible returns restore +5 Sanity.\n"
+        .. "• Hunter (small prey kills, 1/day): +20% damage to small prey.\n"
+        .. "• Affectionate (petting & company, 1/day): naps gently restore up to +8 Sanity/min to nearby Yuna (walking close won't wake it).\n"
+        .. "• Collector (petals, cones, acorns, rocks, 1/day): 20% chance for extra variety in hairball gifts.\n\n"
+        .. "Trust (0–100): 100 cuts possession mana by 25%; > 80 enables auto-rescue; > 60 answers Follow calls; < 40 hisses when petted; < 20 stops gifts. Drops on death (-10), > 4 unfed days (-2/day), or PvP hits (-15).",
+        "Seus hábitos diários definem uma personalidade ativa (mínimo de 6 pts, teto de 20 pts; categorias acima de 6 perdem 1 pt por dia sem prática):\n\n"
+        .. "• Brincalhão (buscar bolinha, até 2/dia): retornos recuperam +5 Sanidade.\n"
+        .. "• Caçador (presas pequenas, 1/dia): +20% de dano contra presas pequenas.\n"
+        .. "• Carinhoso (carinho e companhia, 1/dia): cochilos recuperam até +8 Sanidade/min para a Yuna por perto (chegar perto não acorda).\n"
+        .. "• Colecionador (pétalas, pinhas, bolotas, pedras, 1/dia): 20% de chance de variedade extra nos presentes.\n\n"
+        .. "Confiança (0–100): 100 reduz o custo de mana ao possuir em 25%; > 80 ativa o resgate automático; > 60 atende ao chamado Seguir; < 40 chia ao receber carinho; < 20 para de dar presentes. Cai ao morrer (-10), após 4 dias sem comer (-2/dia) ou ao apanhar em PvP (-15).",
+    },
+    guide_p4_title = { "4. Combat, Levels, Bosses & Rescue", "4. Combate, Nível, Chefes e Resgate" },
+    guide_p4_body = {
+        "• Levels 1–20: grows from 200 to 455 HP, 25 to 44 damage, 1.1x to 1.5x combat speed, and faster attacks.\n"
+        .. "• XP scales with enemy Max HP (bonus for bosses): 100% XP when participating in the fight, or 50% XP from Yuna's solo kills anywhere (even in Caves, delivered on the surface).\n"
+        .. "• Safety: ignores player Bee Box bees and is immune to player-sourced damage when PvP is disabled (including while possessed).\n"
+        .. "• Retreat: in danger it flees at double speed without getting stunned or interrupted entering its stump. Fleeing in Follow switches to Free.\n"
+        .. "• Cautious boss finish: in Hunt/Support, joins Yuna only against weakened bosses (<= 250 HP) when it has enough health to survive a full hit safely (or land a lethal blow).\n"
+        .. "• Chase rescue (Trust > 80): sprints from around base or exits a nearby healthy stump only against hostiles already chasing Yuna.",
+        "• Níveis 1–20: evolui de 200 a 455 HP, 25 a 44 de dano, 1,1x a 1,5x de velocidade em combate e ataques mais rápidos.\n"
+        .. "• XP escala com a vida máxima (bônus para chefes): 100% participando da luta ou 50% em abates solo da Yuna em qualquer lugar (até nas Cavernas, entregue na superfície).\n"
+        .. "• Segurança: ignora abelhas de Bee Box domésticas e fica imune a dano de jogadores com PvP desligado (inclusive possuído).\n"
+        .. "• Recuo: em perigo foge em velocidade dobrada sem travar nem interromper a entrada no tronco. Fugir em Seguir muda para Livre.\n"
+        .. "• Finalização cautelosa de chefes: em Caçar/Suporte, ajuda a Yuna apenas em chefes fracos (<= 250 HP) quando tiver vida suficiente para aguentar um golpe cheio com segurança (ou dar o golpe final).\n"
+        .. "• Resgate por perseguição (Confiança > 80): corre de perto pela base ou sai de um tronco saudável por perto apenas contra hostis que já estejam perseguindo a Yuna.",
+    },
+    guide_p5_title = { "5. Home, Healing & Spirit Lives", "5. Casa, Cura e Vidas Espirituais" },
+    guide_p5_body = {
+        "• Home & relocation: build a Catcoon Moving Kit (4 Boards, 2 Rope, 6 Cut Grass, 1 Honey) on solid ground to move your companion's hollow stump. Reserved stumps show a floating home label.\n"
+        .. "• Healing: meat or fish restores 20 HP. Napping or resting inside its stump restores 100% HP over 1 game day at any level.\n"
+        .. "• Spirit lives: dying costs 1 level (never below 10 once reached) and 10 Trust. While stump lives remain, your Catcoon returns after 1 world day at full HP for its new level.\n"
+        .. "• Soul Fragment: wild Catcoons have a 20% chance to drop one when Yuna helps kill them (last 20 s). Right-click an exhausted stump with it to restore 1 life.\n"
+        .. "• Full Ritual: when out of lives, right-click the exhausted stump (40 mana, 2 Nightmare Fuel, 1 Purple Gem) to restore all 9 lives and start the 1-day return.",
+        "• Casa e mudança: construa um Kit de Mudança do Catcoon (4 Tábuas, 2 Cordas, 6 Capim Cortado, 1 Mel) em terra firme para mover o tronco oco. Troncos reservados exibem o nome do lar.\n"
+        .. "• Cura: carne ou peixe cura 20 HP. Cochilar ou descansar no tronco recupera 100% da vida em 1 dia de jogo em qualquer nível.\n"
+        .. "• Vidas espirituais: morrer custa 1 nível (não cai abaixo do 10 após atingi-lo) e 10 de Confiança. Enquanto houver vidas no tronco, o Catcoon retorna após 1 dia com vida cheia para o novo nível.\n"
+        .. "• Fragmento de Alma: Catcoons selvagens têm 20% de chance de derrubar um quando Yuna ajuda a matar (últimos 20 s). Clique direito no tronco esgotado com ele para restaurar 1 vida.\n"
+        .. "• Ritual completo: sem vidas, clique direito no tronco esgotado (40 mana, 2 Combustível do Pesadelo, 1 Gema Roxa) para restaurar as 9 vidas e iniciar o retorno de 1 dia.",
+    },
     fetch_friend = { "We're friends now!", "Agora somos amigos!" },
     strawball_inspect = { "A little ball of woven grass.", "Uma bolinha de capim trançado." },
     strawball_yuna = { "Ready for another throw?", "Vamos brincar mais uma vez?" },

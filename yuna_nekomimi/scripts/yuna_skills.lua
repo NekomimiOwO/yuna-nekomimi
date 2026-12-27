@@ -141,7 +141,8 @@ function Skills.Dodge(player, angle)
     local now = GetTime()
     if now < (player._yuna_dodge_cd or 0) then return end
     if player:GetYunaMana() < mana_cost then
-        if player.components.talker ~= nil then
+        if player.components.talker ~= nil and now >= (player._yuna_blink_say_at or 0) then
+            player._yuna_blink_say_at = now + 1.5
             player.components.talker:Say(L.need_blink)
         end
         return
@@ -172,8 +173,13 @@ function Skills.ToggleMeditate(player, ritual)
     if player == nil or player.prefab ~= "yuna" or player.sg == nil then
         return
     end
+    local now = GetTime()
+    if ritual ~= true and player._yuna_meditate_at and now - player._yuna_meditate_at < 0.35 then
+        return
+    end
     local sitting = player.sg.currentstate ~= nil and player.sg.currentstate.name == MEDITATE_STATE
     if sitting and ritual ~= true then
+        player._yuna_meditate_at = now
         player.sg:GoToState("idle")
         return
     end
@@ -185,6 +191,9 @@ function Skills.ToggleMeditate(player, ritual)
         if bell == nil then return end
     end
     if not sitting then
+        if ritual ~= true then
+            player._yuna_meditate_at = now
+        end
         if player.SetYunaQuadruped ~= nil then
             player:SetYunaQuadruped(false)
         end

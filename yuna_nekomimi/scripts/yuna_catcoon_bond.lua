@@ -48,10 +48,11 @@ local function Index()
     return TheWorld._yuna_companions
 end
 
-local function Forget(inst)
+local function Forget(inst, moving)
     local bond = inst._yuna_bond
-    if bond and bond.owner and Index()[bond.owner] == inst then
-        Index()[bond.owner] = nil
+    local owner_id = bond and bond.owner
+    if owner_id and Index()[owner_id] == inst then
+        Index()[owner_id] = nil
     end
     if inst._yuna_care_task then
         inst._yuna_care_task:Cancel()
@@ -62,6 +63,9 @@ local function Forget(inst)
         inst:RemoveTag("yuna_pettable")
     end
     inst._yuna_bond = nil
+    if not moving and owner_id and Bond.OnHealthChanged then
+        Bond.OnHealthChanged(owner_id)
+    end
 end
 
 Bond.Forget = Forget
@@ -76,9 +80,8 @@ local function CanPetGain(cat, record)
     local pets = same_day and (today.pet or 0) or 0
     if pets >= DAILY_CAP.pet then return false end
     local points = same_day and (today.points or 0) or 0
-    local trust_gain = (record.trust or 0) < 100 and points < DAILY_LIMIT
-    if not is_owner then return trust_gain end
-    return trust_gain or (record.contentment or 100) < 100
+    if not is_owner then return (record.trust or 0) < 100 and points < DAILY_LIMIT end
+    return true
 end
 
 Bond.CanPetGain = CanPetGain
@@ -119,7 +122,7 @@ local function CheckCare(player, record)
         record.trust = math.max(0, record.trust - 2 * days)
         record.decay_at = due + days * DAY
     end
-    return Routine.Care(record, age)
+    return record.trust or 0
 end
 
 Bond.CheckCare = CheckCare
@@ -144,10 +147,9 @@ local function Description(cat, player)
         if bond.owner == player.userid then CheckCare(player, record) end
         return L.bond_status:format(record.trust, Bond.Today(record))
     end
-    local care = CheckCare(player, record)
+    CheckCare(player, record)
     if not CanRemark(player) then return end
     if cat.components.sleeper and cat.components.sleeper:IsAsleep() then return L.bond_sleep end
-    if care < 40 then return L.bond_hungry end
     if math.random() < .5 then return L.bond_hello end
     return L["bond_" .. Routine.Tier(record.trust)]
 end
@@ -200,11 +202,13 @@ local function Tame(cat, player, record)
     bond.owner = id
     bond.players = { [id] = record }
     record.fed = Age(player)
-    record.contentment, record.care_age = 100, record.fed
+    record.fed = Age(player)
+    record.decay_at = nil
     Routine.StoreToy(cat, bond)
     Index()[id] = cat
     cat._yuna_fetch_trust = nil
     Progress.Apply(cat)
+    if Bond.OnHealthChanged then Bond.OnHealthChanged(id) end
     bond.gift_due = TimeOfDay() + DAY
     GiftTimer(cat)
     MaintainLoyalty(cat, player)
@@ -234,6 +238,7 @@ function Bond.Restore(inst, bond)
             inst._yuna_care_task = inst:DoPeriodicTask(TICK, Tick)
         end
     end
+    if bond.owner and Bond.OnHealthChanged then Bond.OnHealthChanged(bond.owner) end
 end
 
 function Bond.Move(from, to)
@@ -246,7 +251,7 @@ function Bond.Move(from, to)
         end
         if Bond.OnGoingHome then Bond.OnGoingHome(from, bond) end
     end
-    Forget(from)
+    Forget(from, true)
     Bond.Restore(to, bond)
 end
 
@@ -263,7 +268,6 @@ local function Reward(cat, player, kind, gain)
     if bond.owner then
         CheckCare(player, record)
         if kind == "fish" or kind == "meat" then
-            Routine.Add(record, gain)
             record.fed = Age(player)
             record.decay_at = nil
             if not Bond.MayFollow or Bond.MayFollow(cat) then
@@ -277,9 +281,6 @@ local function Reward(cat, player, kind, gain)
         UpdatePetTag(cat)
         if kind == "pet" then Speak(player, kind, record) end
         return record
-    end
-    if bond.owner and (kind == "fetch" or kind == "pet") then
-        Routine.Add(record, kind == "fetch" and 8 or 5)
     end
     today[kind] = (today[kind] or 0) + 1
     local points = math.min(POINTS[kind], DAILY_LIMIT - today.points, 100 - record.trust)
@@ -339,16 +340,6 @@ Tick = function(cat)
                 active_owner = owner
                 CheckCare(owner, record)
                 if (record.trust < 20) ~= (cat.hairball_friend_interval == math.huge) then GiftTimer(cat) end
-                if nap and Bond.IsYuna(owner) then
-                    local today = Daily(record)
-                    if cat._yuna_den_home and not today.home_nap then
-                        today.home_nap = true
-                        Routine.Add(record, 10)
-                    elseif not cat._yuna_den_home and not today.near_nap and cat:IsNear(owner, 7) then
-                        today.near_nap = true
-                        Routine.Add(record, 5)
-                    end
-                end
                 break
             end
         end
@@ -511,7 +502,8 @@ function Bond.CanDistract(cat)
 end
 
 function Bond.Collect(cat, player, actions, right)
-    if right and cat.prefab == "catcoon" and cat:HasTag("yuna_pettable")
+    if not right and cat.prefab == "catcoon"
+        and (cat:HasTag("yuna_pettable") or (cat:HasTag("sleeping") and cat:HasTag("yuna_collared")))
         and IsYuna(player) and not cat:HasAnyTag("dead", "yuna_possessed", "INLIMBO") then
         table.insert(actions, ACTIONS.YUNA_PET_CATCOON)
     end
@@ -521,8 +513,25 @@ function Bond.Pet(act)
     local cat, player = act.target, act.doer
     if not IsYuna(player) or not cat or not cat:IsValid() or cat.prefab ~= "catcoon"
         or cat._yuna_pilot or cat:IsInLimbo() or cat.components.health:IsDead()
-        or not cat:IsNear(player, 3) or not Bond.CanDistract(cat)
-        or cat.sg:HasAnyStateTag("busy", "frozen", "panic", "sleeping") then return false end
+        or not cat:IsNear(player, 3) or not Bond.CanDistract(cat) then return false end
+    local sleeper = cat.components.sleeper
+    local is_sleeping = (sleeper ~= nil and sleeper:IsAsleep())
+        or (cat.sg ~= nil and cat.sg:HasStateTag("sleeping"))
+    if is_sleeping then
+        if Bond.IsOtherOwner(cat, player) then return false end
+        local follower = cat.components.follower
+        if (follower:GetLeader() and follower:GetLeader() ~= player)
+            or (follower.cached_player_leader_userid and follower.cached_player_leader_userid ~= player.userid) then
+            return false
+        end
+        if sleeper ~= nil and sleeper.WakeUp ~= nil then
+            sleeper:WakeUp()
+        elseif cat.sg ~= nil and cat.sg.GoToState ~= nil then
+            cat.sg:GoToState("wake")
+        end
+        return true
+    end
+    if cat.sg:HasAnyStateTag("busy", "frozen", "panic", "sleeping") then return false end
     local record = GetRecord(cat, player)
     if not record or Bond.IsOtherOwner(cat, player) or
         (record.trust < PET_TRUST and not cat._yuna_bond.owner) then
@@ -537,7 +546,7 @@ function Bond.Pet(act)
     if cat.components.combat.target then cat.components.combat:DropTarget() end
     cat.components.locomotor:Clear()
     cat:ForceFacePoint(player.Transform:GetWorldPosition())
-    cat.sg:GoToState("pawground")
+    cat.sg:GoToState((record.trust or 0) < 40 and "hiss" or "pawground")
     Reward(cat, player, "pet")
     return true
 end

@@ -211,6 +211,14 @@ def verify_mod():
         "scripts/yuna_catcoon_companion.lua",
         "scripts/yuna_catcoon_protection.lua",
         "scripts/widgets/yuna_catcoon_panel.lua",
+        "scripts/widgets/yuna_catcoon_orders.lua",
+        "scripts/widgets/yuna_hud_drag.lua",
+        "scripts/widgets/yuna_catcoon_health_badge.lua",
+        "scripts/widgets/yuna_catcoon_guide_screen.lua",
+        "scripts/prefabs/yuna_catcoon_guide.lua",
+        "anim/yuna_catcoon_guide.zip",
+        "images/inventoryimages/yuna_catcoon_guide.tex",
+        "images/inventoryimages/yuna_catcoon_guide.xml",
         "scripts/prefabs/yuna_catcoon_collar.lua",
         "scripts/prefabs/yuna_catcoon_soul.lua",
         "scripts/yuna_catcoon_fragment.lua",
@@ -368,6 +376,11 @@ def verify_mod():
                     clips = read_run_poses(p, p.stem)
                     assert set(clips) == {("idle", 255)}
                     assert clips["idle", 255][0]["elements"][0]["symbol"] == "collar"
+                elif rel == "anim/yuna_catcoon_guide.zip":
+                    from build_quad_anims import read_run_poses
+                    clips = read_run_poses(p, p.stem)
+                    assert set(clips) == {("idle", 255)}
+                    assert clips["idle", 255][0]["elements"][0]["symbol"] == "guide"
                 elif rel == "anim/yuna_catcoon_soul.zip":
                     from build_quad_anims import read_run_poses
                     clips = read_run_poses(p, "yuna_catcoon_soul")

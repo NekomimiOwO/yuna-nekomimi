@@ -60,6 +60,10 @@ end
 function CatcoonBurrow.CanLeave(exit, child)
     local hole = exit.hole
     local spawner = hole.components.childspawner
+    if child._yuna_travel and child._yuna_travel.kind == "follow" then
+        return spawner ~= nil and spawner.childrenoutside[child] ~= nil and hole.lives_left > 0
+            and not hole:HasAnyTag("burnt", "fire")
+    end
     local escort = child._yuna_den_follow
     if escort ~= nil and exit.visitors ~= nil and exit.visitors[escort] then
         return false

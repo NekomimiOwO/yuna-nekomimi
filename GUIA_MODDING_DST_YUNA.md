@@ -337,6 +337,10 @@ O tronco usa o mesmo alocador das tocas e pinta uma planta de sete ladrilhos. Ex
 
 O `ChildSpawner` nativo guarda um contador quando o Catcoon está dentro. `yuna_catcoon_burrow.lua` consome essa vaga para mostrar o morador na sala e mantém o vínculo com o tronco. A visita mantém o mesmo morador nas travessias. O Catcoon começa a caminhar para a saída após o intervalo de liberação do tronco quando o filtro de chuva nativo permite. Se a IA estiver suspensa na superfície, o mod estima a volta quando o morador procura abrigo ou está com o inventário cheio e verifica o caminho até a borda do tronco. Ao fechar um tronco intacto, o sistema nativo volta a guardar o morador. O depósito usa as mesmas entidades reais da toca da toupeira.
 
+O chamado à distância valida a dona pelo índice de vínculos do servidor. Se o residente estiver guardado, `Home.CallResident` usa o `ChildSpawner` no ponto do próprio tronco. Se a sala estiver aberta e o residente estiver materializado, ele atravessa a passagem por conta própria. A coleira mantém a entidade ativa antes da ordem, pois `locomotor:GoToPoint` não reinicia sozinho a física e o `stategraph` de uma entidade já suspensa por distância. O cochilo do componente `sleeper` continua disponível. Reutilize a saída da toca para preservar o morador, o inventário e a vaga do gerador.
+
+`Combat:OnUpdate` chama `keeptargetfn` antes de limpar o alvo. O recuo pendente é confirmado em `droppedtarget`, depois de o componente limpar o alvo e antes da limpeza do registro do duelo. Agendar a limpeza e o início do recuo para o mesmo quadro permitia que o recuo perdesse a referência do alvo em algumas rodadas.
+
 A entrada do tronco tem ação própria com prioridade superior à de `ACTIVATE` no botão direito. O DST oferece `ACTIVATE` nos dois botões do tronco e esconde a ação secundária quando ela é igual à primária. A ação `YUNA_ENTER_STUMP` mantém **Entrar no tronco** no botão direito e deixa **Vasculhar** no esquerdo.
 
 ### 10.7. Entrada de convidados

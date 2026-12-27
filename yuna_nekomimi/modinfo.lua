@@ -41,8 +41,8 @@ Yuna - Gata Espiritual
 Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
-author = "Yuna Mod Team"
-version = "2.1.0"
+author = "MarceloOwO"
+version = "2.2.0"
 
 forumthread = ""
 

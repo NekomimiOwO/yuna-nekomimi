@@ -1939,6 +1939,9 @@ function Spirit.Possess(player, seq, target, click_x, click_z, nearest)
             Bell.TryReturn(player, target)
             return
         end
+        local now = GetTime()
+        if player._yuna_possess_at and now - player._yuna_possess_at < 0.15 then return end
+        player._yuna_possess_at = now
         target = ResolveAnimal(player, player, target, click_x, click_z, nearest == true)
         if target ~= nil and HasEnoughMana(player) then
             ApproachAsGhost(player, target)
@@ -1955,6 +1958,9 @@ function Spirit.Possess(player, seq, target, click_x, click_z, nearest)
         return
     end
 
+    local now = GetTime()
+    if player._yuna_possess_at and now - player._yuna_possess_at < 0.15 then return end
+    player._yuna_possess_at = now
     target = ResolveAnimal(player, vessel, target, click_x, click_z, nearest == true)
     if target == nil or not HasEnoughMana(player) then
         if session.approach_target ~= nil then
