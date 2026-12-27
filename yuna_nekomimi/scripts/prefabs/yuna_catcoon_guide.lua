@@ -9,7 +9,7 @@ local assets = {
 local function Item()
     local inst = CreateEntity()
     inst.entity:AddTransform()
-    inst.Transform:SetScale(1.85, 1.85, 1.85)
+    inst.Transform:SetScale(3.7, 3.7, 3.7)
     inst.entity:AddAnimState()
     inst.AnimState:SetBank(NAME)
     inst.AnimState:SetBuild(NAME)
