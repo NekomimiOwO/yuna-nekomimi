@@ -5,6 +5,7 @@ local SpiritControls = require "yuna_spirit_controls"
 local Skills = require "yuna_skills"
 local Bell = require "yuna_bell"
 local Blink = require("yuna_blink")
+local Progress = require("yuna_catcoon_progress")
 local easing = require("easing")
 
 local assets = {
@@ -529,12 +530,7 @@ local function OnSave(inst, data)
                 or (pet.prefab == "catcoonden" and not (pet._yuna_house and pet._yuna_house.spirit)))
         inst._yuna_has_catcoon = alive_pet and true or false
     end
-    if inst._yuna_has_catcoon then
-        data.yuna_has_catcoon = true
-    end
-    if inst._yuna_pending_catcoon_xp ~= nil and inst._yuna_pending_catcoon_xp > 0 then
-        data.yuna_catcoon_xp = inst._yuna_pending_catcoon_xp
-    end
+    Progress.SavePlayerXP(inst, data)
     local hairball_remaining = (inst._yuna_hairball_ready_at or 0) - GetTime()
     if hairball_remaining > 0 then
         data.yuna_hairball_remaining = hairball_remaining
@@ -573,10 +569,7 @@ local function OnLoad(inst, data)
         if data.yuna_mana ~= nil and type(data.yuna_mana) == "number" then
             inst:SetYunaMana(data.yuna_mana)
         end
-        inst._yuna_has_catcoon = data.yuna_has_catcoon == true
-        if type(data.yuna_catcoon_xp) == "number" and data.yuna_catcoon_xp > 0 then
-            inst._yuna_pending_catcoon_xp = data.yuna_catcoon_xp
-        end
+        Progress.LoadPlayerXP(inst, data)
     end
 
     if inst:HasTag("playerghost") then

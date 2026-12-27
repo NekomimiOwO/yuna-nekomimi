@@ -211,6 +211,13 @@ AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(pet_catcoon, "doshorta
 AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(pet_catcoon, "doshortaction"))
 
 local Companion = require("yuna_catcoon_companion")
+local CatcoonProgress = require("yuna_catcoon_progress")
+local CatcoonProtection = require("yuna_catcoon_protection")
+AddComponentPostInit("burnable", CatcoonProtection.ConfigureBurnable)
+AddComponentPostInit("propagator", CatcoonProtection.ConfigurePropagator)
+AddComponentPostInit("explosive", CatcoonProtection.ConfigureExplosive)
+AddPrefabPostInit("beemine", CatcoonProtection.ConfigureBeeMine)
+AddPrefabPostInit("bee", CatcoonProtection.ConfigureBee)
 Bond.OnActivity = Companion.Activity
 Bond.OnCollarChanged = Companion.Refresh
 Bond.OnGoingHome = Companion.GoingHome
@@ -243,7 +250,23 @@ AddClientModRPCHandler("yuna_catcoon", "menu", function(...)
     end
 end)
 AddPrefabPostInit("yuna", function(player)
-    if GLOBAL.TheWorld.ismastersim then Companion.Track(player) end
+    if GLOBAL.TheWorld.ismastersim then
+        Companion.Track(player)
+        CatcoonProgress.AttachPlayerSwap(player)
+    end
+end)
+AddPrefabPostInit("wonkey", function(player)
+    if not GLOBAL.TheWorld.ismastersim then return end
+    CatcoonProgress.AttachPlayerSwap(player)
+    local save, load = player.OnSave, player.OnLoad
+    player.OnSave = function(inst, data, ...)
+        CatcoonProgress.SavePlayerXP(inst, data)
+        if save then return save(inst, data, ...) end
+    end
+    player.OnLoad = function(inst, data, ...)
+        if data then CatcoonProgress.LoadPlayerXP(inst, data) end
+        if load then return load(inst, data, ...) end
+    end
 end)
 
 STRINGS.NAMES.YUNA_CATCOON_COLLAR = L.collar_item
@@ -402,6 +425,7 @@ AddPrefabPostInit("catcoon", function(cat)
     Fetch.AttachCatcoon(cat)
     if GLOBAL.TheWorld.ismastersim then
         Companion.Attach(cat)
+        CatcoonProtection.Attach(cat)
         Fragment.Attach(cat)
         cat:ListenForEvent("attacked", Home.Cancel)
         cat:ListenForEvent("onremove", Home.Cancel)

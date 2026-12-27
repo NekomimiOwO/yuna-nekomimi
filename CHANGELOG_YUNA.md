@@ -4,11 +4,42 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.0.65](versoes/yuna_nekomimi-2.0.65.zip)
+> **Pacote atual** — [Yuna 2.1.0](versoes/yuna_nekomimi-2.1.0.zip)
 >
-> **Validação** — 93 arquivos de execução, 42 scripts Lua e 210 textos em cada idioma.
+> **Validação** — 94 arquivos de execução, 43 scripts Lua e 210 textos em cada idioma.
 
 ---
+
+## 2.1.0 — Mudanças desde a 2.0.3 da Steam Workshop
+
+### Catcoon companheiro
+
+- A vida máxima do Catcoon domesticado vai de **200 HP no nível 1 a 455 HP no nível 20**. A atualização recalcula o máximo de companheiros existentes e preserva a vida atual. Ao ressuscitar pelo tronco, por Fragmento de Alma ou pelo ritual, o Catcoon volta com a vida cheia para o nível após a morte.
+- O XP de combate leva em conta a vida máxima do inimigo e concede um bônus para chefes. O Catcoon recebe **100% do XP** se participar do abate ou **50%** pelos abates da Yuna sem participação dele. Os dois créditos não se acumulam. O XP das cavernas é entregue na superfície, fica guardado durante a possessão do Catcoon e sobrevive à transformação em Wonkey.
+- Em **Caçar**, o Catcoon pode se defender e trocar de alvo entre ameaças. Ele avalia o risco antes de enfrentar um inimigo ou bando e ganha agilidade de combate conforme sobe de nível, com intervalo de ataque de **2,0 s a 1,6 s**. Corrigidos os botes que travavam, a troca de alvo antes de o golpe acertar e a transição para outro inimigo após um abate. Abelhas de caixas domésticas ficam fora do cálculo de perigo do bando.
+- Em **Pacífico**, o Catcoon foge de ataques sem revidar. Durante o recuo, ele corre mais rápido e golpes comuns não interrompem a entrada no tronco. Se fugiu em **Seguir**, passa para **Livre** ao entrar. Se estiver ferido, descansa até recuperar a vida cheia ou receber novamente a ordem **Seguir**. Em **Livre**, também procura um tronco seguro quando cai a 40% de vida.
+- Com o **PvP desligado**, o Catcoon domesticado fica protegido contra dano de jogadores, inclusive durante a possessão. A proteção cobre golpes, projéteis, seguidores, armadilhas, explosões e fogo de origem rastreável. Criaturas hostis e perigos ambientais continuam causando dano.
+
+### Rotina, tronco e possessão
+
+- A personalidade **Carinhoso** recupera até **8 de sanidade por minuto** para a dona próxima enquanto o Catcoon cochila. A aproximação da dona não interrompe o cochilo, e o Catcoon não adormece a caminho do tronco. Ele também pode recolher carne de monstro crua no chão.
+- Troncos reservados ou movidos exibem o nome do lar. A etiqueta usa o identificador de plataforma para o filtro de palavras, e o nome do Catcoon mantém a autoria com a dona desconectada.
+- O Catcoon possuído usa ataques de combate contra abelhas e mosquitos e abandona o alvo da possessão ao ser solto. O giro do **Mosling** aceita controle de movimento e direção. Os caranguejos do Rei Caranguejo mantêm o movimento nativo durante o giro, inclusive os cavaleiros.
+
+### Compatibilidade com saves
+
+- Um save criado na **2.0.3** abriu na **2.1.0** no servidor dedicado, com a Yuna, o inventário, o Guizo carregado, a coleira, o XP, a confiança e as vidas do tronco preservados.
+
+## 2.0.66 — Botes, duelos, possessão e persistência do Catcoon
+
+- O Catcoon ressuscitado pelo tronco, por Fragmento de Alma ou pelo ritual volta com a vida cheia para o nível resultante após a morte. Os três caminhos passaram no dedicado. Um Catcoon que já estava vivo no save manteve a vida que tinha antes da atualização.
+- Com o PvP desligado, o Catcoon domesticado fica protegido contra dano de jogadores, inclusive durante a possessão. A proteção no servidor cobre golpes, projéteis, seguidores, armadilhas, explosões e fogo de origem rastreável. Catcoons selvagens continuam sujeitos às regras de combate do jogo, e inimigos e perigos ambientais continuam podendo ferir o companheiro. Os testes no dedicado passaram com PvP ligado e desligado, incluindo pólvora, propagação de fogo e abelhas de uma mina.
+- Os botes terminam normalmente durante o recuo. O golpe em curso acerta o alvo escolhido antes de a IA reavaliar o combate. O Catcoon pode passar de presa a duelo e escolher outra ameaça após abater uma presa em duelo.
+- Ao soltar o Catcoon domesticado, a possessão limpa o alvo que o animal adquiriu enquanto era controlado. O Catcoon não inicia duelos durante a entrada no tronco. Abelhas de caixas domésticas ficam fora da avaliação de perigo do bando.
+- O Catcoon possuído usa golpes contra abelhas e mosquitos. O giro dos caranguejos mantém o movimento do jogo. O giro do Mosling continua aceitando os controles da possessão.
+- O XP das cavernas e o vínculo sobrevivem à transformação em Wonkey, inclusive ao salvar nessa forma. Se o Catcoon estiver possuído, o XP pendente só é entregue quando ele voltar a aceitá-lo.
+- A etiqueta do tronco usa o ID de plataforma para o filtro de palavras. O nome do Catcoon mantém esse identificador mesmo quando o mundo carrega com a dona desconectada.
+- A suíte em Lua 5.1 passou nos dois idiomas. O servidor dedicado offline passou pelos cenários dos 11 bugs e pela entrada e saída de uma toca de coelho, sem erros Lua. Um save da 2.0.65 foi reaberto na 2.0.66 com Yuna, inventário, Guizo carregado, Catcoon nível 12 com 34 XP, coleira, confiança e tronco com sete vidas preservados. O filtro de palavras foi conferido pela replicação do ID no dedicado e por teste simulado em inglês e pt-BR.
 
 ## 2.0.65 — Fuga para o tronco remove Seguir e aguarda recuperação
 

@@ -23,7 +23,7 @@ FRAMES=1/30
 State, TimeEvent, FlattenTree, Vector3 = id, noop, id, noop
 function EventHandler(name,fn) return {name=name,fn=fn} end
 function Asset(kind,path) return {kind=kind,path=path} end
-TheNet={ IsDedicated=yes, GetServerGameMode=function() return "survival" end }
+TheNet={ IsDedicated=yes, GetServerGameMode=function() return "survival" end, GetNetIdForUser=noop }
 TheWorld={ ismastersim=true, state={phase="day",isday=true}, HasTag=no }
 EQUIPSLOTS={HEAD=1,HANDS=2,BODY=3,YUNA_SPIRIT_BELL="yuna_spirit_bell"}
 FOODTYPE={MEAT="MEAT"}
@@ -732,7 +732,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.0.65" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.1.0" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -3446,6 +3446,7 @@ do
             childreninside=1, childrenoutside={}, regening=true, spawning=true,
             StopRegen=function(self) self.regening=false end,
             StopSpawning=function(self) self.spawning=false end,
+            StartSpawning=function(self) self.spawning=true end,
             SetMaxChildren=function(self,n) self.childreninside=n end,
             SetSpawnedFn=function(self,fn) self.onspawned=fn end,
             CanSpawn=yes,
@@ -3493,6 +3494,22 @@ do
     Home.CatDied(cat)
     assert(den.lives_left==4 and not s:CanSpawn())
     local Bond = require("yuna_catcoon_bond")
+    local Progress = require("yuna_catcoon_progress")
+    den.components.activatable = {}
+    den._yuna_bond.level = 5
+    local return_task = assert(den._yuna_soul_task)
+    return_task.fn(den)
+    assert(den._yuna_house.spirit and den._yuna_bond.stored_hp == nil)
+    TheWorld.state.cycles = 13
+    return_task.fn(den)
+    assert(not den._yuna_house.spirit and return_task.stopped and s:CanSpawn())
+    near(den._yuna_bond.stored_hp, 220)
+    local returned = entity("catcoon")
+    returned._yuna_bond = den._yuna_bond
+    returned.components.health:SetMaxHealth(150)
+    Progress.Apply(returned)
+    near(returned.components.health.currenthealth, 220)
+    assert(returned._yuna_bond.stored_hp == nil)
     local strings = require("yuna_strings")
     local old_map, old_sim = TheWorld.Map, TheSim
     local dens_enabled = TUNING.CATCOONDEN_ENABLED
@@ -5652,10 +5669,15 @@ print("OK: Mosling spinning WASD steering, clicked/hostile targeting, and keepta
 do
     -- 1) Spirit.ConfigureCatcoon skips hiss only while piloted or retreating/homebound/evading.
     local raw_hisses = 0
+    local function EndPounce(inst)
+        inst.sg:GoToState(inst.hiss and "hiss" or "idle")
+    end
     local rgraph = { states = {
         hiss = { onenter = function() raw_hisses = raw_hisses + 1 end },
         pawgroundaction = { onenter = function() end },
         pounceplayaction = { onenter = function() end },
+        pounceattack = { events = { animover = { fn = EndPounce } } },
+        pounceplay = { events = { animover = { fn = EndPounce } } },
     } }
     graph_hooks.catcoon(rgraph)
     local cleared = 0
@@ -5678,6 +5700,12 @@ do
 
     -- Retreating, homebound, and active evade skip hiss without clearing buffered action.
     rcat._yuna_bond.retreating = true
+    for _, jump in ipairs({ "pounceattack", "pounceplay" }) do
+        rcat.sg:GoToState(jump)
+        rcat.hiss = true
+        rgraph.states[jump].events.animover.fn(rcat)
+        assert(rcat.sg.currentstate.name == "idle" and not rcat.hiss)
+    end
     rcat.hiss = true
     rcat.sg:GoToState("hiss")
     assert(raw_hisses == 2 and rcat.sg.currentstate.name == "idle" and not rcat.hiss and cleared == 0)
@@ -6372,7 +6400,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     local old_listen, old_hook, old_companions = TheWorld.ListenForEvent, TheWorld._yuna_kill_xp_hook, TheWorld._yuna_companions
     local old_create, old_ded, old_master = CreateEntity, TheNet.IsDedicated, TheWorld.ismastersim
     local old_actions, old_buffered = ACTIONS, BufferedAction
-    local old_filter, old_ctx = ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT
+    local old_filter, old_ctx, old_get_netid = ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT, TheNet.GetNetIdForUser
 
     local tnow = 500
     GetTime = function() return tnow end
@@ -6435,7 +6463,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
             SetTarget = function(self, t) self.target = t end,
             DropTarget = function(self) self.target = nil end,
             CalcDamage = function() return 25 end,
-            DoAttack = function(self, t) return t end,
+            DoAttack = function(self, t) return t or self.target end,
         }
         c.components.follower = { GetLeader = noop, StopFollowing = noop }
         c.components.homeseeker = { home = stump }
@@ -6460,6 +6488,20 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         Companion.Attach(c)
         TheWorld._yuna_companions[owner.userid] = c
         return c
+    end
+
+    do
+        local hunter = mk_cat(20, true)
+        local prey = mk_mob("bee", { "smallcreature", "bee" }, 100, 10)
+        local threat = mk_mob("hound", { "monster", "hound" }, 10, 20)
+        local combat = hunter.components.combat
+        combat:SetTarget(prey)
+        threat.components.combat.target = hunter
+        nearby = { prey, threat }
+        hunter.sg:GoToState("pounceattack")
+        assert(combat:DoAttack() == prey, "a committed jump must hit its original target")
+        assert(combat.target == threat and hunter._yuna_duel_target == threat,
+            "the next attack can switch from prey to duel")
     end
 
     -- 1) Hunt self-defense: Lv 4 Kitty attacked first by 1 hound defends (cancels hiss, keeps target with owner == nil).
@@ -6608,7 +6650,15 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         }
         return ent
     end
-    ApplyLocalWordFilter = function(s) return "flt:" .. s end
+    local author_netid = "76561198000000001"
+    TheNet.GetNetIdForUser = function(_, userid)
+        assert(userid == owner.userid)
+        return author_netid
+    end
+    ApplyLocalWordFilter = function(s, _, author)
+        assert(author == author_netid)
+        return "flt:" .. s
+    end
     TEXT_FILTER_CTX_CHAT = 1
     TheNet.IsDedicated = no
     TheWorld.ismastersim = true
@@ -6652,7 +6702,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     Home.InitLabel(client_den)
     assert(client_den._yuna_home_label == nil)
     client_den._yuna_home_name:set("Mochi")
-    client_den._yuna_home_author:set("KU_DEF")
+    client_den._yuna_home_author:set(author_netid)
     client_den._yuna_home_show:set(true)
     client_den:PushEvent("yuna_denlabel_dirty")
     assert(client_den._yuna_home_label.Label.enabled == true)
@@ -6786,7 +6836,13 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         old_cat.components.health.SetCurrentHealth = function(self, v) self.currenthealth = v end
         old_cat.components.combat.SetDefaultDamage = function(self, v) self.defaultdamage = v end
         old_cat.components.combat.SetAttackPeriod = function(self, p) self.min_attack_period = p end
-        old_cat.components.named = { SetName = noop }
+        old_cat.components.named = {
+            name = "Old", name_author_netid = author_netid,
+            SetName = function() error("offline author should use native Named load") end,
+            OnLoad = function(self, data)
+                self.name, self.name_author_netid = data.name, data.name_author_netid
+            end,
+        }
         old_cat._yuna_show_name = { value = no, set = noop }
         old_cat.IsInLimbo = no
         old_cat.DoPeriodicTask = function() return { Cancel = noop } end
@@ -6796,7 +6852,10 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
             collar = { name = "Old", order = "follow", hunt = true },
             players = { [owner.userid] = { trust = 100, contentment = 100 } },
         }
+        TheNet.GetNetIdForUser = noop
         Bond.Restore(old_cat, old_bond)
+        assert(old_cat.components.named.name_author_netid == author_netid
+            and old_bond.collar.name_author_netid == author_netid)
         assert(old_cat.components.health.maxhealth == 215 and old_cat.components.health.currenthealth == 165,
             "existing save Lv 4 must upgrade maxhealth 165->215 keeping currenthealth 165")
     end
@@ -6972,6 +7031,45 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     TheWorld.ListenForEvent, TheWorld._yuna_kill_xp_hook, TheWorld._yuna_companions = old_listen, old_hook, old_companions
     CreateEntity, TheNet.IsDedicated, TheWorld.ismastersim = old_create, old_ded, old_master
     ACTIONS, BufferedAction = old_actions, old_buffered
-    ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT = old_filter, old_ctx
+    ApplyLocalWordFilter, TEXT_FILTER_CTX_CHAT, TheNet.GetNetIdForUser = old_filter, old_ctx, old_get_netid
 end)()
 print("OK: v2.0.65 additions (flee clears Follow->Free & recovers HP, uninterrupted gohome, no forced kiting, 200-455 HP)")
+
+do
+    local Protection = require("yuna_catcoon_protection")
+    local old_pvp = TheNet.GetPVPEnabled
+    local pvp = false
+    TheNet.GetPVPEnabled = function() return pvp end
+    local owner, other = entity("yuna"), entity("wilson")
+    owner.isplayer, other.isplayer = true, true
+    local cat, enemy = entity("catcoon"), entity("hound")
+    cat._yuna_bond = { owner = owner.userid }
+    local health = cat.components.health
+    health.currenthealth = 100
+    health.SetVal = function(self, value) self.currenthealth = value end
+    health.DoFireDamage = function(self, damage) self.currenthealth = self.currenthealth - damage end
+    cat.components.combat = { GetAttacked_Internal = function(_, _, damage) health:DoDelta(-damage) end }
+    local combat = cat.components.combat
+    Protection.Attach(cat)
+    local follower, projectile = entity("pigman"), entity("arrow")
+    follower.components.follower = { GetLeader = function() return other end }
+    projectile.components.complexprojectile = { attacker = follower }
+    combat:GetAttacked_Internal(owner, 5)
+    combat:GetAttacked_Internal(projectile, 5)
+    health:DoDelta(-5, true, "yuna_bleed")
+    health:SetVal(95, "test", other)
+    health:DoFireDamage(5, other, true)
+    assert(health.currenthealth == 100, "player damage must be blocked when PvP is off")
+    combat:GetAttacked_Internal(enemy, 5)
+    health:DoDelta(-5, true, "cold")
+    assert(health.currenthealth == 90, "enemy and environmental damage must still apply")
+    pvp = true
+    combat:GetAttacked_Internal(other, 5)
+    assert(health.currenthealth == 85, "PvP must restore normal damage")
+    pvp = false
+    cat._yuna_bond = nil
+    combat:GetAttacked_Internal(owner, 5)
+    assert(health.currenthealth == 80, "wild Catcoons must remain huntable")
+    TheNet.GetPVPEnabled = old_pvp
+end
+print("OK: Catcoon friendly-fire protection respects ownership and the world's PvP setting")

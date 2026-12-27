@@ -116,8 +116,7 @@ function Spirit.ConfigureCatcoon(sg)
         local on_doattack = doattack.fn
         doattack.fn = function(inst, data, ...)
             local target = data and data.target
-            if inst._yuna_bond ~= nil and inst._yuna_bond.owner ~= nil
-                and inst._yuna_pilot == nil
+            if (inst._yuna_pilot ~= nil or (inst._yuna_bond ~= nil and inst._yuna_bond.owner ~= nil))
                 and target ~= nil and target:IsValid()
                 and target:HasTag("cattoyairborne")
                 and target.components ~= nil and target.components.combat ~= nil
@@ -145,6 +144,24 @@ function Spirit.ConfigureCatcoon(sg)
                 inst.hiss = false
             end
             return result
+        end
+    end
+
+    for _, name in ipairs({ "pounceattack", "pounceplay" }) do
+        local state = sg.states[name]
+        local animover = state and state.events and state.events.animover
+        if animover and animover.fn then
+            local finish = animover.fn
+            animover.fn = function(inst, ...)
+                local bond = inst._yuna_bond
+                if not inst._yuna_pilot and bond and bond.owner
+                    and (bond.retreating or inst._yuna_homebound or
+                        (inst._yuna_evade_target ~= nil and (inst._yuna_evade_until or 0) > GetTime())) then
+                    -- The native handler must take its idle branch to finish the jump.
+                    inst.hiss = false
+                end
+                return finish(inst, ...)
+            end
         end
     end
 
@@ -467,7 +484,9 @@ local function ReleaseAnimal(player, removed)
     session.sleeptest = nil
     local combat = animal.components.combat
     ReleaseShadowAggro(animal, combat)
-    if combat ~= nil and session.lastattack ~= nil and combat.target == session.lastattack then
+    local bond = animal.prefab == "catcoon" and animal._yuna_bond
+    if combat ~= nil and combat.target ~= nil
+        and ((bond and bond.owner) or combat.target == session.lastattack) then
         combat:DropTarget()
     end
     if session.retarget ~= nil and combat ~= nil and combat.targetfn == nil then
@@ -1173,10 +1192,10 @@ local function DriveAnimal(player, session)
         return
     end
     if sg:HasStateTag("spinning") then
-        DriveSpinning(player, session)
+        if animal.prefab == "mossling" then DriveSpinning(player, session) end
         return
     end
-    if sg.currentstate ~= nil and sg.currentstate.name == "spin_pre" then
+    if animal.prefab == "mossling" and sg.currentstate ~= nil and sg.currentstate.name == "spin_pre" then
         SetAnimalSprint(player, animal, false)
         local combat = animal.components.combat
         local spin_target = FindSpinTarget(player, animal, session)

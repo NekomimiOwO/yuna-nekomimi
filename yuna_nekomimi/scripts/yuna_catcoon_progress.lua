@@ -12,6 +12,33 @@ local XP_EXCLUDE_TAGS = {
     "nolife", "abigail", "shadowminion", "balloon", "FX", "DECOR",
 }
 
+function Progress.SavePlayerXP(player, data)
+    if player._yuna_has_catcoon then data.yuna_has_catcoon = true end
+    if (player._yuna_pending_catcoon_xp or 0) > 0 then
+        data.yuna_catcoon_xp = player._yuna_pending_catcoon_xp
+    end
+end
+
+function Progress.LoadPlayerXP(player, data)
+    player._yuna_has_catcoon = data.yuna_has_catcoon == true
+    local pending = data.yuna_catcoon_xp
+    player._yuna_pending_catcoon_xp = type(pending) == "number" and pending > 0 and pending or nil
+end
+
+function Progress.AttachPlayerSwap(player)
+    local swapper = player.components.seamlessplayerswapper
+    if not swapper then return end
+    local swap = swapper.OnSeamlessCharacterSwap
+    swapper.OnSeamlessCharacterSwap = function(self, old_player, ...)
+        if (player.prefab == "wonkey" and old_player.prefab == "yuna")
+            or (player.prefab == "yuna" and old_player.prefab == "wonkey") then
+            player._yuna_has_catcoon = old_player._yuna_has_catcoon
+            player._yuna_pending_catcoon_xp = old_player._yuna_pending_catcoon_xp
+        end
+        return swap(self, old_player, ...)
+    end
+end
+
 function Progress.KillXP(victim)
     if not victim or not victim:IsValid() or victim.isplayer or victim:HasAnyTag(XP_EXCLUDE_TAGS) then
         return 0

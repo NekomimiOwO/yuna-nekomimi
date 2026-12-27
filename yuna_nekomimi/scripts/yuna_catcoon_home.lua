@@ -16,6 +16,12 @@ local function BondName(inst)
     return inst and inst._yuna_bond and inst._yuna_bond.collar and inst._yuna_bond.collar.name or nil
 end
 
+local function CopyBondName(state, inst)
+    local profile = inst and inst._yuna_bond and inst._yuna_bond.collar
+    state.name = profile and profile.name or nil
+    state.name_author_netid = state.name and profile.name_author_netid or nil
+end
+
 local function FormatHomeLabel(name, author)
     if name ~= nil and name ~= "" then
         if ApplyLocalWordFilter ~= nil and TEXT_FILTER_CTX_CHAT ~= nil and author ~= nil and author ~= "" then
@@ -76,7 +82,10 @@ function Home.SyncLabel(den)
     local visible = state ~= nil and not state.lost and not den:HasTag("burnt")
         and (not state.empty or state.spirit == true)
     local name = visible and (state.name or BondName(den) or "") or ""
-    local author = visible and (state.owner or "") or ""
+    local author = ""
+    if name ~= "" then
+        author = state.name_author_netid or (state.owner and TheNet:GetNetIdForUser(state.owner)) or ""
+    end
     den._yuna_home_name:set(name)
     den._yuna_home_author:set(author)
     den._yuna_home_show:set(visible)
@@ -88,7 +97,7 @@ function Home.SyncName(cat)
     local bond = cat and cat._yuna_bond or nil
     if den and den:IsValid() and den._yuna_house and bond and bond.owner
         and den._yuna_house.owner == bond.owner then
-        den._yuna_house.name = bond.collar and bond.collar.name or nil
+        CopyBondName(den._yuna_house, cat)
         Home.SyncLabel(den)
     end
 end
@@ -256,18 +265,17 @@ function Home.AttachStump(den)
         if load_post then load_post(inst, ...) end
         local state = inst._yuna_house
         if state then
-            if not state.name then
-                local name = BondName(inst)
-                if not name and inst.components.childspawner and inst.components.childspawner.childrenoutside then
-                    for child in pairs(inst.components.childspawner.childrenoutside) do
-                        local bond = child and child._yuna_bond
-                        if bond and bond.owner == state.owner then
-                            name = BondName(child)
+            if not state.name or not state.name_author_netid then
+                if BondName(inst) then
+                    CopyBondName(state, inst)
+                elseif inst.components.childspawner then
+                    for child in pairs(inst.components.childspawner.childrenoutside or {}) do
+                        if child._yuna_bond and child._yuna_bond.owner == state.owner and BondName(child) then
+                            CopyBondName(state, child)
                             break
                         end
                     end
                 end
-                if name then state.name = name end
             end
             Home.SyncLabel(inst)
         end
@@ -423,7 +431,7 @@ function Home.Settle(act)
         Reserve(den, { owner = move.player.userid, seed = Layout.Seed(x, z), name = BondName(cat) })
     end
     if den._yuna_house then
-        den._yuna_house.name = BondName(cat)
+        CopyBondName(den._yuna_house, cat)
         Home.SyncLabel(den)
     end
     den.Physics:Teleport(x, 0, z)
@@ -480,7 +488,10 @@ local function ReopenOrigin(bond)
             local den = SpawnPrefab("catcoonden")
             if not den then return end
             den.Physics:Teleport(origin.x, 0, origin.z)
-            Reserve(den, { owner = bond.owner, seed = Layout.Seed(origin.x, origin.z), name = bond.collar and bond.collar.name or nil })
+            local state = { owner = bond.owner, seed = Layout.Seed(origin.x, origin.z) }
+            state.name = bond.collar and bond.collar.name or nil
+            state.name_author_netid = state.name and bond.collar.name_author_netid or nil
+            Reserve(den, state)
             bond.origin_stump = nil -- The original is now the current home again.
             shell:Remove()
             return den
@@ -494,9 +505,8 @@ local function HouseSpirit(from, den, lives, return_at, released, delay)
         local x, _, z = den.Transform:GetWorldPosition()
         Reserve(den, { owner = from._yuna_bond.owner, seed = Layout.Seed(x, z), name = BondName(from) })
         state = den._yuna_house
-    else
-        state.name = BondName(from) or state.name
     end
+    CopyBondName(state, from)
     den.lives_left = lives
     state.spirit, state.return_at, state.spirit_released = true, return_at, released
     den._yuna_spirit_arrives_at = delay
@@ -523,7 +533,7 @@ local function RefreshSpirit(den)
 end
 
 local function UpdateReturn(den)
-    local state, spawner = den._yuna_house, den.components.childspawner
+    local state, spawner, bond = den._yuna_house, den.components.childspawner, den._yuna_bond
     if not state.spirit then return end
     local now = WorldTime()
     if state.rehouse_at then
@@ -533,8 +543,11 @@ local function UpdateReturn(den)
         RefreshSpirit(den)
     end
     if not state.return_at or state.return_at > now
-        or not den._yuna_bond or not spawner or next(spawner.childrenoutside)
+        or not bond or not spawner or next(spawner.childrenoutside)
         or den:HasAnyTag("burnt", "fire") then return end
+    -- Use the resident's maximum after the death penalty when its prefab spawns.
+    bond.stored_hp = Progress.MaxHealth(bond)
+    bond.stored_at = nil
     state.return_at, state.spirit, state.empty, state.spirit_released = nil, nil, nil, nil
     RefreshSpirit(den)
     den.playing_dead_anim = nil
@@ -652,11 +665,12 @@ RestoreAtKit = function(player, kit, soul)
     local saved = soul._yuna_house
     local rehouse_at = WorldTime() + REHOUSE_DELAY
     den.lives_left = saved.lives
-    Reserve(den, { owner = player.userid, seed = Layout.Seed(x, z), spirit = true,
-        name = BondName(soul),
+    local state = { owner = player.userid, seed = Layout.Seed(x, z), spirit = true,
         rehouse_at = rehouse_at,
         return_at = saved.return_at and math.max(rehouse_at, saved.return_at),
-        spirit_released = saved.spirit_released })
+        spirit_released = saved.spirit_released }
+    CopyBondName(state, soul)
+    Reserve(den, state)
     Bond.Move(soul, den)
     Suspend(den)
     soul:Remove()

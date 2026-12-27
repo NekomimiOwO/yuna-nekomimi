@@ -1,6 +1,6 @@
 # Yuna — The Nekomimi
 
-Character guide for **2.0.65** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
+Character guide for **2.1.0** · [Português do Brasil](FICHA_YUNA.md) · [Controls](#controls) · [Hood and food](#hood-and-food) · [Catcoon companion](#taming-a-catcoon)
 
 ![Yuna with her hood up and down](tools/yuna_corpo.png)
 
@@ -8,7 +8,7 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 ## Setup and language
 
-Extract the [installable ZIP](versoes/yuna_nekomimi-2.0.65.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
+Extract the [installable ZIP](versoes/yuna_nekomimi-2.1.0.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
 English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
 
@@ -114,7 +114,7 @@ The empty kit and abandoned stump cannot spawn animals. The new home only releas
 
 ### Bond Collar
 
-The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Trying earlier shows current trust progress without consuming the collar. Catcoons with trust above 0 are protected from left-click attacks (both claws and weapons); use `Ctrl + click` to attack. Then right-click your Catcoon to open its menu.
+The collar can be crafted from the start in Yuna's tab with **2 Rope, 1 Gold Nugget and 2 Petals**. Once you have a tame Catcoon (100 trust), pick it up from your inventory and right-click your companion to fit it. Trying earlier shows current trust progress without consuming the collar. With PvP disabled, a tamed Catcoon is protected from player damage. Use `Ctrl + click` to force an attack against a Catcoon you are still taming. Right-click your companion to open its menu.
 
 - The menu shows trust, today's gain, contentment, spirit lives, personality and current orders. While the menu is open, the Catcoon stays still facing Yuna (up to 30 s), resuming immediately when the menu closes, an order is given, Yuna walks away, or danger appears. Rename the Catcoon (up to 32 characters, confirmed with Enter or the button), or choose **Follow** (follows from 8 units and stops at 4; enters its own hollow stump with Yuna and exits with her), **Stay**, **Free**, **Go home** or **Pet Catcoon**. **Hunt** looks for small-creature prey (`smallcreature`, such as rabbits and grounded birds) within **12 units**, including in **Free** mode away from its owner (excluding `killer`, `scarytoprey`, `mosquito` and mutant birds), and uses real `attack`/`pounceattack` swings against combat `cattoyairborne` targets (`bee`, `killerbee`, `mosquito`). **Peaceful** blocks all attacks and retaliation, fleeing whenever struck.
 - In **Hunt**, a companion outside can help against an enemy Yuna is fighting (within 16 units), **self-defend** when struck first by a combat enemy (even away from its owner, including wild unbonded Catcoons), or fight combat prey like wild bees and frogs. Retreat checks combine a **realistic win forecast** (using each enemy's real `base_period` with zero optimistic discount and requiring `safety_floor + escape_buffer` margin) with the **3-hit / 4.5 s pack rule**: Kitty stays when the realistic forecast predicts a safe win **or** while above **3 hits from death** (`hp > 3 × max_dmg`) and safe from near-term (**4.5 s**) pack lethality within 9 units (hounds, spiders, bees, frogs, and enemies targeting the pair), plus a safe **checkmate** 1-hit kill against a lone enemy that is not mid-swing and while above the safety floor. It also keeps the **anti-burst volley guard** (retreats before 2–3 synchronized hits can kill it) and **4 s adaptive real-DPS calibration** (with a 2-hit fencepost fix). In combat it focuses high-value/fragile threats first (ignoring Bee Box bees), uses native melee attacks (no forced cooldown kiting), skips the random post-`pounceattack` `hiss`, and scales combat agility from level 1 to 20 (**`1.1× → 1.5×` speed** and **`2.0 s → 1.6 s` attack period**). It never duels bosses, players, tamed/bonding Catcoons, or allied pets.
@@ -284,7 +284,7 @@ With a hat equipped, H is disabled. Equipping a hat during the gesture cancels i
 4. **Watch your mana and your host's health.** A full bar gives about 50 s of peaceful possession or 28.6 s of combat possession without Blink. If your host dies while Yuna is alive, spirit shock deals half the health actually lost since possession began. Total loss is capped at your host's maximum health on entry. A host with 40 of 100 HP that dies without healing costs Yuna 20 HP. Leaving before death avoids shock.
 5. **As a ghost**, right-click a host or press X to approach the nearest one. Press X again to cancel the approach or release your host. Ghosts have no body tether and take no spirit shock. An empty bell and exhaustion both allow possession. Mana drains at the usual rate until you leave the host.
 
-A small blue spirit above the host shows nearby players that Yuna is inside. It follows the host and disappears when possession ends. Other players can still attack a creature they could normally fight, even with PvP disabled. Normal reach and creature protections apply.
+A small blue spirit above the host shows nearby players that Yuna is inside. It follows the host and disappears when possession ends. With PvP disabled, tamed Catcoons are protected from player damage during possession. Other hosts follow the game's usual combat rules.
 
 ### Host abilities and traps
 

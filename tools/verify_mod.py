@@ -209,6 +209,7 @@ def verify_mod():
         "images/inventoryimages/yuna_catcoon_kit.xml",
         "scripts/prefabs/yuna_strawball.lua",
         "scripts/yuna_catcoon_companion.lua",
+        "scripts/yuna_catcoon_protection.lua",
         "scripts/widgets/yuna_catcoon_panel.lua",
         "scripts/prefabs/yuna_catcoon_collar.lua",
         "scripts/prefabs/yuna_catcoon_soul.lua",
