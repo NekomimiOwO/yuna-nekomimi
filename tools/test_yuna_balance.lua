@@ -8837,3 +8837,45 @@ print("OK: Wake action replaces Pet while sleeping, and Free returns Catcoon to 
     GetTime, TheWorld._yuna_companions, Ents, TheSim, AllPlayers = old_time, old_companions, old_ents, old_sim, old_all
 end)()
 print("OK: preemptive danger flee (Boss & low-HP hostile targeting, angry Bee Box flee, Peaceful)")
+
+do
+    local Bond = require("yuna_catcoon_bond")
+    assert(Bond.SCHEMA == 2, "Bond.SCHEMA must be 2")
+
+    local function mk_cat()
+        local inst = entity("catcoon")
+        inst.DoPeriodicTask = noop
+        return inst
+    end
+
+    -- Legacy v1 bond without schema: migrates to 2, drops obsolete contentment fields, preserves other/unknown keys.
+    local c1 = mk_cat()
+    local legacy = {
+        future_keep = "ok",
+        players = {
+            KU_SCHEMA_1 = { trust = 75, contentment = 80, contented_at = 10, extra = 7 },
+        },
+    }
+    Bond.Restore(c1, legacy)
+    assert(c1._yuna_bond.schema == 2, "legacy bond must migrate to schema 2")
+    assert(c1._yuna_bond.players.KU_SCHEMA_1.contentment == nil, "obsolete contentment must be removed")
+    assert(c1._yuna_bond.players.KU_SCHEMA_1.contented_at == nil, "obsolete contented_at must be removed")
+    assert(c1._yuna_bond.players.KU_SCHEMA_1.trust == 75, "trust must be preserved")
+    assert(c1._yuna_bond.players.KU_SCHEMA_1.extra == 7, "unknown record field must be preserved")
+    assert(c1._yuna_bond.future_keep == "ok", "unknown bond field must be preserved")
+
+    -- Future bond with higher schema version: must not downgrade schema or drop future fields.
+    local c2 = mk_cat()
+    local future = {
+        schema = 99,
+        future_field = 123,
+        players = {
+            KU_SCHEMA_2 = { trust = 90, contentment = 42 },
+        },
+    }
+    Bond.Restore(c2, future)
+    assert(c2._yuna_bond.schema == 99, "higher schema version must not be downgraded")
+    assert(c2._yuna_bond.future_field == 123, "future bond field must be preserved")
+    assert(c2._yuna_bond.players.KU_SCHEMA_2.contentment == 42, "higher schema record must not be stripped by v1->v2 migration")
+end
+print("OK: bond.schema v2 versioning, v1->v2 migration, and forward compatibility")

@@ -4,6 +4,7 @@ local Progress = require("yuna_catcoon_progress")
 local Bond = {}
 
 local DAY = TUNING.TOTAL_DAY_TIME
+local SCHEMA = 2
 local TICK = 5
 local MEAT_HEAL = 20
 local DAILY_LIMIT = 20
@@ -40,7 +41,7 @@ function Bond.IsOtherOwner(cat, player)
     return bond ~= nil and bond.owner ~= nil and (not player or player.prefab ~= "yuna" or player.userid ~= bond.owner)
 end
 
-Bond.IsYuna, Bond.GetRecord = IsYuna, GetRecord
+Bond.IsYuna, Bond.GetRecord, Bond.SCHEMA = IsYuna, GetRecord, SCHEMA
 
 -- The index is rebuilt from residents and occupied stumps during world load.
 local function Index()
@@ -217,8 +218,27 @@ end
 
 local Tick
 
+local function Migrate(bond)
+    local v = type(bond.schema) == "number" and bond.schema or 1
+    if v < 2 then
+        if type(bond.players) == "table" then
+            for _, rec in pairs(bond.players) do
+                if type(rec) == "table" then
+                    rec.contentment = nil
+                    rec.contented_at = nil
+                end
+            end
+        end
+        v = 2
+    end
+    if type(bond.schema) ~= "number" or bond.schema < SCHEMA then
+        bond.schema = v < SCHEMA and SCHEMA or v
+    end
+end
+
 function Bond.Restore(inst, bond)
     if not bond then return end
+    Migrate(bond)
     inst._yuna_bond = bond
     if bond.owner then Index()[bond.owner] = inst end
     if bond.owner and inst.prefab == "catcoonden" then Routine.Stored(inst, bond) end
@@ -260,7 +280,7 @@ local function Reward(cat, player, kind, gain)
         or player.components.leader == nil or player.components.minigame_participator then return end
     local leader = cat.components.follower:GetLeader()
     if leader and leader ~= player then return end
-    if not cat._yuna_bond then Bond.Restore(cat, { players = {} }) end
+    if not cat._yuna_bond then Bond.Restore(cat, { schema = SCHEMA, players = {} }) end
     local bond = cat._yuna_bond
     local record = GetRecord(cat, player) or { trust = 0 }
     bond.players[player.userid] = record
