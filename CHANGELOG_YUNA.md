@@ -12,6 +12,7 @@
 
 ## 2.2.1 — Correção de sono em Seguir e finalização de chefes via Follow
 
+- **Reagrupamento mais rápido:** durante a manobra de reagrupamento atrás da Yuna (`_yuna_cover`), o Catcoon agora usa **2×** velocidade de movimento (igual à fuga e ao chamado `Follow`), voltando à velocidade normal de combate ao encerrar a manobra.
 - **Sono do Catcoon corrigido:** em **Seguir** ou durante qualquer deslocamento ativo (`follow`, `rescue`, `roam`, `home`, `spawn`), o Catcoon não deita mais para cochilar mesmo quando está sem líder temporariamente à distância. Acordar manualmente (`Acordar`, `Follow`, combate) agora reinicia o cronômetro de cochilo (`last_wake_time` e `nap_interval`), evitando que ele volte a dormir poucos segundos depois. Os cochilos em **Ficar** e **Livre** continuam funcionando normalmente.
 - **Finalização de chefes enfraquecidos via Follow:** quando o chefe já está dentro do limite de finalização e o Catcoon aguenta 1 golpe cheio com margem, a trava de vida baixa da Yuna deixa de bloquear o ataque se o chefe estiver mirando em outro alvo (ex.: amigo no multiplayer) ou na janela de golpe letal com o chefe em recarga. Chamar com **Follow** (de perto, de **Livre** ou do tronco) também engaja esse chefe assim que o Catcoon entra no alcance.
 

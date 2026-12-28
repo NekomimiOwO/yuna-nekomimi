@@ -9059,3 +9059,26 @@ do
     GetTime, TheWorld.state.israining = old_time, old_rain
 end
 print("OK: Catcoon sleep blocked in Follow/travel and nap timer reset on wakeup")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local mults = {}
+    local cat = entity("catcoon")
+    cat.components.health = { currenthealth = 245, maxhealth = 245, IsDead = no }
+    cat.components.combat = { target = entity("hound") }
+    cat.components.locomotor = {
+        SetExternalSpeedMultiplier = function(_, _, k, v) mults[k] = v end,
+        RemoveExternalSpeedMultiplier = function(_, _, k) mults[k] = nil end,
+    }
+    cat._yuna_bond = { owner = "KU_COVER", level = 10, xp = 0, collar = { order = "follow", mode = "support" }, players = { KU_COVER = { trust = 100 } } }
+    cat._yuna_cover = { expires = 999 }
+    Companion.SyncRetreatSpeed(cat)
+    assert(mults.yuna_catcoon_retreat == 2.0, "cover regrouping must grant 2x retreat speed")
+    assert(mults.yuna_catcoon_combat == nil, "combat speed key must be cleared while covering")
+
+    cat._yuna_cover = nil
+    Companion.SyncRetreatSpeed(cat)
+    assert(mults.yuna_catcoon_retreat == nil, "2x retreat speed must clear after cover ends")
+    assert(mults.yuna_catcoon_combat ~= nil and mults.yuna_catcoon_combat > 1.0, "combat speed must restore after cover ends")
+end
+print("OK: cover regrouping grants 2x speed and restores combat speed when cleared")

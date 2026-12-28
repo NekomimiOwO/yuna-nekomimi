@@ -1128,7 +1128,8 @@ SyncRetreatSpeed = function(cat)
     local locomotor = cat and cat.components and cat.components.locomotor
     if not locomotor then return end
     local called = cat._yuna_travel and (cat._yuna_travel.kind == "follow" or cat._yuna_travel.kind == "rescue") and not cat._yuna_pilot
-    if IsRetreating(cat) or called then
+    local covering = cat._yuna_cover ~= nil and not cat._yuna_pilot
+    if IsRetreating(cat) or called or covering then
         if locomotor.RemoveExternalSpeedMultiplier then
             locomotor:RemoveExternalSpeedMultiplier(cat, COMBAT_SPEED_KEY)
         end
@@ -1271,6 +1272,7 @@ ClearCover = function(cat)
     if cat._yuna_cover then
         cat._yuna_cover = nil
         cat.components.locomotor:Stop()
+        SyncRetreatSpeed(cat)
     end
 end
 
@@ -1339,6 +1341,7 @@ local function TryCover(cat, threat, owner)
     if not point or cat:GetDistanceSqToPoint(point) > (locomotor:GetWalkSpeed() * 2.4)^2 then return false end
     cat._yuna_cover = { owner = owner, threat = threat, side = side, expires = GetTime() + 3 }
     cat._yuna_cover_ready = GetTime() + 6
+    SyncRetreatSpeed(cat)
     return true
 end
 
