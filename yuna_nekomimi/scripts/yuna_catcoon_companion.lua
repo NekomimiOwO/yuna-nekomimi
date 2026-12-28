@@ -829,13 +829,16 @@ BossCanEngage = function(cat, boss, owner)
         end
     end
 
-    if b_dmg > 0 and not OwnerCanTake(owner, OwnerDamage(owner, { mob = boss, dmg = b_dmg }, 1, {})) then
+    local lethal_now = b_hp <= cat_dmg and not b_attacking and cat_hp > safety_floor
+        and cat_cd + CAT_SWING_WINDUP < b_cd + MOB_SWING_WINDUP
+        and extra_burst < cat_hp - safety_floor
+    local boss_on_owner = b_combat == nil or b_combat.target == nil or b_combat.target == owner
+    if boss_on_owner and not lethal_now and b_dmg > 0
+        and not OwnerCanTake(owner, OwnerDamage(owner, { mob = boss, dmg = b_dmg }, 1, {})) then
         return false
     end
 
-    if b_hp <= cat_dmg and not b_attacking and cat_hp > safety_floor
-        and cat_cd + CAT_SWING_WINDUP < b_cd + MOB_SWING_WINDUP
-        and extra_burst < cat_hp - safety_floor then
+    if lethal_now then
         return true
     end
     return cat_hp > b_dmg + extra_burst + safety_floor
@@ -1519,11 +1522,16 @@ StepTravel = function(cat)
     end
     Profile(cat).called = nil
     ClearTravel(cat)
-    if travel.forced then
-        local fight = owner._yuna_active_fight
-        local target = fight and fight.target
-        if BattleTarget(target) and OwnerFighting(owner, target) and cat:IsNear(target, 10)
-            and cat.components.combat:CanTarget(target) then JoinFight(cat, owner, target, true) end
+    local fight = owner._yuna_active_fight
+    local target = fight and fight.target
+    if target then
+        if travel.forced and BattleTarget(target) and OwnerFighting(owner, target) and cat:IsNear(target, 10)
+            and cat.components.combat:CanTarget(target) then
+            JoinFight(cat, owner, target, true)
+        elseif IsBossTarget(target) and BossCanEngage(cat, target, owner) and cat:IsNear(target, 12)
+            and cat.components.combat:CanTarget(target) then
+            JoinFight(cat, owner, target, false)
+        end
     end
     Bond.MaintainLoyalty(cat, owner)
 end
@@ -1574,6 +1582,12 @@ SurfaceOrder = function(player, command, expected)
         and not (cat.components.sleeper and cat.components.sleeper:IsAsleep())
         and cat.components.follower and cat.components.follower.leader == player
         and cat:IsNear(player, 4) then
+        local fight = player._yuna_active_fight
+        local target = fight and fight.target
+        if IsBossTarget(target) and BossCanEngage(cat, target, player) and cat:IsNear(target, 12)
+            and cat.components.combat:CanTarget(target) then
+            JoinFight(cat, player, target, false)
+        end
         return true
     end
     if command == "retreat" and ((travel and (travel.kind == "home" or travel.kind == "spawn")) or Profile(cat).shelter) then return true end
@@ -1837,6 +1851,7 @@ local function CheckPreemptiveDanger(cat)
 end
 
 Companion._CheckPreemptiveDanger = CheckPreemptiveDanger
+Companion._StepTravel = StepTravel
 
 function Companion.Attach(cat)
     if cat.components.named == nil then cat:AddComponent("named") end
@@ -2122,25 +2137,35 @@ function Companion.Attach(cat)
             return on_near(inst, player)
         end)
     end
+    local function ResetNapTimer(inst)
+        inst.last_wake_time = GetTime()
+        inst.nap_interval = math.random(TUNING.MIN_CATNAP_INTERVAL or 30, TUNING.MAX_CATNAP_INTERVAL or 120)
+    end
     local sleeper = cat.components.sleeper
     local sleep_test = sleeper.sleeptestfn
     sleeper:SetSleepTest(function(inst)
         local bond = inst._yuna_bond
+        local profile = Profile(inst)
         if MenuWaitOwner(inst) ~= nil
             or inst._yuna_pilot or inst._yuna_homebound or inst._yuna_fetch_ball or inst._yuna_move
+            or inst._yuna_travel ~= nil or (profile ~= nil and profile.order == "follow")
             or (bond and bond.retreating) or EvadeTarget(inst) ~= nil then
             return false
         end
-        local profile = Profile(inst)
         if profile and (profile.order == "stay" or profile.order == "free")
             and not inst.sg:HasAnyStateTag("busy", "moving") and not combat.target
             and not TheWorld.state.israining and not sleeper:IsAsleep()
-            and GetTime() - (inst.last_wake_time or 0) >= inst.nap_interval then
+            and GetTime() - (inst.last_wake_time or 0) >= (inst.nap_interval or TUNING.MIN_CATNAP_INTERVAL or 30) then
             inst.nap_length = math.random(TUNING.MIN_CATNAP_LENGTH or 20, TUNING.MAX_CATNAP_LENGTH or 40)
             inst.last_sleep_time = GetTime()
             return true
         end
         return sleep_test ~= nil and sleep_test(inst) or false
+    end)
+    cat:ListenForEvent("onwakeup", function(inst)
+        if inst._yuna_bond and inst._yuna_bond.owner then
+            ResetNapTimer(inst)
+        end
     end)
     cat:AddComponent("sanityaura")
     cat.components.sanityaura.max_distsq = 64

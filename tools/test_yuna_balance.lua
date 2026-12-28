@@ -734,7 +734,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.2.0" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.2.1" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -8879,3 +8879,183 @@ do
     assert(c2._yuna_bond.players.KU_SCHEMA_2.contentment == 42, "higher schema record must not be stripped by v1->v2 migration")
 end
 print("OK: bond.schema v2 versioning, v1->v2 migration, and forward compatibility")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local Progress = require("yuna_catcoon_progress")
+    local old_time, old_companions, old_ents, old_sim, old_all = GetTime, TheWorld._yuna_companions, Ents, TheSim, AllPlayers
+    local sim_now = 500
+    GetTime = function() return sim_now end
+
+    local function dist_ok(a, b, r)
+        local dx, dz = (a.x or 0) - (b.x or 0), (a.z or 0) - (b.z or 0)
+        return dx * dx + dz * dz <= r * r
+    end
+
+    local owner = entity("yuna")
+    owner.userid = "KU_BEARGER_MP"
+    owner.x, owner.z = 0, 0
+    owner.components.health = { currenthealth = 10, maxhealth = 150, IsDead = no }
+    owner.components.inventory = { equipslots = {} }
+    owner.components.talker = { Say = noop }
+    owner.components.leader = { AddFollower = noop }
+    owner.GetPosition = function(s) return { x = s.x or 0, y = 0, z = s.z or 0 } end
+    owner.IsNear = dist_ok
+
+    local friend = entity("wilson")
+    friend.userid = "KU_FRIEND"
+    friend.x, friend.z = 7, 0
+    friend.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no }
+    friend.GetPosition = owner.GetPosition
+    friend.IsNear = dist_ok
+
+    local cat = entity("catcoon")
+    cat.x, cat.z = -3, 0
+    cat.components.health = { currenthealth = 245, maxhealth = 245, IsDead = no, IsHurt = no, SetMaxHealth = function(s, v) s.maxhealth = v end, SetCurrentHealth = function(s, v) s.currenthealth = v end }
+    cat.components.combat = { target = nil, defaultdamage = 34, min_attack_period = 1.9, attackrange = 2, hitrange = 2, SetDefaultDamage = function(s, v) s.defaultdamage = v end, SetAttackPeriod = function(s, v) s.min_attack_period = v end, CanTarget = yes, DropTarget = function(s) s.target = nil end, SetTarget = function(s, t) s.target = t end, GetCooldown = function() return 0 end }
+    cat.components.follower = { leader = owner, GetLeader = function(s) return s.leader end, StopFollowing = function(s) s.leader = nil end, AddLoyaltyTime = noop }
+    cat.components.locomotor = { Stop = noop, GoToPoint = noop, RemoveExternalSpeedMultiplier = noop, SetExternalSpeedMultiplier = noop }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop }
+    cat.components.homeseeker = {}
+    cat.sg = { currentstate = { name = "idle" }, HasStateTag = no, GoToState = noop }
+    cat.GetPosition = owner.GetPosition
+    cat.IsNear = dist_ok
+    cat.IsInLimbo = no
+    cat._yuna_bond = {
+        owner = owner.userid, level = 10, xp = 0,
+        collar = { order = "follow", hunt = false, mode = "support", name = "Kitty" },
+        players = { [owner.userid] = { trust = 100 } },
+    }
+    Progress.Apply(cat)
+    cat.components.health.currenthealth = cat.components.health.maxhealth
+
+    local boss = entity("bearger")
+    boss:AddTag("epic")
+    boss:AddTag("hostile")
+    boss.x, boss.z = 5, 0
+    boss.components.health = { currenthealth = 50, maxhealth = 6000, IsDead = function(s) return s.currenthealth <= 0 end }
+    boss.components.combat = { target = friend, defaultdamage = 175, min_attack_period = 3.0, hitrange = 6, attackrange = 6, playerdamagepercent = 0.5, GetCooldown = function() return 0 end }
+    boss.GetPosition = owner.GetPosition
+    boss.IsNear = dist_ok
+    boss.sg = { currentstate = { name = "idle" }, HasStateTag = no }
+
+    AllPlayers = { owner, friend }
+    TheWorld._yuna_companions = { [owner.userid] = cat }
+    Ents = { [owner.GUID] = owner, [friend.GUID] = friend, [cat.GUID] = cat, [boss.GUID] = boss }
+    TheSim = { FindEntities = function() return {} end }
+    owner._yuna_active_fight = { target = boss, time = sim_now }
+
+    -- 1) Nearby Follow call: Bearger 50 HP targeting friend, Yuna 10 HP, healthy L10 Kitty (245 HP) -> engages.
+    owner._yuna_surface_order_at = nil
+    assert(Companion.SurfaceOrder(owner, "follow") == true, "nearby Follow call must succeed")
+    assert(cat._yuna_duel_target == boss and cat.components.combat.target == boss,
+        "healthy Kitty must engage 50-HP Bearger targeting friend even if Yuna has 10 HP")
+
+    -- 2) Remote Follow call from Free (16u away): runs to Yuna and engages Bearger on arrival.
+    cat._yuna_duel_target, cat._yuna_duel_owner, cat.components.combat.target = nil, nil, nil
+    cat._yuna_bond.collar.order = "free"
+    cat.x = -16
+    owner._yuna_surface_order_at = nil
+    assert(Companion.SurfaceOrder(owner, "follow") == true, "remote Follow call must start travel")
+    assert(cat._yuna_travel ~= nil and cat._yuna_travel.kind == "follow", "must be in follow travel")
+    cat.x = -3
+    Companion._StepTravel(cat)
+    assert(cat._yuna_duel_target == boss and cat.components.combat.target == boss,
+        "Kitty arriving from Follow call must engage finishable Bearger targeting friend")
+
+    -- 3) Same 50-HP Bearger targeting Yuna (10 HP, > cat_dmg 34) -> refused (Yuna cannot survive a hit).
+    cat._yuna_duel_target, cat._yuna_duel_owner, cat.components.combat.target = nil, nil, nil
+    cat._yuna_bond.collar.order = "follow"
+    boss.components.combat.target = owner
+    boss.components.health.currenthealth = 50
+    owner._yuna_surface_order_at = nil
+    Companion.SurfaceOrder(owner, "follow")
+    assert(cat._yuna_duel_target == nil, "must NOT engage 50-HP Bearger targeting 10-HP Yuna")
+
+    -- 4) Lethal blow window: 30-HP Bearger (<= cat_dmg 34) targeting Yuna (10 HP)
+    --    blocked while boss swing is ready (cd=0), allowed while boss is on cooldown (cd=1.0).
+    boss.components.health.currenthealth = 30
+    owner._yuna_surface_order_at = nil
+    Companion.SurfaceOrder(owner, "follow")
+    assert(cat._yuna_duel_target == nil, "must NOT engage lethal 30-HP Bearger targeting 10-HP Yuna if boss swing is ready")
+
+    boss.components.combat.GetCooldown = function() return 1.0 end
+    owner._yuna_surface_order_at = nil
+    Companion.SurfaceOrder(owner, "follow")
+    assert(cat._yuna_duel_target == boss and cat.components.combat.target == boss,
+        "must engage lethal-blow 30-HP Bearger on cooldown even when targeting 10-HP Yuna")
+    boss.components.combat.GetCooldown = function() return 0 end
+
+    -- 5) Injured Kitty (150 HP < 175 + safety_floor) vs 50-HP Bearger targeting friend -> still refused.
+    cat._yuna_duel_target, cat._yuna_duel_owner, cat.components.combat.target = nil, nil, nil
+    boss.components.combat.target = friend
+    boss.components.health.currenthealth = 50
+    cat.components.health.currenthealth = 150
+    owner._yuna_surface_order_at = nil
+    Companion.SurfaceOrder(owner, "follow")
+    assert(cat._yuna_duel_target == nil, "injured Kitty must still refuse 50-HP Bearger")
+
+    GetTime, TheWorld._yuna_companions, Ents, TheSim, AllPlayers = old_time, old_companions, old_ents, old_sim, old_all
+end
+print("OK: weakened boss finish via Follow (distracted target, lethal window, injured Catcoon & Yuna safety)")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local old_time, old_rain = GetTime, TheWorld.state.israining
+    local sim_now = 1000
+    GetTime = function() return sim_now end
+    TheWorld.state.israining = false
+
+    local cat = entity("catcoon")
+    cat.entity = { SetCanSleep = noop }
+    cat.components.named = { SetName = noop }
+    cat.components.combat = { target = nil, defaultdamage = 25, min_attack_period = 2.0, SetDefaultDamage = noop, SetAttackPeriod = noop, SetTarget = noop, DropTarget = noop, CanTarget = yes }
+    cat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no, IsHurt = no, SetMaxHealth = noop, SetCurrentHealth = noop }
+    cat.components.follower = { leader = nil, GetLeader = function(s) return s.leader end, StopFollowing = noop }
+    cat.components.locomotor = { Stop = noop, RemoveExternalSpeedMultiplier = noop, SetExternalSpeedMultiplier = noop }
+    cat.components.sleeper = {
+        sleeptestfn = function(inst) return GetTime() - (inst.last_wake_time or 0) >= (inst.nap_interval or 30) end,
+        SetSleepTest = function(s, fn) s.sleeptestfn = fn end,
+        IsAsleep = no,
+        WakeUp = function() cat:PushEvent("onwakeup") end,
+    }
+    cat.components.sanityaura = {}
+    cat.components.playerprox = { SetOnPlayerNear = noop }
+    cat.sg = { currentstate = { name = "idle" }, HasStateTag = no, HasAnyStateTag = no }
+    cat.last_wake_time = sim_now - 300
+    cat.nap_interval = 60
+    cat._yuna_bond = {
+        owner = "KU_SLEEP", level = 1, xp = 0,
+        collar = { order = "follow", hunt = false, mode = "support", name = "Kitty" },
+        players = { KU_SLEEP = { trust = 100 } },
+    }
+    cat.DoPeriodicTask = noop
+    cat.AddComponent = function(s, n) s.components[n] = s.components[n] or {}; return s.components[n] end
+    cat.PickRandomGift = function() return "petals" end
+    Companion.Attach(cat)
+
+    -- 1) order == "follow" (even with leader == nil and expired nap timer) must NOT sleep.
+    assert(cat.components.sleeper.sleeptestfn(cat) == false, "Follow order must block napping even without leader")
+
+    -- 2) order == "free" during active travel must NOT sleep.
+    cat._yuna_bond.collar.order = "free"
+    cat._yuna_travel = { kind = "follow" }
+    assert(cat.components.sleeper.sleeptestfn(cat) == false, "active travel must block napping even in Free")
+
+    -- 3) Stay / Free with no travel and expired timer DO nap normally.
+    cat._yuna_travel = nil
+    assert(cat.components.sleeper.sleeptestfn(cat) == true, "Free with expired timer must nap")
+    cat._yuna_bond.collar.order = "stay"
+    assert(cat.components.sleeper.sleeptestfn(cat) == true, "Stay with expired timer must nap")
+
+    -- 4) onwakeup resets last_wake_time and nap_interval so Catcoon stays awake after manual wakeup.
+    cat:PushEvent("onwakeup")
+    assert(cat.last_wake_time == sim_now, "onwakeup must reset last_wake_time")
+    assert(cat.nap_interval >= 30 and cat.nap_interval <= 120, "onwakeup must refresh nap_interval")
+    assert(cat.components.sleeper.sleeptestfn(cat) == false, "Catcoon must not nap immediately after wakeup")
+    sim_now = sim_now + cat.nap_interval
+    assert(cat.components.sleeper.sleeptestfn(cat) == true, "Catcoon may nap again after full nap_interval")
+
+    GetTime, TheWorld.state.israining = old_time, old_rain
+end
+print("OK: Catcoon sleep blocked in Follow/travel and nap timer reset on wakeup")

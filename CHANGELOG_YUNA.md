@@ -4,9 +4,16 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.2.0](versoes/yuna_nekomimi-2.2.0.zip)
+> **Pacote atual** — [Yuna 2.2.1](versoes/yuna_nekomimi-2.2.1.zip)
 >
 > **Validação** — 101 arquivos de execução, 47 scripts Lua e 241 folhas de texto em cada idioma.
+
+---
+
+## 2.2.1 — Correção de sono em Seguir e finalização de chefes via Follow
+
+- **Sono do Catcoon corrigido:** em **Seguir** ou durante qualquer deslocamento ativo (`follow`, `rescue`, `roam`, `home`, `spawn`), o Catcoon não deita mais para cochilar mesmo quando está sem líder temporariamente à distância. Acordar manualmente (`Acordar`, `Follow`, combate) agora reinicia o cronômetro de cochilo (`last_wake_time` e `nap_interval`), evitando que ele volte a dormir poucos segundos depois. Os cochilos em **Ficar** e **Livre** continuam funcionando normalmente.
+- **Finalização de chefes enfraquecidos via Follow:** quando o chefe já está dentro do limite de finalização e o Catcoon aguenta 1 golpe cheio com margem, a trava de vida baixa da Yuna deixa de bloquear o ataque se o chefe estiver mirando em outro alvo (ex.: amigo no multiplayer) ou na janela de golpe letal com o chefe em recarga. Chamar com **Follow** (de perto, de **Livre** ou do tronco) também engaja esse chefe assim que o Catcoon entra no alcance.
 
 ---
 
