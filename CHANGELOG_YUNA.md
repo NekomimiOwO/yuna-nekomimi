@@ -4,9 +4,53 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.2.2-rc.2](versoes/yuna_nekomimi-2.2.2-rc.2.zip)
+> **Pacote atual** — [Yuna 2.2.2-rc.7](versoes/yuna_nekomimi-2.2.2-rc.7.zip)
 >
-> **Validação** — 103 arquivos de execução, 49 scripts Lua e 243 folhas de texto em cada idioma.
+> **Validação** — 103 arquivos de execução, 49 scripts Lua e 245 folhas de texto em cada idioma.
+
+---
+
+## 2.2.2-rc.7 — Transição água ↔ terra do Puffin (pré-lançamento 2.2.2)
+
+- **Sincronização do `floater` (`yuna_projection.lua`):** adicionado `SyncBirdFloater(animal)` no controle terrestre do pássaro possuído (`hop`/`idle`) e após `Spirit.BlinkAnimal`. Ao andar ou dar Blink entre oceano e terra/barco, o Puffin alterna automaticamente entre `puffin_water` (com ondinhas/balanço) e `puffin` (em terra), sem ficar nadando no chão seco. `BlinkAnimal` também passa a permitir Blink entre água e terra para pássaros com `floater`.
+
+---
+
+## 2.2.2-rc.6 — Correção dos 6 Minors finais da auditoria (19/19 concluídos)
+
+- **Recarga em postura feral com estamina baixa (`#13`, `prefabs/yuna.lua`):** `SetYunaQuadruped` agora aceita `from_load`; carregar um save feral com `0 < estamina < 15` mantém a postura feral sem falar `need_stamina`, e com `0` permanece bípede em silêncio.
+- **Toca pegando fogo (`#15`, `yuna_burrow.lua`):** `IsEntrance` agora rejeita entradas com a tag `"fire"`, evitando oferecer ações de entrar/abrir que o servidor recusa.
+- **Seguir dentro do tronco (`#16`, `yuna_catcoon_companion.lua`):** ordenar `follow` com a Yuna dentro do tronco define `_yuna_den_follow = player`, impedindo o Catcoon de sair sozinho em tempo seco antes da dona.
+- **Blink de anfíbios e restrições (`#17`, `#18`, `yuna_projection.lua`):** `Spirit.BlinkAnimal` passa a checar `amphibiouscreature.in_water` (em terra usa terra, na água usa oceano) e respeita `IsTeleportingPermittedFromPointToPoint` e `IsGroundTargetBlocked`.
+- **Pouso de pássaros sobre água/vazio (`#19`, `yuna_projection.lua`):** pássaros sem `floater` não pousam mais sobre oceano (apenas terra/barcos), e pássaros com `floater` (`puffin`) não pousam sobre o vazio.
+
+---
+
+## 2.2.2-rc.5 — Correção dos primeiros 6 Minors da auditoria (pré-lançamento 2.2.2)
+
+- **Bloqueio de postura feral na meditação/ritual (`#7`, `modmain.lua`):** o RPC `toggle_quadruped` (`Z`) agora ignora pedidos enquanto Yuna estiver meditando (`_yuna_meditating` / tag `"yuna_meditating"`) ou canalizando o Guizo Espiritual (`_yuna_ritual ~= nil`).
+- **Aviso vermelho do badge de estamina (`#8`, `yuna_stamina_badge.lua`):** adicionada a trava `rate <= 4`, evitando o pulso vermelho durante regeneração rápida (`rate == 5`), igual ao badge de mana.
+- **Inspeção de `PONDFISH` (`#9`, `speech_yuna.lua`):** adicionado `DESCRIBE.PONDFISH = L.inspect_fish` para os 2 peixes iniciais da Yuna em EN e PT-BR.
+- **Inspeção da Coleira do Vínculo (`#10`, `yuna_strings.lua`, `modmain.lua`):** adicionadas falas EN/PT-BR de inspeção para `YUNA_CATCOON_COLLAR` (`GENERIC` e `YUNA`).
+- **Arrasto rápido do HUD (`#11`, `yuna_hud_drag.lua`):** limpar `_yuna_last_rmb` ao ultrapassar `DRAG_THRESHOLD` e em `StopDrag` quando houve movimento, impedindo que um arrasto rápido (`< 0,35 s`) seguido de clique direito resete a posição.
+- **Colisão entre teclas de postura e capuz (`#12`, `modmain.lua`):** `KEY_HOOD_NAME` agora evita colisão com `KEY_QUADRUPED_NAME` antes de resolver `spirit`, `dodge` e `meditate` (mantendo `"NONE"` quando desativado).
+
+---
+
+## 2.2.2-rc.4 — Guizo Espiritual obrigatório no slot próprio (pré-lançamento 2.2.2)
+
+- **Slot exclusivo obrigatório (`yuna_bell.lua`, `yuna_strings.lua`):** recarregar com `Shift + V` (`Bell.CanCharge`) e reviver nos ossos (`Bell.TryReturn` / `Bell.Status`) agora consideram **apenas** o Guizo equipado em `EQUIPSLOTS.YUNA_SPIRIT_BELL`. Guizos extras nos bolsos não são consumidos nem ativam reviver automático, embora continuem bloqueando a criação duplicada (`CraftLimit`). Mensagem `need_bell` atualizada em EN/PT-BR para indicar que o Guizo precisa estar equipado.
+
+---
+
+## 2.2.2-rc.3 — Correções críticas e principais da auditoria completa (pré-lançamento 2.2.2)
+
+- **Tocas (`ClearFloor`):** substituído `ipairs` por iteração `1..table.maxn` sobre `TheSim:FindEntities` ao fechar a toca via `onremove`, evitando que o buraco `nil` deixado por `EntityScript:Remove()` interrompa o resgate e prenda itens, visitantes ou o `wonkey` no vazio.
+- **Menu de criação (`UpdateFilterButtons`):** preservado o valor booleano de retorno do `CraftingMenuWidget:UpdateFilterButtons` original em todos os caminhos, corrigindo a atualização da grade de receitas para todos os personagens.
+- **Projeção (`worm` e `grassgator`):** removida a tag `"invisible"` da lista global de exclusões; agora `worm` (inclusive em `idle`/`lure`) e o `grassgator` possuído durante `dive`/`dive_loop`/`surface` (`diving`) são permitidos sem quebrar a exclusão de `birchnutdrake` enterrado, `spat` em spawn ou `worm_boss`.
+- **Catcoon (`Home.CatDied` e saves `2.2.1`):** limpar `bond.collar.shelter` e `bond.collar.called` ao morrer, evitando que um Catcoon sem toca renasça travado em `shelter` ou corra em `2×` mesmo com Confiança `<= 60`. `Companion.Refresh` também cura automaticamente flags `shelter` órfãs (sem `x`/`z`) vindas de saves `2.2.1`.
+- **Guizo Espiritual (`FindBell`):** sempre prioriza um Guizo carregado na mão ou mochila antes de retornar um Guizo vazio equipado, evitando disparar Reviver de Emergência (ou bloquear no cooldown) por engano.
+- **Troca `yuna → wonkey → yuna`:** adicionado hook em `SeamlessPlayerSwapper` com serialização em `wonkey.OnSave`/`OnLoad` para preservar exaustão/cooldown de emergência, `_yuna_death_id`, mana, estamina, capuz, recarga da bola de pelo e reequipamento do Guizo (saves `2.2.1` de `wonkey` sem `yuna_swap_state` continuam funcionando normalmente).
 
 ---
 

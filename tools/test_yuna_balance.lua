@@ -734,7 +734,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.2.2-rc.2" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.2.2-rc.7" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 do
     local route_opt
     for _,v in ipairs(env.configuration_options) do
@@ -1643,7 +1643,7 @@ missing.components.talker={Say=function(_,txt)
 end}
 assert(recipe:getlimitedrecipecount(missing)==1 and recipe:canbuild(missing))
 Skills.ToggleMeditate(missing,true)
-assert(speech==(pt and "Preciso do Guizo Espiritual no inventário." or "I need my Spirit Bell in my inventory."))
+assert(speech==(pt and "Preciso estar com o Guizo Espiritual equipado." or "I need my Spirit Bell equipped."))
 assert(not missing._yuna_meditating and not missing._yuna_ritual and missing:GetYunaMana()==75)
 
 local ground=make_bell()
@@ -1657,15 +1657,22 @@ Bell.Tick(missing)
 TheWorld.ismastersim=false
 assert(recipe:getlimitedrecipecount(missing)==0 and not recipe:canbuild(missing))
 TheWorld.ismastersim=true
+-- A bell sitting only in pockets cannot be charged until equipped in its dedicated slot.
+Skills.ToggleMeditate(missing,true)
+assert(speech==(pt and "Preciso estar com o Guizo Espiritual equipado." or "I need my Spirit Bell equipped."))
+assert(not missing._yuna_meditating and not missing._yuna_ritual and missing:GetYunaMana()==75)
+missing.components.inventory.itemslots[1]=nil
+missing.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL]=ground
+Bell.Tick(missing)
 Skills.ToggleMeditate(missing,true)
 assert(missing._yuna_ritual and speech==(pt and "Carregando o guizo..." or "Charging my bell..."))
--- Dropping the bell before the ritual ends spends neither mana nor ingredients.
-missing.components.inventory.itemslots[1]=nil
+-- Unequipping the bell before the ritual ends spends neither mana nor ingredients.
+missing.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL]=nil
 missing._yuna_ritual.fn(missing)
 assert(ground.components.finiteuses:GetUses()==0 and missing:GetYunaMana()==75)
 assert(missing.components.inventory.fuel==1)
 
-missing.components.inventory:GiveItem(ground)
+missing.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL]=ground
 Skills.ToggleMeditate(missing,true)
 missing._yuna_ritual.fn(missing)
 assert(charged(missing) and ground.AnimState.clip=="charged")
@@ -1680,6 +1687,10 @@ local saved={}
 missing:OnSave(saved)
 assert(saved.yuna_bell_item and saved.yuna_bell==nil)
 local loaded=create(saved,false,1)
+local loaded_bell=loaded.components.inventory.itemslots[1]
+loaded.components.inventory.itemslots[1]=nil
+loaded.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL]=loaded_bell
+Bell.Tick(loaded)
 local b=die(loaded)
 assert(Bell.TryReturn(loaded,b))
 confirm(loaded)
@@ -9902,3 +9913,660 @@ do
     net_entity = prev_net_entity
 end
 print("OK: 2.2.2-rc.2 Follow+Hunt works during projection (incl. possessed host), PlayAction pauses on full inv, and net_entity owner hover isolation")
+
+-- 2.2.2-rc.3 regression tests: Critical #1 + Majors #2-#6 and 2.2.1 save compatibility.
+do
+    -- Major #2: CraftingMenuWidget:UpdateFilterButtons preserves return value for Yuna and non-Yuna.
+    local hook = assert(widget_hooks["widgets/redux/craftingmenu_widget"])
+    local prev_res, prev_atlas = GLOBAL.resolvefilepath, GLOBAL.CRAFTING_ATLAS
+    GLOBAL.resolvefilepath = function(x) return x end
+    GLOBAL.CRAFTING_ATLAS = "atlas"
+    for _, prefab in ipairs({ "yuna", "wilson" }) do
+        for _, ret in ipairs({ true, false }) do
+            local w = {
+                owner = { prefab = prefab },
+                current_filter_name = "CHARACTER",
+                filtered_recipes = {},
+                crafting_hud = {
+                    valid_recipes = {
+                        fishingrod = { recipe = { name = "fishingrod" }, meta = { build_state = "no_ingredients", can_build = false } },
+                    },
+                    IsCraftingOpen = yes,
+                },
+                filter_buttons = {
+                    CHARACTER = { num_can_build = 0, has_unlocked = false, bg = { SetTexture = noop } },
+                },
+                UpdateRecipeGrid = noop,
+                ApplyFilters = noop,
+                UpdateFilterButtons = function() return ret end,
+            }
+            hook(w)
+            assert(w:UpdateFilterButtons() == ret, "UpdateFilterButtons must preserve return=" .. tostring(ret) .. " for " .. prefab)
+        end
+    end
+    GLOBAL.resolvefilepath, GLOBAL.CRAFTING_ATLAS = prev_res, prev_atlas
+
+    -- Major #3: worm (invisible) and possessed grassgator (diving + invisible + hidden) allowed; birchnutdrake (invisible) blocked.
+    local Controls = require("yuna_spirit_controls")
+    local prev_input, prev_sim, prev_player, prev_hud, prev_paused = TheInput, TheSim, ThePlayer, TheWorld.ismastersim, IsPaused
+    IsPaused = no
+    local function make_mob(prefab, tags, visible, sg_name, sg_tags)
+        local m = entity(prefab)
+        m.prefab = prefab
+        m.Network = {}
+        m.Physics = {}
+        m.AnimState = { SetHighlightColour = noop }
+        m.IsValid = yes
+        m.IsInLimbo = no
+        m.entity = { GetParent = noop, IsVisible = function() return visible end }
+        m.components.locomotor = {}
+        m.components.health = { currenthealth = 100, maxhealth = 100, IsDead = no }
+        m.sg = {
+            sg = { name = sg_name, states = {} },
+            currentstate = { name = "idle" },
+            HasStateTag = function(_, t) return sg_tags[t] == true end,
+        }
+        for _, t in ipairs(tags) do m:AddTag(t) end
+        return m
+    end
+    local worm = make_mob("worm", { "monster", "worm", "invisible" }, true, "worm", { idle = true, invisible = true })
+    local drake = make_mob("birchnutdrake", { "birchnutdrake", "invisible" }, true, "birchnutdrake", { idle = true, invisible = true })
+    local probe_p = create()
+    probe_p.HUD = { HasInputFocus = no }
+    probe_p._yuna_skeleton = net()
+    ThePlayer = probe_p
+    TheInput = {
+        GetHUDEntityUnderMouse = noop,
+        GetWorldEntityUnderMouse = function() return worm end,
+        GetWorldPosition = noop,
+    }
+    assert(Controls.ShouldSuppressGhostRMB(probe_p) == true, "client must treat invisible worm as possessable")
+    TheInput.GetWorldEntityUnderMouse = function() return drake end
+    assert(Controls.ShouldSuppressGhostRMB(probe_p) == false, "client must keep invisible birchnutdrake excluded")
+    TheInput, TheSim, ThePlayer, TheWorld.ismastersim, IsPaused = prev_input, prev_sim, prev_player, prev_hud, prev_paused
+
+    -- Major #4: Home.CatDied clears shelter/called, and Companion.Refresh heals orphaned 2.2.1 shelter flags.
+    local Home = require("yuna_catcoon_home")
+    local Companion = require("yuna_catcoon_companion")
+    local hcat = entity("catcoon")
+    hcat.prefab = "catcoon"
+    hcat.IsValid = yes
+    hcat.entity = { SetCanSleep = noop }
+    hcat.components.named = { SetName = noop }
+    hcat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no }
+    hcat._yuna_bond = {
+        schema = 2,
+        owner = "KU_SHELTER_FIX",
+        level = 3,
+        xp = 15,
+        collar = { name = "Mittens", order = "stay", shelter = true, called = true, x = 5, z = 6 },
+        players = { KU_SHELTER_FIX = { trust = 90 } },
+    }
+    hcat.components.homeseeker = {}
+    hcat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    local prev_wstate, prev_spawn, prev_all = TheWorld.state, SpawnPrefab, AllPlayers
+    TheWorld.state = { cycles = 1, time = 0 }
+    AllPlayers = {}
+    local saved_hbond = hcat._yuna_bond
+    SpawnPrefab = function(name)
+        local s = entity(name)
+        s.Transform = { SetPosition = noop }
+        s.AnimState = { SetMultColour = noop, PlayAnimation = noop }
+        s.components.named = { SetName = noop }
+        s.FadeOut = noop
+        return s
+    end
+    Home.CatDied(hcat)
+    TheWorld.state, SpawnPrefab, AllPlayers = prev_wstate, prev_spawn, prev_all
+    assert(saved_hbond.collar.shelter == nil and saved_hbond.collar.called == nil,
+        "Home.CatDied must clear collar.shelter and collar.called")
+    assert(saved_hbond.collar.order == "follow")
+    -- Simulated 2.2.1 save with orphaned shelter=true and no x/z heals cleanly.
+    local orphan = entity("catcoon")
+    orphan.prefab = "catcoon"
+    orphan.IsValid = yes
+    orphan.entity = { SetCanSleep = noop }
+    orphan.components.named = { SetName = noop }
+    orphan.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no }
+    orphan.components.combat = { defaultdamage = 27 }
+    orphan.components.locomotor = { SetExternalSpeedMultiplier = noop, RemoveExternalSpeedMultiplier = noop }
+    orphan.components.follower = { StopFollowing = noop }
+    orphan._yuna_show_name = net()
+    orphan._yuna_owner_ent = net()
+    orphan._yuna_bond = {
+        schema = 1,
+        owner = "KU_OLD_221",
+        level = 4,
+        xp = 10,
+        collar = { name = "Old", order = "follow", shelter = true },
+        players = { KU_OLD_221 = { trust = 95 } },
+    }
+    Companion.Refresh(orphan)
+    assert(orphan._yuna_bond.collar.shelter == nil, "Refresh must heal orphaned 2.2.1 shelter=true without x/z")
+    assert(orphan._yuna_bond.level == 4 and orphan._yuna_bond.players.KU_OLD_221.trust == 95)
+
+    -- Major #5 (2.2.2-rc.4 equipped-only policy): pocket bells never activate revival or recharging,
+    -- while still blocking duplicate crafting via CraftLimit.
+    local ybell = create({ yuna_bell = true })
+    local eq_bell = inv_bell(ybell)
+    eq_bell.components.finiteuses:SetUses(0)
+    local pkt_bell = make_bell()
+    pkt_bell.components.finiteuses:SetUses(1)
+    ybell.components.inventory:GiveItem(pkt_bell)
+    Bell.Tick(ybell)
+    assert(Bell.Status(ybell) == "emergency", "pocket charged bell must not mark status as charged")
+    assert(Bell.CanCharge(ybell) == eq_bell, "CanCharge must target the equipped empty bell, not the pocket bell")
+    local skel = die(ybell)
+    assert(Bell.TryReturn(ybell, skel) == true and ybell._yuna_return.emergency,
+        "TryReturn must use emergency revival when equipped bell is empty even with charged pocket bell")
+    confirm(ybell)
+    assert(pkt_bell.components.finiteuses:GetUses() == 1 and eq_bell.components.finiteuses:GetUses() == 0)
+    assert(ybell._yuna_exhaustion:value() == 300)
+
+    -- No equipped bell + charged pocket bell -> CraftLimit=0, Status=emergency/blocked, CanCharge=nil, pocket untouched.
+    local ypocket = create({ yuna_bell_item = true })
+    local only_pkt = make_bell()
+    only_pkt.components.finiteuses:SetUses(1)
+    ypocket.components.inventory:GiveItem(only_pkt)
+    Bell.Tick(ypocket)
+    assert(Bell.CraftLimit(nil, ypocket) == 0, "pocket bell must still block duplicate crafting")
+    assert(Bell.Status(ypocket) == "emergency", "unequipped pocket bell must not mark status as charged")
+    assert(Bell.CanCharge(ypocket) == nil, "unequipped pocket bell must not be chargeable")
+    local skel2 = die(ypocket)
+    assert(Bell.TryReturn(ypocket, skel2) == true and ypocket._yuna_return.emergency)
+    confirm(ypocket)
+    assert(only_pkt.components.finiteuses:GetUses() == 1, "pocket bell must remain untouched on emergency revival")
+
+    -- Major #6: yuna -> wonkey -> yuna preserves timers/stats/hood/death_id/bell equip; 2.2.1 wonkey save (nil) is safe.
+    local prev_now = now
+    local y_orig = create({ yuna_bell = true, yuna_exhaustion = 300, yuna_fixed_base = true, yuna_mana = 12, yuna_stamina = 34, yuna_hood_up = true })
+    y_orig._yuna_death_id = "DEATH_SWAP_1"
+    y_orig._yuna_hairball_ready_at = now + 60
+    local orig_bell = inv_bell(y_orig)
+    orig_bell.components.finiteuses:SetUses(1)
+    local w_inst = entity("wonkey")
+    w_inst.prefab = "wonkey"
+    w_inst.components.seamlessplayerswapper = { OnSeamlessCharacterSwap = noop }
+    hooks.wonkey(w_inst)
+    w_inst.components.seamlessplayerswapper:OnSeamlessCharacterSwap(y_orig)
+    now = now + 10
+    local w_save = {}
+    w_inst:OnSave(w_save)
+    assert(type(w_save.yuna_swap_state) == "table", "wonkey.OnSave must persist yuna_swap_state")
+    assert(math.abs(w_save.yuna_swap_state.exhaustion - 290) < 0.01, "OnSave must deduct elapsed time while Wonkey")
+    local w_loaded = entity("wonkey")
+    w_loaded.prefab = "wonkey"
+    w_loaded.components.seamlessplayerswapper = { OnSeamlessCharacterSwap = noop }
+    hooks.wonkey(w_loaded)
+    w_loaded:OnLoad(w_save)
+    now = now + 5
+    local y_back = create({ yuna_bell_item = true })
+    y_back.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL] = nil
+    y_back.components.inventory:GiveItem(orig_bell)
+    y_back.components.seamlessplayerswapper = { OnSeamlessCharacterSwap = noop }
+    hooks.yuna(y_back)
+    y_back.components.seamlessplayerswapper:OnSeamlessCharacterSwap(w_loaded)
+    assert(math.abs(Bell.GetRemaining(y_back) - 285) < 0.01, "exhaustion timer must survive wonkey save/load with elapsed time")
+    assert(math.abs((y_back._yuna_hairball_ready_at - now) - 45) < 0.01, "hairball timer must survive wonkey save/load")
+    assert(y_back:GetYunaMana() == 12 and y_back:GetYunaStamina() == 34 and y_back._yuna_hood_up == true)
+    assert(y_back._yuna_death_id == "DEATH_SWAP_1")
+    assert(y_back.components.inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL) == orig_bell, "bell must re-equip on return")
+    -- 2.2.1 wonkey save without yuna_swap_state swaps back cleanly without error.
+    local w_old = entity("wonkey")
+    w_old.prefab = "wonkey"
+    w_old.components.seamlessplayerswapper = { OnSeamlessCharacterSwap = noop }
+    hooks.wonkey(w_old)
+    w_old:OnLoad({})
+    local y_old = create({ yuna_bell_item = true })
+    y_old.components.seamlessplayerswapper = { OnSeamlessCharacterSwap = noop }
+    hooks.yuna(y_old)
+    y_old.components.seamlessplayerswapper:OnSeamlessCharacterSwap(w_old)
+    now = prev_now
+end
+print("OK: 2.2.2-rc.3 Critical #1 + Majors #2-#6 and 2.2.1 save compatibility")
+
+-- 2.2.2-rc.5 Minor fixes #7-#12 regression tests.
+do
+    -- Minor #7: toggle_quadruped RPC blocked during yuna_meditate and active Spirit Bell ritual, allowed when idle.
+    local toggles = 0
+    local qp = create()
+    qp.prefab = "yuna"
+    qp.sg = {
+        currentstate = { name = "idle" },
+        HasStateTag = function(self, tag)
+            return self._tags ~= nil and self._tags[tag] == true
+        end,
+        _tags = {},
+    }
+    qp.SetYunaQuadruped = function(self, on)
+        toggles = toggles + 1
+        if on then self:AddTag("yuna_quadruped") else self:RemoveTag("yuna_quadruped") end
+    end
+    qp._yuna_meditating = true
+    qp.sg._tags = { idle = true, canrotate = true, yuna_meditating = true }
+    rpc.toggle_quadruped(qp)
+    assert(toggles == 0 and not qp:HasTag("yuna_quadruped"), "toggle_quadruped must be blocked during meditation")
+    qp._yuna_meditating = false
+    qp.sg._tags = { idle = true }
+    qp._yuna_ritual = { active = true }
+    rpc.toggle_quadruped(qp)
+    assert(toggles == 0 and not qp:HasTag("yuna_quadruped"), "toggle_quadruped must be blocked during Spirit Bell ritual")
+    qp._yuna_ritual = nil
+    qp.sg._tags = { idle = true, canrotate = true, yuna_meditating = true }
+    rpc.toggle_quadruped(qp)
+    assert(toggles == 0 and not qp:HasTag("yuna_quadruped"), "toggle_quadruped must respect yuna_meditating state tag")
+    qp.sg._tags = { idle = true }
+    rpc.toggle_quadruped(qp)
+    assert(toggles == 1 and qp:HasTag("yuna_quadruped"), "toggle_quadruped must still work when idle")
+
+    -- Minor #8: YunaStaminaBadge does not flash warning on rate == 5 (rapid regen), warns on rate == 2..4.
+    local old_image = package.loaded["widgets/image"]
+    local old_stam_mod = package.loaded["widgets/yuna_stamina_badge"]
+    package.loaded["widgets/image"] = function(atlas, image)
+        local icon = widget()
+        icon.atlas, icon.image = atlas, image
+        return icon
+    end
+    package.loaded["widgets/yuna_stamina_badge"] = nil
+    local StaminaBadge = require("widgets/yuna_stamina_badge")
+    local sb = setmetatable(widget(), { __index = StaminaBadge })
+    sb.StartUpdating = noop
+    local warnings, stops = 0, 0
+    sb.StartWarning = function() warnings = warnings + 1 end
+    sb.StopWarning = function() stops = stops + 1 end
+    local sb_owner = create()
+    sb_owner._yuna_stamina:set(0)
+    sb_owner._yuna_stamina_rate:set(5)
+    sb:ctor(sb_owner)
+    assert(sb.arrowdir == "arrow_loop_increase_more", "expected rate 5 rapid regen arrow")
+    assert(warnings == 0 and stops >= 1, "stamina badge must NOT warn during rate==5 rapid regen")
+    for _, drain_rate in ipairs({ 2, 3, 4 }) do
+        warnings = 0
+        sb_owner._yuna_stamina_rate:set(drain_rate)
+        sb:RefreshStamina()
+        assert(warnings == 1, "stamina badge must warn at 0% for drain rate=" .. tostring(drain_rate))
+    end
+    package.loaded["widgets/image"] = old_image
+    package.loaded["widgets/yuna_stamina_badge"] = old_stam_mod
+
+    -- Minor #9: speech_yuna.lua defines DESCRIBE.PONDFISH == L.inspect_fish.
+    local L_cur = require("yuna_strings")
+    local speech_cur = require("speech_yuna")
+    assert(speech_cur.DESCRIBE.FISH == L_cur.inspect_fish)
+    assert(speech_cur.DESCRIBE.PONDFISH == L_cur.inspect_fish, "DESCRIBE.PONDFISH must match L.inspect_fish")
+
+    -- Minor #10: collar inspection strings defined for GENERIC and YUNA in both languages.
+    assert(type(L_cur.collar_inspect) == "string" and #L_cur.collar_inspect > 0)
+    assert(type(L_cur.collar_inspect_yuna) == "string" and #L_cur.collar_inspect_yuna > 0)
+    assert(STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_COLLAR == L_cur.collar_inspect)
+    assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_COLLAR == L_cur.collar_inspect_yuna)
+    assert(L_cur.collar_inspect == (pt and "Uma coleira resistente com um pequeno pingente." or "A sturdy collar with a tiny charm."))
+    assert(L_cur.collar_inspect_yuna == (pt and "Assim meu amiguinho nunca se perde, nya." or "So my little buddy never gets lost, nya."))
+
+    -- Minor #11: quick RMB drag (<0.35s) must NOT trigger double-RMB reset; stationary double-RMB still resets.
+    local old_time, old_input, old_sec, old_sim = GetTime, TheInput, CONTROL_SECONDARY, TheSim
+    local old_drag = package.loaded["widgets/yuna_hud_drag"]
+    local dnow = 200
+    GetTime = function() return dnow end
+    CONTROL_SECONDARY = 2
+    local dstore = {}
+    TheSim = {
+        GetPersistentString = function(_, k, cb) cb(dstore[k] ~= nil, dstore[k]) end,
+        SetPersistentString = function(_, k, v) dstore[k] = v end,
+        GetScreenSize = function() return 1280, 720 end,
+    }
+    local function dvec(x, y) return { x = x, y = y, z = 0, Get = function(s) return s.x, s.y, s.z end } end
+    local dmx, dmy = 300, 300
+    local dmove_cb, dctrl_cb
+    TheInput = {
+        GetScreenPosition = function() return dvec(dmx, dmy) end,
+        AddMoveHandler = function(_, fn) dmove_cb = fn; return { Remove = function() dmove_cb = nil end } end,
+        AddControlHandler = function(_, _, fn) dctrl_cb = fn; return { Remove = function() dctrl_cb = nil end } end,
+    }
+    package.loaded["widgets/yuna_hud_drag"] = nil
+    local HudDrag = require("widgets/yuna_hud_drag")
+    HudDrag._ResetCacheForTests()
+    local dw = widget()
+    dw.pos = { x = 0, y = 0 }
+    dw.SetPosition = function(self, x, y, z) self.pos = { x = x, y = y, z = z or 0 } end
+    dw.GetPosition = function(self) return dvec(self.pos.x, self.pos.y) end
+    dw.GetWorldPosition = function(self) return dvec(640 + self.pos.x, 360 + self.pos.y) end
+    HudDrag.ApplyDefault(dw, 0, 0)
+    HudDrag.Attach(dw, "quick_drag_test")
+    assert(dw:OnControl(CONTROL_SECONDARY, true) == true)
+    dmx, dmy = 340, 320
+    dmove_cb(dmx, dmy)
+    dnow = dnow + 0.1
+    dctrl_cb(false)
+    assert(dw._yuna_custom_pos ~= nil and dw._yuna_custom_pos.x == 40 and dw._yuna_custom_pos.y == 20)
+    assert(dw._yuna_last_rmb == nil, "moving during drag must clear _yuna_last_rmb")
+    dnow = dnow + 0.05
+    assert(dw:OnControl(CONTROL_SECONDARY, true) == true)
+    dctrl_cb(false)
+    assert(dw._yuna_custom_pos ~= nil and dw.pos.x == 40 and dw.pos.y == 20, "quick drag + RMB must NOT reset position")
+    -- Now a true stationary double-RMB within 0.35s resets cleanly.
+    dnow = dnow + 1.0
+    assert(dw:OnControl(CONTROL_SECONDARY, true) == true)
+    dctrl_cb(false)
+    dnow = dnow + 0.1
+    assert(dw:OnControl(CONTROL_SECONDARY, true) == true)
+    assert(dw._yuna_custom_pos == nil and dw.pos.x == 0 and dw.pos.y == 0, "stationary double-RMB must still reset")
+    GetTime, TheInput, CONTROL_SECONDARY, TheSim = old_time, old_input, old_sec, old_sim
+    package.loaded["widgets/yuna_hud_drag"] = old_drag
+
+    -- Minor #12: KEY_QUADRUPED == KEY_HOOD resolves cleanly with all 5 hotkeys distinct, while NONE stays NONE.
+    local function probe_keys(overrides)
+        local local_tuning = {}
+        local mcfg = {}
+        for k, v in pairs(cfg) do mcfg[k] = v end
+        for k, v in pairs(overrides) do mcfg[k] = v end
+        local local_strings = setmetatable({}, { __index = function(t, k) t[k] = {}; return t[k] end })
+        local_strings.CHARACTERS.GENERIC = STRINGS.CHARACTERS.GENERIC
+        local env_m = setmetatable({
+            TUNING = local_tuning,
+            STRINGS = local_strings,
+            GLOBAL = setmetatable({ TUNING = local_tuning, STRINGS = local_strings }, { __index = _G }),
+            GetModConfigData = function(name) return mcfg[name] end,
+            AddModCharacter = noop,
+            AddMinimapAtlas = noop,
+            modimport = noop,
+            AddComponentPostInit = noop,
+            AddStategraphState = noop,
+            AddStategraphPostInit = noop,
+            AddClassPostConstruct = noop,
+            AddBrainPostInit = noop,
+            AddClientModRPCHandler = noop,
+            AddModRPCHandler = noop,
+            AddPrefabPostInit = noop,
+            AddPrefabPostInitAny = noop,
+            AddSimPostInit = noop,
+            AddPlayerPostInit = noop,
+            AddComponentAction = noop,
+            AddCharacterRecipe = noop,
+            RegisterInventoryItemAtlas = noop,
+            Ingredient = function(t, a) return { type = t, amount = a } end,
+            MOD_RPC = { yuna = {} },
+            TECH = { NONE = { ORPHANAGE = 0 } },
+        }, { __index = _G })
+        local fn = assert(loadfile("yuna_nekomimi/modmain.lua"))
+        setfenv(fn, env_m)()
+        return local_tuning
+    end
+    local prev_lang = L_cur.language
+    local t_col = probe_keys({ KEY_QUADRUPED = "KEY_H", KEY_HOOD = "KEY_H" })
+    assert(t_col.YUNA_QUADRUPED_KEY == "KEY_H", "quadruped key stays KEY_H")
+    assert(t_col.YUNA_HOOD_KEY == "KEY_C", "colliding hood key must fallback to KEY_C, got " .. tostring(t_col.YUNA_HOOD_KEY))
+    local seen = {}
+    for _, kname in ipairs({ "YUNA_QUADRUPED_KEY", "YUNA_HOOD_KEY", "YUNA_SPIRIT_KEY", "YUNA_DODGE_KEY", "YUNA_MEDITATE_KEY" }) do
+        local kv = t_col[kname]
+        assert(kv ~= nil and not seen[kv], "duplicate resolved hotkey for " .. kname .. ": " .. tostring(kv))
+        seen[kv] = true
+    end
+    local t_none = probe_keys({ KEY_QUADRUPED = "KEY_H", KEY_HOOD = "NONE" })
+    assert(t_none.YUNA_HOOD_KEY == "NONE", "disabled KEY_HOOD must stay NONE")
+    L_cur.SetLanguage(prev_lang)
+end
+print("OK: 2.2.2-rc.5 Minor #7-#12 regression tests")
+
+-- 2.2.2-rc.6 Minor fixes #13, #15-#19 regression tests.
+do
+    local L_cur = require("yuna_strings")
+
+    -- Minor #13: feral reload preserves stance silently when 0 < stamina < 15; stays bipedal silently at 0; manual toggle still blocks <15.
+    local function attach_talker(p)
+        local msgs = {}
+        p.components.talker = { Say = function(_, msg) table.insert(msgs, msg) end }
+        return msgs
+    end
+    local f_low = create({ yuna_quad_up = true, yuna_stamina = 8 })
+    assert(f_low:HasTag("yuna_quadruped") == true and f_low._yuna_quad_up == true, "reload with 0<stamina<15 must keep feral stance")
+    assert(f_low.last_said == nil, "reload with 0<stamina<15 must not emit need_stamina speech")
+    local f_low2 = create()
+    local m_low = attach_talker(f_low2)
+    f_low2:OnLoad({ yuna_quad_up = true, yuna_stamina = 8 })
+    assert(f_low2:HasTag("yuna_quadruped") == true and #m_low == 0, "OnLoad with 0<stamina<15 must stay feral silently")
+
+    local f_zero = create()
+    local m_zero = attach_talker(f_zero)
+    f_zero:OnLoad({ yuna_quad_up = true, yuna_stamina = 0 })
+    assert(f_zero:HasTag("yuna_quadruped") == false and f_zero._yuna_quad_up == false and #m_zero == 0,
+        "OnLoad with stamina==0 must stay bipedal silently")
+
+    local f_man = create({ yuna_stamina = 8 })
+    local m_man = attach_talker(f_man)
+    f_man:SetYunaQuadruped(true, true)
+    assert(f_man:HasTag("yuna_quadruped") == false and m_man[1] == L_cur.need_stamina,
+        "manual feral toggle with stamina<15 must still block and speak need_stamina")
+
+    -- Minor #15: IsEntrance rejects burning catcoonden ("fire" tag) so Burrow.Collect returns 0 actions.
+    local Burrow = require("yuna_burrow")
+    local den = entity("catcoonden")
+    den.prefab = "catcoonden"
+    den.IsValid = yes
+    local y_bur = create()
+    local actions = {}
+    Burrow.Collect(den, y_bur, actions, true)
+    assert(#actions == 1 and actions[1] == ACTIONS.YUNA_ENTER_STUMP, "non-burning catcoonden must offer YUNA_ENTER_STUMP")
+    den:AddTag("fire")
+    actions = {}
+    Burrow.Collect(den, y_bur, actions, true)
+    assert(#actions == 0, "burning catcoonden (fire tag) must offer 0 actions")
+
+    -- Minor #16: Follow order while Yuna is inside the stump sets _yuna_den_follow so dry-weather CanLeave returns false.
+    local Companion = require("yuna_catcoon_companion")
+    local CatcoonBurrow = require("yuna_catcoon_burrow")
+    local prev_ents = Ents
+    local y_own = create()
+    y_own.userid = "KU_DEN_FOLLOW"
+    y_own.entity = { SetCanSleep = noop }
+    y_own.GetDistanceSqToInst = function() return 1 end
+    y_own.components.leader = { followers = {}, AddFollower = noop }
+    local dcat = entity("catcoon")
+    dcat.prefab = "catcoon"
+    dcat.GUID = 9916
+    dcat.IsValid = yes
+    dcat.IsNear = yes
+    dcat.IsInLimbo = no
+    dcat.entity = { SetCanSleep = noop }
+    dcat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    dcat.GetDistanceSqToInst = function() return 1 end
+    dcat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no, IsHurt = no }
+    dcat.components.combat = { defaultdamage = 27, DropTarget = noop }
+    dcat.components.named = { SetName = noop }
+    dcat.components.sleeper = { IsAsleep = no, WakeUp = noop }
+    dcat.components.locomotor = { SetExternalSpeedMultiplier = noop, RemoveExternalSpeedMultiplier = noop, Stop = noop }
+    dcat.components.follower = { StopFollowing = noop, SetLeader = noop, GetLeader = function() return y_own end, AddLoyaltyTime = noop, StartLeashing = noop, StopLeashing = noop, leader = y_own }
+    dcat._yuna_show_name = net()
+    dcat._yuna_owner_ent = net()
+    dcat._yuna_bond = {
+        schema = 2,
+        owner = y_own.userid,
+        level = 3,
+        xp = 0,
+        collar = { name = "DenCat", order = "stay", x = 0, z = 0 },
+        players = { [y_own.userid] = { trust = 80 } },
+    }
+    local hole_mock = entity("catcoonden")
+    hole_mock.lives_left = 9
+    hole_mock.components.childspawner = { spawning = true, childrenoutside = { [dcat] = true }, canspawnfn = yes }
+    local exit_mock = { hole = hole_mock, cx = 0, cz = 0, visitors = { [y_own] = true } }
+    y_own._yuna_burrow = exit_mock
+    dcat._yuna_den_home = exit_mock
+    dcat.components.homeseeker = { home = hole_mock }
+    Ents = { [dcat.GUID] = dcat }
+    Companion.Command(y_own, dcat.GUID, "follow")
+    Ents = prev_ents
+    assert(dcat._yuna_den_follow == y_own, "follow order inside stump must set _yuna_den_follow = player")
+    assert(CatcoonBurrow.CanLeave(exit_mock, dcat) == false, "Catcoon must wait for Yuna inside stump in dry weather")
+    exit_mock.visitors[y_own] = nil
+    assert(CatcoonBurrow.CanLeave(exit_mock, dcat) == true, "Catcoon may leave once Yuna exits the stump")
+
+    -- Minor #17 & #18: BlinkAnimal amphibious domain (in_water) + IsGroundTargetBlocked + IsTeleportingPermittedFromPointToPoint.
+    local old_map, old_spawn, old_deg, old_tp, old_vec = TheWorld.Map, SpawnPrefab, DEGREES, IsTeleportingPermittedFromPointToPoint, Vector3
+    DEGREES = math.pi / 180
+    Vector3 = function(x, y, z) return { x = x, y = y, z = z } end
+    local function make_amp_host(prefab, in_water)
+        local h = fighting_animal(1, 0)
+        h.prefab = prefab
+        h.components.amphibiouscreature = { in_water = in_water }
+        h.components.health.IsInvincible = function(s) return s.invincible end
+        h.components.health.SetInvincible = function(s, v) s.invincible = v end
+        h.Physics.Teleport = function(_, x, _, z) h.worldx, h.worldz = x, z end
+        return h
+    end
+    local p_blink = create()
+    place(p_blink, 0, 0)
+    p_blink.sg:GoToState("yuna_projection")
+    local s_blink = p_blink._projection
+    place(s_blink.vessel, 0, 0)
+    SpawnPrefab = function(name)
+        if name == "yuna_blink_fx" then return { DoBlink = noop } end
+        return old_spawn(name)
+    end
+    -- shark/squid on land must blink onto passable land, NOT ocean
+    for _, sp in ipairs({ "shark", "squid" }) do
+        local h_land = make_amp_host(sp, false)
+        place(h_land, 0, 0)
+        s_blink.animal = h_land
+        TheWorld.Map = { IsPassableAtPoint = yes, IsOceanAtPoint = no, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+        IsTeleportingPermittedFromPointToPoint = yes
+        assert(Spirit.BlinkAnimal(p_blink, 0) == true and h_land.worldx > 0, sp .. " on land must blink onto land")
+        -- now blocked by IsGroundTargetBlocked
+        place(h_land, 0, 0)
+        TheWorld.Map.IsGroundTargetBlocked = yes
+        assert(Spirit.BlinkAnimal(p_blink, 0) == false, sp .. " on land must respect IsGroundTargetBlocked")
+        -- now blocked by IsTeleportingPermittedFromPointToPoint
+        TheWorld.Map.IsGroundTargetBlocked = no
+        IsTeleportingPermittedFromPointToPoint = no
+        assert(Spirit.BlinkAnimal(p_blink, 0) == false, sp .. " on land must respect IsTeleportingPermittedFromPointToPoint")
+        -- now in_water == true -> requires ocean, rejects land
+        h_land.components.amphibiouscreature.in_water = true
+        IsTeleportingPermittedFromPointToPoint = yes
+        TheWorld.Map = { IsPassableAtPoint = yes, IsOceanAtPoint = no, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+        assert(Spirit.BlinkAnimal(p_blink, 0) == false, sp .. " in water must reject land tile")
+        TheWorld.Map.IsOceanAtPoint = yes
+        assert(Spirit.BlinkAnimal(p_blink, 0) == true and h_land.worldx > 0, sp .. " in water must blink onto ocean")
+        IsTeleportingPermittedFromPointToPoint = no
+        assert(Spirit.BlinkAnimal(p_blink, 0) == false, sp .. " in water must respect IsTeleportingPermittedFromPointToPoint")
+    end
+    -- flying bird also respects IsTeleportingPermittedFromPointToPoint
+    local f_bird = animal(25, 25)
+    f_bird.prefab = "crow"
+    f_bird:AddTag("bird")
+    f_bird.Transform.SetRotation = noop
+    f_bird.components.health.IsInvincible = function(s) return s.invincible end
+    f_bird.components.health.SetInvincible = function(s, v) s.invincible = v end
+    f_bird.sg.sg = { name = "bird", states = { glide = {} } }
+    f_bird.sg.currentstate = { name = "yuna_bird_fly" }
+    f_bird.Physics.Teleport = function(_, x, _, z) f_bird.worldx, f_bird.worldz = x, z end
+    s_blink.animal = f_bird
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = yes, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+    IsTeleportingPermittedFromPointToPoint = no
+    assert(Spirit.BlinkAnimal(p_blink, 0) == false, "flying bird must respect IsTeleportingPermittedFromPointToPoint")
+    IsTeleportingPermittedFromPointToPoint = yes
+    assert(Spirit.BlinkAnimal(p_blink, 0) == true, "flying bird may blink over valid tile when permitted")
+
+    -- Minor #19: non-floating birds cannot land on ocean or void; floating birds (puffin) can land on ocean, not void.
+    f_bird.sg.GoToState = function(self, name) self.currentstate.name = name end
+    f_bird.components.floater = nil
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = yes, IsValidTileAtPoint = yes }
+    Spirit.Special(p_blink, s_blink.seq)
+    assert(f_bird.sg.currentstate.name == "yuna_bird_fly", "crow without floater must NOT land over ocean")
+    TheWorld.Map = { IsPassableAtPoint = yes, IsOceanAtPoint = no, IsValidTileAtPoint = yes }
+    Spirit.Special(p_blink, s_blink.seq)
+    assert(f_bird.sg.currentstate.name == "glide", "crow must land over passable land/boat")
+    -- puffin with floater
+    f_bird.prefab = "puffin"
+    f_bird.sg.currentstate.name = "yuna_bird_fly"
+    f_bird.components.floater = {}
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = yes, IsValidTileAtPoint = yes }
+    Spirit.Special(p_blink, s_blink.seq)
+    assert(f_bird.sg.currentstate.name == "glide", "puffin with floater must land over ocean")
+    f_bird.sg.currentstate.name = "yuna_bird_fly"
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = no, IsValidTileAtPoint = no }
+    Spirit.Special(p_blink, s_blink.seq)
+    assert(f_bird.sg.currentstate.name == "yuna_bird_fly", "puffin must NOT land over void")
+
+    s_blink.animal = nil
+    Spirit.Return(p_blink, false)
+    TheWorld.Map, SpawnPrefab, DEGREES, IsTeleportingPermittedFromPointToPoint, Vector3 = old_map, old_spawn, old_deg, old_tp, old_vec
+end
+print("OK: 2.2.2-rc.6 Minor #13, #15-#19 regression tests")
+
+-- 2.2.2-rc.7 Puffin water <-> land floater transition fix regression tests.
+do
+    local old_map, old_spawn, old_deg, old_tp, old_vec = TheWorld.Map, SpawnPrefab, DEGREES, IsTeleportingPermittedFromPointToPoint, Vector3
+    DEGREES = math.pi / 180
+    Vector3 = function(x, y, z) return { x = x, y = y, z = z } end
+    IsTeleportingPermittedFromPointToPoint = yes
+
+    local pf = animal(25, 25)
+    pf.prefab = "puffin"
+    pf:AddTag("bird")
+    pf.Transform.SetRotation = noop
+    pf.components.health.IsInvincible = function(s) return s.invincible end
+    pf.components.health.SetInvincible = function(s, v) s.invincible = v end
+    pf.Physics.Teleport = function(_, x, _, z) pf.worldx, pf.worldz = x, z end
+    pf.sg.sg = { name = "bird", states = { hop = {}, glide = {}, idle = {} } }
+    pf.sg.currentstate = { name = "hop" }
+    pf.sg.HasStateTag = function(self, tag) return self.currentstate.name == tag end
+    pf.sg.GoToState = function(self, name) self.currentstate.name = name end
+
+    local floating = true
+    local wants_ocean = false
+    local landed_events, unlanded_events = 0, 0
+    pf.components.floater = {
+        IsFloating = function() return floating end,
+        ShouldShowEffect = function() return wants_ocean end,
+    }
+    pf:ListenForEvent("on_landed", function()
+        landed_events = landed_events + 1
+        floating = true
+    end)
+    pf:ListenForEvent("on_no_longer_landed", function()
+        unlanded_events = unlanded_events + 1
+        floating = false
+    end)
+
+    local p_pf = create()
+    place(p_pf, 0, 0)
+    p_pf.sg:GoToState("yuna_projection")
+    local s_pf = p_pf._projection
+    place(s_pf.vessel, 0, 0)
+    SpawnPrefab = function(name)
+        if name == "yuna_blink_fx" then return { DoBlink = noop } end
+        return old_spawn(name)
+    end
+    pf:RemoveTag("yuna_can_attack")
+    place(pf, 0, 0)
+    Spirit.Possess(p_pf, s_pf.seq, pf)
+    assert(s_pf.animal == pf, "failed to possess puffin mock")
+    pf.sg.currentstate = { name = "hop" }
+
+    -- 1) Moving onto land while floating triggers on_no_longer_landed immediately (during hop/idle)
+    TheWorld.Map = { IsPassableAtPoint = yes, IsOceanAtPoint = no, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+    s_pf.task.fn(p_pf)
+    assert(unlanded_events == 1 and not floating, "puffin moving ocean->land must emit on_no_longer_landed")
+
+    -- 2) Moving back onto ocean while not floating triggers on_landed immediately
+    wants_ocean = true
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = yes, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+    s_pf.task.fn(p_pf)
+    assert(landed_events == 1 and floating, "puffin moving land->ocean must emit on_landed")
+
+    -- 3) Grounded/swimming puffin BlinkAnimal works ocean -> land and land -> ocean and updates floater immediately
+    wants_ocean = false
+    TheWorld.Map = { IsPassableAtPoint = yes, IsOceanAtPoint = no, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+    assert(Spirit.BlinkAnimal(p_pf, 0) == true and pf.worldx > 0, "swimming puffin must blink onto land")
+    assert(unlanded_events == 2 and not floating, "puffin blink ocean->land must clear floating immediately")
+
+    wants_ocean = true
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = yes, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+    assert(Spirit.BlinkAnimal(p_pf, 180) == true, "grounded puffin must blink onto ocean")
+    assert(landed_events == 2 and floating, "puffin blink land->ocean must start floating immediately")
+
+    s_pf.animal = nil
+    Spirit.Return(p_pf, false)
+    TheWorld.Map, SpawnPrefab, DEGREES, IsTeleportingPermittedFromPointToPoint, Vector3 = old_map, old_spawn, old_deg, old_tp, old_vec
+end
+print("OK: 2.2.2-rc.7 Puffin water <-> land floater transition fix")

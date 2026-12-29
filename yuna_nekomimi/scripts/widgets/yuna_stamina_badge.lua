@@ -56,7 +56,7 @@ function YunaStaminaBadge:RefreshStamina()
         self.stamina_arrow:GetAnimState():PlayAnimation(anim, true)
     end
 
-    if percent <= 0.2 and rate >= 2 then
+    if percent <= 0.2 and rate >= 2 and rate <= 4 then
         if self.StartWarning ~= nil then
             self:StartWarning()
         elseif not self.warningstarted then

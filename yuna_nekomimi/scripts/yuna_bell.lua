@@ -18,18 +18,31 @@ local function IsBell(item)
         and item.components.finiteuses ~= nil
 end
 
-local function FindBell(player)
+local function FindEquippedBell(player)
     local inventory = player.components.inventory
     if inventory == nil then return nil end
     local equipped = inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL)
-    if IsBell(equipped) then return equipped end
+    return IsBell(equipped) and equipped or nil
+end
+
+local function FindAnyBell(player)
+    local inventory = player.components.inventory
+    if inventory == nil then return nil end
+    local empty
+    local equipped = inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL)
+    if IsBell(equipped) then
+        if equipped.components.finiteuses:GetUses() > 0 then return equipped end
+        empty = equipped
+    end
     local active = inventory:GetActiveItem()
-    local empty = IsBell(active) and active or nil
-    if empty ~= nil and empty.components.finiteuses:GetUses() > 0 then return empty end
+    if IsBell(active) then
+        if active.components.finiteuses:GetUses() > 0 then return active end
+        empty = empty or active
+    end
     for _, item in pairs(inventory.itemslots) do
         if IsBell(item) then
             if item.components.finiteuses:GetUses() > 0 then return item end
-            empty = item
+            empty = empty or item
         end
     end
     return empty
@@ -42,10 +55,14 @@ local function RefreshRecipe(inst)
 end
 
 local function SyncInventory(inst)
-    local bell = FindBell(inst)
+    local equipped = FindEquippedBell(inst)
     local state = MISSING
-    if bell ~= nil then
-        state = bell.components.finiteuses:GetUses() > 0 and CHARGED or EMPTY
+    if equipped ~= nil then
+        state = equipped.components.finiteuses:GetUses() > 0 and CHARGED or EMPTY
+    elseif FindAnyBell(inst) ~= nil then
+        -- Holding a bell only in pockets still blocks duplicate crafting,
+        -- without activating bell revival until it is equipped in its slot.
+        state = EMPTY
     end
     if inst._yuna_bell_state:value() ~= state then
         inst._yuna_bell_state:set(state)
@@ -62,7 +79,7 @@ end
 function Bell.CraftLimit(recipe, player)
     if not IsYuna(player) then return 0 end
     if TheWorld.ismastersim then
-        return FindBell(player) == nil and 1 or 0
+        return FindAnyBell(player) == nil and 1 or 0
     end
     return player._yuna_bell_state:value() == MISSING and 1 or 0
 end
@@ -90,7 +107,7 @@ end
 
 function Bell.CanCharge(inst, expected)
     if not CanPrepare(inst) or inst.GetYunaMana == nil then return nil end
-    local bell = FindBell(inst)
+    local bell = FindEquippedBell(inst)
     if bell == nil or (expected ~= nil and bell ~= expected) then
         Say(inst, L.need_bell)
     elseif bell.components.finiteuses:GetUses() > 0 then
@@ -198,6 +215,7 @@ end
 local function Remaining(inst)
     return inst._yuna_bell_end ~= nil and math.max(0, inst._yuna_bell_end - GetTime()) or 0
 end
+Bell.GetRemaining = Remaining
 
 function Bell.Tick(inst)
     SyncInventory(inst)
@@ -227,10 +245,38 @@ function Bell.Save(inst, data)
     data.yuna_death_id = inst._yuna_death_id
 end
 
+function Bell.RestoreSwapState(inst, duration, death_id)
+    if not IsYuna(inst) then return end
+    if type(duration) == "number" and duration > 0 then
+        SetDuration(inst, duration)
+    end
+    if death_id ~= nil then
+        inst._yuna_death_id = death_id
+        if inst:HasTag("playerghost") then
+            Bell.RefreshBones(inst)
+        end
+    end
+    SyncInventory(inst)
+end
+
+function Bell.EquipFromInventory(inst)
+    local inventory = inst ~= nil and inst.components.inventory or nil
+    if inventory == nil or inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL) ~= nil then
+        return false
+    end
+    local bell = FindAnyBell(inst)
+    if bell ~= nil then
+        inventory:Equip(bell, nil, true)
+        SyncInventory(inst)
+        return inventory:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL) == bell
+    end
+    return false
+end
+
 function Bell.Load(inst, data)
     -- The game grants starting inventory before our new-spawn callback.
     -- Reuse its bell and retain the fallback for modes and saves without one.
-    local bell = FindBell(inst)
+    local bell = FindAnyBell(inst)
     if data == nil or (not data.yuna_bell_item and bell == nil) then
         local needs_item = bell == nil
         if needs_item then
@@ -332,7 +378,7 @@ function Bell.TryReturn(player, skel)
         or player:GetDistanceSqToInst(skel) > 25 then
         return false
     end
-    local bell = FindBell(player)
+    local bell = FindEquippedBell(player)
     local emergency = bell == nil or bell.components.finiteuses:GetUses() <= 0
     local remaining = Remaining(player)
     if emergency and remaining > 0 then

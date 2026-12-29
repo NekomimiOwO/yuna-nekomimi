@@ -185,6 +185,7 @@ function HudDrag.Attach(widget, key, extra_targets)
         if commit ~= nil and commit.moved then
             local rx = math.floor(commit.x + 0.5)
             local ry = math.floor(commit.y + 0.5)
+            widget._yuna_last_rmb = nil
             widget._yuna_custom_pos = { x = rx, y = ry }
             saved[key] = { x = rx, y = ry }
             if widget.SetPosition ~= nil then
@@ -223,6 +224,7 @@ function HudDrag.Attach(widget, key, extra_targets)
             local dy = my - start_mouse.y
             if not state.moved and (math.abs(dx) >= DRAG_THRESHOLD or math.abs(dy) >= DRAG_THRESHOLD) then
                 state.moved = true
+                widget._yuna_last_rmb = nil
             end
             if state.moved then
                 local nx = start_pos.x + dx / sx

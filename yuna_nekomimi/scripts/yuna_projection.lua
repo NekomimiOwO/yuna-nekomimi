@@ -23,7 +23,7 @@ local EXCLUDED = {
     "epic", "smallepic", "boss", "raidboss", "miniboss", "rabbitking", "lordfruitfly",
     "player", "playerghost", "ghost", "structure", "wall", "mech", "INLIMBO",
     "chess", "shadowthrall", "crabking_claw", "bigbernie", "eyeofterror",
-    "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece", "shadowcreature",
+    "FX", "deadcreature", "corpse", "shadowminion", "shadowchesspiece", "shadowcreature",
 }
 local HOST_EVENTS = { "enterlimbo", "riderchanged" }
 local released_hosts = setmetatable({}, { __mode = "k" })
@@ -302,7 +302,7 @@ function Spirit.ConfigureHost(inst)
     end
     if inst.Network ~= nil and inst.Physics ~= nil and inst.AnimState ~= nil
         and inst.components.health ~= nil and inst.components.bosstargeter == nil
-        and not inst.isplayer and not inst:HasAnyTag(EXCLUDED)
+        and not inst.isplayer and not inst:HasAnyTag(EXCLUDED) and not inst:HasTag("invisible")
         and (inst.brainfn ~= nil or inst.sg:IsListeningForEvent("locomote")
             or inst:HasAnyTag("npc", "monster", "character", "animal"))
         and IsModPrefab(inst.prefab) then
@@ -313,13 +313,23 @@ function Spirit.ConfigureHost(inst)
     end
 end
 
+local function IsDivingHost(target, pilot)
+    return pilot ~= nil and target._yuna_pilot == pilot
+        and target.sg ~= nil and target.sg:HasStateTag("diving")
+end
+
+local function AllowInvisibleHost(target, pilot)
+    return target.prefab == "worm" or IsDivingHost(target, pilot)
+end
+
 local function IsAnimal(target, pilot)
     if not IsEntity(target) or target.isplayer or target.prefab == "bernie_active" or target:HasAnyTag(EXCLUDED)
+        or (target:HasTag("invisible") and not AllowInvisibleHost(target, pilot))
         or (target.prefab ~= "gingerbreadpig" and not target:HasAnyTag(ANIMAL_TAGS))
         or target.components.bosstargeter ~= nil or target.components.locomotor == nil
         or target.sg == nil or target.sg.sg == nil or target.sg.currentstate == nil
         or target.Physics == nil or target:IsInLimbo()
-        or target.entity:GetParent() ~= nil or not target.entity:IsVisible() then
+        or target.entity:GetParent() ~= nil or (not target.entity:IsVisible() and not IsDivingHost(target, pilot)) then
         return false
     end
     local fish = target.components.oceanfishable
@@ -1184,6 +1194,20 @@ local function DriveSpinning(player, session)
     end
 end
 
+local function SyncBirdFloater(animal)
+    local floater = animal.components.floater
+    if floater == nil or floater.IsFloating == nil or floater.ShouldShowEffect == nil then
+        return
+    end
+    local floating = floater:IsFloating()
+    local wants_float = floater:ShouldShowEffect()
+    if floating and not wants_float then
+        animal:PushEvent("on_no_longer_landed")
+    elseif not floating and wants_float then
+        animal:PushEvent("on_landed")
+    end
+end
+
 local function DriveAnimal(player, session)
     local animal = session.animal
     local sg = animal.sg
@@ -1272,6 +1296,7 @@ local function DriveAnimal(player, session)
         if sg.currentstate.name == BIRD_FLY_STATE or sg.currentstate.name == "glide" then
             return
         end
+        SyncBirdFloater(animal)
         if sg.currentstate.name == "hop" then
             if animal.components.locomotor ~= nil then
                 animal.components.locomotor:RemoveExternalSpeedMultiplier(player, "yuna_sprint")
@@ -2025,7 +2050,13 @@ function Spirit.Special(player, seq)
 
     if sgname == "bird" then
         if curname == BIRD_FLY_STATE then
-            sg:GoToState("glide")
+            local bx, _, bz = animal.Transform:GetWorldPosition()
+            local map = TheWorld.Map
+            local can_land = map == nil or map:IsPassableAtPoint(bx, 0, bz)
+                or (animal.components.floater ~= nil and map.IsOceanAtPoint ~= nil and map:IsOceanAtPoint(bx, 0, bz))
+            if can_land then
+                sg:GoToState("glide")
+            end
         elseif curname ~= "glide" then
             SetAnimalSprint(player, animal, false)
             sg:GoToState(BIRD_FLY_STATE)
@@ -2147,22 +2178,41 @@ function Spirit.BlinkAnimal(player, angle)
     local px, _, pz = player.Transform:GetWorldPosition()
     local map = TheWorld.Map
     local is_flying = animal.sg ~= nil and animal.sg.currentstate ~= nil and animal.sg.currentstate.name == BIRD_FLY_STATE
-    local is_aquatic = animal:HasTag("aquatic") or animal:HasTag("oceanfish") or animal.components.oceanfishable ~= nil
-        or animal.prefab == "squid" or animal.prefab == "shark" or animal.prefab == "gnarwail"
+    local can_float_bird = not is_flying and animal.components.floater ~= nil
+        and animal.sg ~= nil and animal.sg.sg ~= nil and animal.sg.sg.name == "bird"
+    local amphibious = animal.components.amphibiouscreature
+    local is_aquatic = amphibious ~= nil and (amphibious.in_water == true)
+        or (amphibious == nil and (animal:HasTag("aquatic") or animal:HasTag("oceanfish")
+            or animal.components.oceanfishable ~= nil
+            or animal.prefab == "squid" or animal.prefab == "shark" or animal.prefab == "gnarwail"))
 
-    local landing = Blink.FindLanding(animal, angle, function(x, z)
+    local landing = Blink.FindLanding(animal, angle, function(x, z, sx, sy, sz)
         if not session.ghost_mode and (x - px)^2 + (z - pz)^2 > TETHER * TETHER then
             return false
-        elseif is_flying then
+        end
+        if IsTeleportingPermittedFromPointToPoint ~= nil
+            and not IsTeleportingPermittedFromPointToPoint(sx, sy, sz, x, 0, z) then
+            return false
+        end
+        if is_flying then
             return map:IsValidTileAtPoint(x, 0, z)
+        elseif can_float_bird then
+            local on_ocean = map.IsOceanAtPoint ~= nil and map:IsOceanAtPoint(x, 0, z)
+            local on_land = map:IsPassableAtPoint(x, 0, z)
+                and (map.IsGroundTargetBlocked == nil or Vector3 == nil or not map:IsGroundTargetBlocked(Vector3(x, 0, z)))
+            return on_ocean or on_land
         elseif is_aquatic then
             return map:IsOceanAtPoint(x, 0, z)
         end
         return map:IsPassableAtPoint(x, 0, z)
+            and (map.IsGroundTargetBlocked == nil or Vector3 == nil or not map:IsGroundTargetBlocked(Vector3(x, 0, z)))
     end)
     if landing == nil then return false end
 
     Blink.Move(animal, landing, player.SoundEmitter)
+    if not is_flying then
+        SyncBirdFloater(animal)
+    end
     -- Rebuild chases from the new position while preserving the host's gait.
     if session.chase_target ~= nil then
         if animal.components.locomotor ~= nil then

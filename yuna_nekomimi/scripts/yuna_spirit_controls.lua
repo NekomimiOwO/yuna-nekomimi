@@ -17,7 +17,7 @@ local EXCLUDED_TAGS = {
     "epic", "smallepic", "boss", "raidboss", "miniboss", "rabbitking", "lordfruitfly",
     "player", "playerghost", "ghost", "structure", "wall", "mech", "INLIMBO",
     "chess", "shadowthrall", "crabking_claw", "bigbernie", "eyeofterror",
-    "FX", "deadcreature", "corpse", "invisible", "shadowminion", "shadowchesspiece", "shadowcreature",
+    "FX", "deadcreature", "corpse", "shadowminion", "shadowchesspiece", "shadowcreature",
 }
 
 local function GetAxis(pos_ctrl, neg_ctrl)
@@ -49,6 +49,7 @@ local function IsClientAnimal(ent, player, vessel)
         and ent.Network ~= nil and ent.AnimState ~= nil
         and ent.prefab ~= "bernie_active"
         and not ent:HasAnyTag(EXCLUDED_TAGS)
+        and (not ent:HasTag("invisible") or ent.prefab == "worm")
         and (ent.prefab == "gingerbreadpig" or ent:HasAnyTag(ANIMAL_TAGS))
 end
 

@@ -103,7 +103,18 @@ TUNING.YUNA_MEDITATE_HEAL_STAMINA_COST = 2.5
 TUNING.YUNA_MEDITATE_HUNGER_COST = 0.1
 
 local KEY_QUADRUPED_NAME = GetModConfigData("KEY_QUADRUPED") or "KEY_Z"
-local KEY_HOOD_NAME = GetModConfigData("KEY_HOOD") or "KEY_H"
+local hood_key = GetModConfigData("KEY_HOOD") or "KEY_H"
+local KEY_HOOD_NAME = hood_key
+if hood_key ~= "NONE" then
+    for _, key in GLOBAL.ipairs({ hood_key, "KEY_H", "KEY_C", "KEY_V", "KEY_X", "KEY_Z", "KEY_B", "KEY_G", "KEY_J", "KEY_K", "KEY_R" }) do
+        if key ~= KEY_QUADRUPED_NAME then
+            KEY_HOOD_NAME = key
+            break
+        end
+    end
+end
+TUNING.YUNA_QUADRUPED_KEY = KEY_QUADRUPED_NAME
+TUNING.YUNA_HOOD_KEY = KEY_HOOD_NAME
 
 local spirit_key = GetModConfigData("KEY_SPIRIT") or "KEY_X"
 -- Resolve collisions with controls already configured in older worlds.
@@ -274,28 +285,79 @@ AddClientModRPCHandler("yuna_catcoon", "guide", function()
         GLOBAL.TheFrontEnd:PushScreen(GuideScreen())
     end
 end)
+local function AttachYunaSwapState(player)
+    local swapper = player.components.seamlessplayerswapper
+    if swapper == nil then return end
+    local swap = swapper.OnSeamlessCharacterSwap
+    swapper.OnSeamlessCharacterSwap = function(self, old_player, ...)
+        local saved_state
+        if player.prefab == "wonkey" and old_player ~= nil and old_player.prefab == "yuna"
+            and old_player._yuna_capture_swap ~= nil then
+            player._yuna_swap_state = old_player:_yuna_capture_swap()
+        elseif player.prefab == "yuna" and old_player ~= nil and old_player.prefab == "wonkey" then
+            saved_state = old_player._yuna_swap_state
+        end
+        local ret = swap(self, old_player, ...)
+        if saved_state ~= nil and player._yuna_restore_swap ~= nil then
+            player:_yuna_restore_swap(saved_state)
+        end
+        return ret
+    end
+end
 AddPrefabPostInit("yuna", function(player)
     if GLOBAL.TheWorld.ismastersim then
         Companion.Track(player)
         CatcoonProgress.AttachPlayerSwap(player)
+        AttachYunaSwapState(player)
     end
 end)
 AddPrefabPostInit("wonkey", function(player)
     if not GLOBAL.TheWorld.ismastersim then return end
     CatcoonProgress.AttachPlayerSwap(player)
+    AttachYunaSwapState(player)
     local save, load = player.OnSave, player.OnLoad
     player.OnSave = function(inst, data, ...)
         CatcoonProgress.SavePlayerXP(inst, data)
+        if type(inst._yuna_swap_state) == "table" then
+            local src = inst._yuna_swap_state
+            local elapsed = math.max(0, GLOBAL.GetTime() - (GLOBAL.tonumber(src.saved_at) or GLOBAL.GetTime()))
+            data.yuna_swap_state = {
+                exhaustion = math.max(0, (GLOBAL.tonumber(src.exhaustion) or 0) - elapsed),
+                hairball = math.max(0, (GLOBAL.tonumber(src.hairball) or 0) - elapsed),
+                mana = src.mana,
+                stamina = src.stamina,
+                hood_up = src.hood_up == true,
+                death_id = src.death_id,
+                bell_equipped = src.bell_equipped == true,
+            }
+        end
         if save then return save(inst, data, ...) end
     end
     player.OnLoad = function(inst, data, ...)
-        if data then CatcoonProgress.LoadPlayerXP(inst, data) end
+        if data then
+            CatcoonProgress.LoadPlayerXP(inst, data)
+            if type(data.yuna_swap_state) == "table" then
+                local src = data.yuna_swap_state
+                inst._yuna_swap_state = {
+                    exhaustion = GLOBAL.tonumber(src.exhaustion) or 0,
+                    hairball = GLOBAL.tonumber(src.hairball) or 0,
+                    mana = type(src.mana) == "number" and src.mana or nil,
+                    stamina = type(src.stamina) == "number" and src.stamina or nil,
+                    hood_up = src.hood_up == true,
+                    death_id = src.death_id,
+                    bell_equipped = src.bell_equipped == true,
+                    saved_at = GLOBAL.GetTime(),
+                }
+            end
+        end
         if load then return load(inst, data, ...) end
     end
 end)
 
 STRINGS.NAMES.YUNA_CATCOON_COLLAR = L.collar_item
 STRINGS.RECIPE_DESC.YUNA_CATCOON_COLLAR = L.collar_recipe
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_COLLAR = L.collar_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_COLLAR = L.collar_inspect_yuna
 RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_collar.xml", "yuna_catcoon_collar.tex")
 AddMinimapAtlas("images/inventoryimages/yuna_catcoon_collar.xml")
 AddCharacterRecipe("yuna_catcoon_collar", {
@@ -379,14 +441,14 @@ AddClassPostConstruct("widgets/redux/craftingmenu_widget", function(self)
 
     local old_UpdateFilterButtons = self.UpdateFilterButtons
     self.UpdateFilterButtons = function(widget, ...)
-        old_UpdateFilterButtons(widget, ...)
+        local rebuild = old_UpdateFilterButtons(widget, ...)
         if widget.owner == nil or widget.owner.prefab ~= "yuna"
             or widget.filter_buttons == nil or widget.crafting_hud == nil
             or widget.crafting_hud.valid_recipes == nil then
-            return
+            return rebuild
         end
         local button = widget.filter_buttons["CHARACTER"]
-        if button == nil then return end
+        if button == nil then return rebuild end
         local has_buffered = false
         local extra_can_build = 0
         local has_unlocked = false
@@ -413,6 +475,7 @@ AddClassPostConstruct("widgets/redux/craftingmenu_widget", function(self)
         if has_unlocked then
             button.has_unlocked = true
         end
+        return rebuild
     end
 end)
 
@@ -809,7 +872,9 @@ end)
 AddModRPCHandler("yuna", "toggle_quadruped", function(player)
     if player ~= nil and player.prefab == "yuna" and player.SetYunaQuadruped ~= nil
         and not player:HasTag("playerghost")
-        and not (player.sg ~= nil and (player.sg:HasStateTag("busy") or player.sg:HasStateTag("attack"))) then
+        and not player._yuna_meditating
+        and player._yuna_ritual == nil
+        and not (player.sg ~= nil and (player.sg:HasStateTag("busy") or player.sg:HasStateTag("attack") or player.sg:HasStateTag("yuna_meditating"))) then
         local current = player:HasTag("yuna_quadruped")
         player:SetYunaQuadruped(not current, true)
     end

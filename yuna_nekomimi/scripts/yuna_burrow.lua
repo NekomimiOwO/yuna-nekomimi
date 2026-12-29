@@ -636,9 +636,11 @@ local function ClearFloor(exit)
     ReturnResident(exit)
     BurrowStock.RestoreStock(exit, Inside)
     -- Nothing persistent, including dropped loot, may be stranded in the void.
-    for _, ent in ipairs(TheSim:FindEntities(exit.cx, 0, exit.cz, 20, nil,
-            {"INLIMBO", "CLASSIFIED", "FX"})) do
-        if ent ~= exit and not ent.entity:GetParent() and Inside(exit, ent) then
+    local found = TheSim:FindEntities(exit.cx, 0, exit.cz, 20, nil,
+            {"INLIMBO", "CLASSIFIED", "FX"})
+    for i = 1, table.maxn(found) do
+        local ent = found[i]
+        if ent ~= nil and ent ~= exit and ent:IsValid() and not ent.entity:GetParent() and Inside(exit, ent) then
             -- Last visitor can leave before the first glide timeout.
             if AmbientBird(ent) then
                 ent:Remove()
@@ -1067,7 +1069,8 @@ end
 
 local function IsEntrance(target)
     return target ~= nil and target:IsValid() and RESIDENT_PREFABS[target.prefab] ~= nil
-        and not target:HasTag("burnt") and not (target.iscollapsed and target.iscollapsed:value())
+        and not target:HasTag("burnt") and not target:HasTag("fire")
+        and not (target.iscollapsed and target.iscollapsed:value())
 end
 
 local function Available(player, target, already_admitted)

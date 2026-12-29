@@ -353,8 +353,15 @@ function Companion.Refresh(cat)
     if profile.called and not cat._yuna_travel then StartTravel(cat, "follow") end
     if TUNING.YUNA_CATCOON_LONG_FOLLOW and profile.order == "home" and not cat._yuna_den_home
         and not cat._yuna_travel then StartTravel(cat, "home") end
-    if profile.shelter and not cat._yuna_travel and profile.x and profile.z then
-        StartTravel(cat, "spawn", nil, Vector3(profile.x, 0, profile.z))
+    if profile.shelter then
+        if profile.x and profile.z then
+            if not cat._yuna_travel then
+                StartTravel(cat, "spawn", nil, Vector3(profile.x, 0, profile.z))
+            end
+        else
+            -- Heal orphaned shelter flags saved before 2.2.2-rc.3.
+            profile.shelter = nil
+        end
     end
     if not cat:HasTag("yuna_collared") then
         cat:AddTag("yuna_collared")
@@ -624,6 +631,10 @@ function Companion.Command(player, guid, command, text)
     elseif command == "follow" then
         profile.x, profile.z = nil, nil
         cat._yuna_homebound = nil
+        local den = cat._yuna_den_home
+        if den ~= nil and den.visitors ~= nil and den.visitors[player] then
+            cat._yuna_den_follow = player
+        end
         Bond.MaintainLoyalty(cat, player)
     else
         return

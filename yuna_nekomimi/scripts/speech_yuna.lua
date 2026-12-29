@@ -59,6 +59,7 @@ end
 local speech = CopySpeech(require("speech_wilson"), "")
 speech.DESCRIBE.CATCOON = L.inspect_catcoon
 speech.DESCRIBE.FISH = L.inspect_fish
+speech.DESCRIBE.PONDFISH = L.inspect_fish
 speech.DESCRIBE.FISH_COOKED = L.inspect_fish_cooked
 speech.DESCRIBE.HOUND = L.inspect_hound
 speech.DESCRIBE.MONSTERMEAT = L.inspect_monstermeat

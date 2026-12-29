@@ -625,6 +625,7 @@ function Home.CatDied(cat, former_den)
     if bond.collar then
         bond.collar.order = "follow"
         bond.collar.x, bond.collar.z = nil, nil
+        bond.collar.shelter, bond.collar.called = nil, nil
     end
     PlaySpirit(cat)
     if not has_home then den = ReopenOrigin(bond) end

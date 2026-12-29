@@ -276,7 +276,7 @@ local function UpdateFeralHunger(inst)
     return moving
 end
 
-local function SetYunaQuadruped(inst, enable, animate)
+local function SetYunaQuadruped(inst, enable, animate, from_load)
     local inventory = inst.components.inventory
     local body = inventory:GetEquippedItem(EQUIPSLOTS.BODY)
     if inst:HasTag("playerghost") or inst.components.health:IsDead()
@@ -289,8 +289,9 @@ local function SetYunaQuadruped(inst, enable, animate)
     end
 
     if enable then
-        if (inst._yuna_stamina_val or 0) < MIN_FERAL_STAMINA then
-            if inst.components.talker ~= nil then
+        local stamina = inst._yuna_stamina_val or 0
+        if (from_load and stamina <= 0) or (not from_load and stamina < MIN_FERAL_STAMINA) then
+            if not from_load and inst.components.talker ~= nil then
                 inst.components.talker:Say(L.need_stamina)
             end
             return
@@ -564,7 +565,7 @@ local function OnLoad(inst, data)
             inst:SetYunaStamina(data.yuna_stamina)
         end
         if data.yuna_quad_up ~= nil then
-            SetYunaQuadruped(inst, data.yuna_quad_up)
+            SetYunaQuadruped(inst, data.yuna_quad_up, false, true)
         end
         if data.yuna_mana ~= nil and type(data.yuna_mana) == "number" then
             inst:SetYunaMana(data.yuna_mana)
@@ -777,6 +778,45 @@ local master_postinit = function(inst)
     inst.SetYunaStamina = SetYunaStamina
     inst.DoYunaStaminaDelta = DoYunaStaminaDelta
     inst.RefreshOwnSkeleton = Bell.RefreshBones
+    inst._yuna_capture_swap = function(player)
+        local now = GetTime()
+        local hairball = math.max(0, (player._yuna_hairball_ready_at or 0) - now)
+        local inv = player.components.inventory
+        return {
+            exhaustion = Bell.GetRemaining(player),
+            hairball = hairball,
+            mana = player._yuna_mana_val,
+            stamina = player._yuna_stamina_val,
+            hood_up = player._yuna_hood_up or false,
+            death_id = player._yuna_death_id,
+            bell_equipped = inv ~= nil and inv:GetEquippedItem(EQUIPSLOTS.YUNA_SPIRIT_BELL) ~= nil,
+            saved_at = now,
+        }
+    end
+    inst._yuna_restore_swap = function(player, state)
+        if type(state) ~= "table" then return end
+        local now = GetTime()
+        local elapsed = math.max(0, now - (tonumber(state.saved_at) or now))
+        local rem_exh = math.max(0, (tonumber(state.exhaustion) or 0) - elapsed)
+        local rem_hair = math.max(0, (tonumber(state.hairball) or 0) - elapsed)
+        if rem_hair > 0 then
+            player._yuna_hairball_ready_at = now + rem_hair
+        end
+        if state.hood_up ~= nil then
+            SetYunaHood(player, state.hood_up == true, true)
+        end
+        if type(state.stamina) == "number" then
+            player:SetYunaStamina(state.stamina)
+        end
+        if type(state.mana) == "number" then
+            player:SetYunaMana(state.mana)
+        end
+        Bell.RestoreSwapState(player, rem_exh, state.death_id)
+        if state.bell_equipped then
+            Bell.EquipFromInventory(player)
+        end
+        Bell.Tick(player)
+    end
 
     inst._yuna_hood_up = TUNING.YUNA_DEFAULT_HOOD or false
     inst._yuna_quad_up = false
