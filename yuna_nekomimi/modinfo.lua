@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "MarceloOwO"
-version = "2.2.2"
+version = "2.2.2-rc.1"
 
 forumthread = ""
 
@@ -65,12 +65,13 @@ server_filter_tags = {
 }
 
 -- Apply saves the choices for the next time the world opens.
-local function Choice(description, data, is_default)
+local function Choice(description, data, is_default, hover_override)
     return {
         description = description,
         data = data,
-        hover = is_default and T("Default. Apply, then reopen the world.", "Padrão. Aplique e reabra o mundo.")
-            or T("Apply, then reopen the world.", "Aplique e reabra o mundo."),
+        hover = hover_override
+            or (is_default and T("Default. Apply, then reopen the world.", "Padrão. Aplique e reabra o mundo.")
+                or T("Apply, then reopen the world.", "Aplique e reabra o mundo.")),
     }
 end
 
@@ -124,11 +125,21 @@ configuration_options = {
     {
         name = "CATCOON_LONG_FOLLOW",
         label = T("Catcoon long routes", "Catcoon: rotas longas"),
-        hover = T("Experimental land detours for Follow and Retreat. Apply and reopen the world.",
-            "Desvios por terra experimentais para Seguir e Recuar. Aplique e reabra o mundo."),
+        hover = T("Land detours for Follow and Retreat. Higher levels find long paths faster, using more host CPU.",
+            "Desvios por terra para Seguir e Recuar. Níveis maiores acham rotas longas mais rápido e usam mais CPU."),
         options = {
-            Choice(T("Disabled", "Desativado"), false, true),
-            Choice(T("Enabled", "Ativado"), true),
+            Choice("OFF", false, true,
+                T("Off (default). Uses only the game's normal pathfinding.",
+                  "Desativado (padrão). Usa apenas o caminho normal do jogo.")),
+            Choice(T("Light", "Leve"), "light", false,
+                T("Lowest host CPU use; long routes take a few seconds to plan.",
+                  "Menor uso de CPU; rotas longas levam alguns segundos para calcular.")),
+            Choice(T("Medium", "Médio"), "medium", false,
+                T("Balanced speed (~1-1.5 s) and moderate host CPU on long routes.",
+                  "Equilibrado (~1-1,5 s) com uso moderado de CPU em rotas longas.")),
+            Choice(T("High", "Alto"), "high", false,
+                T("Fastest (<1 s far from home), with higher host CPU spikes during planning.",
+                  "Mais rápido (<1 s longe de casa), com picos maiores de CPU ao calcular.")),
         },
         default = false,
     },

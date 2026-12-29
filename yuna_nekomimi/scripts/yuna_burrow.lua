@@ -539,7 +539,9 @@ local function CheckResidentReturn(exit)
         child = childspawner and next(childspawner.childrenoutside)
         -- The owner may enter before the surface AI finishes its trip.
         if child and child:IsValid() and child:IsAsleep() then CatRoutine.Outside(child) end
-        if child and not (child._yuna_homebound or child.raining or child.components.inventory:IsFull()) then
+        local order = child and child._yuna_bond and child._yuna_bond.collar and child._yuna_bond.collar.order
+        local free_return = order == nil or order == "free"
+        if child and not (child._yuna_homebound or (free_return and (child.raining or child.components.inventory:IsFull()))) then
             child = nil
         end
     end

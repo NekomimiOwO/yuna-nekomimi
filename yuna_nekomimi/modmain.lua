@@ -86,7 +86,10 @@ TUNING.YUNA_QUAD_HUNGER_MULT = GetModConfigData("QUAD_HUNGER_MULT") or 1.15
 TUNING.YUNA_NIGHT_VISION_MODE = GetModConfigData("NIGHT_VISION_MODE") == "off" and "off" or "quad"
 TUNING.YUNA_CLAW_DAMAGE = GetModConfigData("CLAW_DAMAGE") or 27.2
 TUNING.YUNA_DEFAULT_HOOD = GetModConfigData("DEFAULT_HOOD") or false
-TUNING.YUNA_CATCOON_LONG_FOLLOW = GetModConfigData("CATCOON_LONG_FOLLOW") == true
+local long_follow_cfg = GetModConfigData("CATCOON_LONG_FOLLOW")
+TUNING.YUNA_CATCOON_LONG_FOLLOW = long_follow_cfg ~= false and long_follow_cfg ~= nil and long_follow_cfg ~= "off"
+TUNING.YUNA_CATCOON_ROUTE_SPEED = (long_follow_cfg == "light" or long_follow_cfg == "medium" or long_follow_cfg == "high")
+    and long_follow_cfg or (TUNING.YUNA_CATCOON_LONG_FOLLOW and "medium" or "off")
 TUNING.YUNA_BLINK_MANA_COST = 20
 TUNING.YUNA_BLINK_COOLDOWN = 4.0
 TUNING.YUNA_FERAL_DAMAGE_MULT = 1.25
@@ -207,7 +210,7 @@ local Bond = require("yuna_catcoon_bond")
 local pet_catcoon = AddAction("YUNA_PET_CATCOON", L.bond_pet, Bond.Pet)
 pet_catcoon.rmb = false
 pet_catcoon.distance = 2
-pet_catcoon.priority = 2
+pet_catcoon.priority = 3
 pet_catcoon.invalid_hold_action = true
 pet_catcoon.strfn = function(act)
     return act.target ~= nil and act.target:HasTag("sleeping") and "WAKE" or "PET"
@@ -256,6 +259,13 @@ AddClientModRPCHandler("yuna_catcoon", "menu", function(...)
     if GLOBAL.ThePlayer and GLOBAL.ThePlayer.prefab == "yuna" then
         local Panel = require("widgets/yuna_catcoon_panel")
         GLOBAL.TheFrontEnd:PushScreen(Panel(...))
+    end
+end)
+AddClientModRPCHandler("yuna_catcoon", "menu_sync", function(guid, mode, order)
+    if GLOBAL.TheFrontEnd == nil then return end
+    local screen = GLOBAL.TheFrontEnd:GetActiveScreen()
+    if screen and screen.name == "YunaCatcoon" and screen.SyncState then
+        screen:SyncState(guid, mode, order)
     end
 end)
 AddClientModRPCHandler("yuna_catcoon", "guide", function()
@@ -506,8 +516,8 @@ local open_den = AddAction("YUNA_OPEN_DEN", L.den_open_guests, Burrow.OpenForGue
 open_den.rmb = true
 open_den.distance = 1.5
 open_den.invalid_hold_action = true
-AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(open_den, "dig_start"))
-AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(open_den, "dig_start"))
+AddStategraphActionHandler("wilson", GLOBAL.ActionHandler(open_den, "domediumaction"))
+AddStategraphActionHandler("wilson_client", GLOBAL.ActionHandler(open_den, "domediumaction"))
 AddStategraphState("wilson", Burrow.state)
 AddPlayerPostInit(Burrow.AttachGuest)
 AddComponentPostInit("playeractionpicker", Burrow.AttachGuestPicker)

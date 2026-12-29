@@ -19,6 +19,12 @@ local function IsYuna(player)
         and not player:HasAnyTag("dead", "playerghost", "INLIMBO")
 end
 
+local function IsLivingPlayer(player)
+    return player ~= nil and player:IsValid()
+        and player.userid ~= nil and player.userid ~= "" and player._projection == nil
+        and not player:HasAnyTag("dead", "playerghost", "INLIMBO")
+end
+
 local function Age(player)
     return player.components.age:GetAge()
 end
@@ -62,6 +68,7 @@ local function Forget(inst, moving)
     if inst:IsValid() then
         inst:RemoveTag("yuna_catcoon_bonding")
         inst:RemoveTag("yuna_pettable")
+        inst:RemoveTag("yuna_guest_pettable")
     end
     inst._yuna_bond = nil
     if not moving and owner_id and Bond.OnHealthChanged then
@@ -87,6 +94,14 @@ end
 
 Bond.CanPetGain = CanPetGain
 
+local function CanGuestPet(cat)
+    local bond = cat and cat._yuna_bond
+    if not bond or not bond.owner then return false end
+    local gp = cat._yuna_guest_pet
+    local count = (gp ~= nil and gp.day == TheWorld.state.cycles) and (gp.count or 0) or 0
+    return count < DAILY_CAP.pet
+end
+
 local function UpdatePetTag(cat)
     local bond = cat._yuna_bond
     if not bond or not bond.players then return end
@@ -99,6 +114,8 @@ local function UpdatePetTag(cat)
     else cat:RemoveTag("yuna_catcoon_bonding") end
     if pettable then cat:AddTag("yuna_pettable")
     else cat:RemoveTag("yuna_pettable") end
+    if CanGuestPet(cat) then cat:AddTag("yuna_guest_pettable")
+    else cat:RemoveTag("yuna_guest_pettable") end
 end
 
 local function Daily(record)
@@ -522,23 +539,34 @@ function Bond.CanDistract(cat)
 end
 
 function Bond.Collect(cat, player, actions, right)
-    if not right and cat.prefab == "catcoon"
-        and (cat:HasTag("yuna_pettable") or (cat:HasTag("sleeping") and cat:HasTag("yuna_collared")))
-        and IsYuna(player) and not cat:HasAnyTag("dead", "yuna_possessed", "INLIMBO") then
-        table.insert(actions, ACTIONS.YUNA_PET_CATCOON)
+    if not right and cat.prefab == "catcoon" and not cat:HasAnyTag("dead", "yuna_possessed", "INLIMBO") then
+        if IsYuna(player) then
+            local is_guest_yuna = (cat._yuna_bond and cat._yuna_bond.owner and cat._yuna_bond.owner ~= player.userid)
+                or (not cat._yuna_bond and cat:HasTag("yuna_collared") and not player:HasTag("yuna_catcoon_owner"))
+            if is_guest_yuna then
+                if not cat:HasTag("sleeping") and cat:HasTag("yuna_guest_pettable") then
+                    table.insert(actions, ACTIONS.YUNA_PET_CATCOON)
+                end
+            elseif cat:HasTag("yuna_pettable") or (cat:HasTag("sleeping") and cat:HasTag("yuna_collared")) then
+                table.insert(actions, ACTIONS.YUNA_PET_CATCOON)
+            end
+        elseif IsLivingPlayer(player) and cat:HasTag("yuna_collared")
+            and not cat:HasTag("sleeping") and cat:HasTag("yuna_guest_pettable") then
+            table.insert(actions, ACTIONS.YUNA_PET_CATCOON)
+        end
     end
 end
 
 function Bond.Pet(act)
     local cat, player = act.target, act.doer
-    if not IsYuna(player) or not cat or not cat:IsValid() or cat.prefab ~= "catcoon"
+    if not IsLivingPlayer(player) or not cat or not cat:IsValid() or cat.prefab ~= "catcoon"
         or cat._yuna_pilot or cat:IsInLimbo() or cat.components.health:IsDead()
         or not cat:IsNear(player, 3) or not Bond.CanDistract(cat) then return false end
     local sleeper = cat.components.sleeper
     local is_sleeping = (sleeper ~= nil and sleeper:IsAsleep())
         or (cat.sg ~= nil and cat.sg:HasStateTag("sleeping"))
     if is_sleeping then
-        if Bond.IsOtherOwner(cat, player) then return false end
+        if not IsYuna(player) or Bond.IsOtherOwner(cat, player) then return false end
         local follower = cat.components.follower
         if (follower:GetLeader() and follower:GetLeader() ~= player)
             or (follower.cached_player_leader_userid and follower.cached_player_leader_userid ~= player.userid) then
@@ -552,6 +580,22 @@ function Bond.Pet(act)
         return true
     end
     if cat.sg:HasAnyStateTag("busy", "frozen", "panic", "sleeping") then return false end
+    local bond = cat._yuna_bond
+    if bond and bond.owner and Bond.IsOtherOwner(cat, player) then
+        if not CanGuestPet(cat) then return false end
+        if cat.components.combat.target then cat.components.combat:DropTarget() end
+        cat.components.locomotor:Clear()
+        cat:ForceFacePoint(player.Transform:GetWorldPosition())
+        local owner_rec = bond.players and bond.players[bond.owner]
+        cat.sg:GoToState(((owner_rec and owner_rec.trust) or 100) < 40 and "hiss" or "pawground")
+        local day = TheWorld.state.cycles
+        local gp = cat._yuna_guest_pet
+        local count = (gp ~= nil and gp.day == day) and (gp.count or 0) or 0
+        cat._yuna_guest_pet = { day = day, count = count + 1 }
+        UpdatePetTag(cat)
+        return true
+    end
+    if not IsYuna(player) then return false end
     local record = GetRecord(cat, player)
     if not record or Bond.IsOtherOwner(cat, player) or
         (record.trust < PET_TRUST and not cat._yuna_bond.owner) then

@@ -83,7 +83,7 @@ def run(server_dir, snapshot, mode, duration, scenario, source, fixture, seed=No
     (master / "server.ini").write_text(
         f"[NETWORK]\nserver_port = {port}\n[STEAM]\nsteam_master_server_port = {steam_port}\n"
         f"steam_authentication_port = {auth_port}\n")
-    enabled = "false" if mode == "off" else "true"
+    enabled = "false" if mode == "off" else (f'"{mode}"' if mode in ("light", "medium", "high") else '"medium"')
     (master / "modoverrides.lua").write_text(
         f"return {{yuna_nekomimi={{enabled=true,configuration_options={{CATCOON_LONG_FOLLOW={enabled}}}}}}}")
     if seed is None:
@@ -151,7 +151,7 @@ def run(server_dir, snapshot, mode, duration, scenario, source, fixture, seed=No
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("probe", "off", "on"))
+    parser.add_argument("mode", choices=("probe", "off", "on", "light", "medium", "high"))
     parser.add_argument("--scenario", default="bay", choices=("bay", "control", "load", "probe", "functional", "save", "reload", "roundtrip", "trace", "retreat-probe", "retreat-fixed", "seed-bay", "retreat-only"))
     parser.add_argument("--seconds", type=int, default=50)
     parser.add_argument("--snapshot", type=Path, default=CACHE / "save")

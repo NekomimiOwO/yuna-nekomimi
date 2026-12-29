@@ -277,3 +277,381 @@ end
 Routes.Cancel(p3_long)
 Land = prev_land_p3
 print(("OK: 280-tile corridor collapsed to %d waypoints (<= 24u dry legs)"):format(#pts))
+
+-- Giant-detour regression: progress resets retry counters; small clear retarget keeps route;
+-- large retarget across regions clears tiles_failed and replans.
+Land = function(x, z) return z >= 60 or x < -10 or x > 10 end
+cat.position = Vector3(-30, 0, 0)
+owner.position = Vector3(30, 0, 0)
+local detour_travel = Start()
+for _ = 1, 40 do
+    if detour_travel.follow_route and detour_travel.follow_route.points then break end
+    Step(detour_travel, .5)
+end
+local ds = detour_travel.follow_route
+assert(ds.points and #ds.points > 1)
+local kept_points = ds.points
+ds.attempts, ds.edge_retries, ds.tiles_failed = 2, 3, true
+ds.plan_goal = Vector3(30, 0, 0)
+ds.plan_start = Vector3(-30, 0, 0)
+-- 20u move with clear line must NOT discard active route.
+owner.position = Vector3(50, 0, 0)
+time = time + 1.0
+Routes.Step(cat, detour_travel, owner)
+assert(ds.points == kept_points and ds.tiles_failed == true, "20u clear move should keep active route")
+-- Advancing a waypoint >= 24u from plan_start resets retry budget and tiles_failed.
+local wp1 = ds.points[ds.index].point
+cat.position = Vector3(wp1.x, 0, wp1.z)
+ds.plan_start = Vector3(wp1.x - 25, 0, wp1.z)
+time = time + .1
+Routes.Step(cat, detour_travel, owner)
+assert(ds.attempts == 0 and ds.edge_retries == 0 and ds.tiles_failed == nil, "24u progress must reset retry counters")
+-- 72u move to a different region (blocked from cat) triggers retarget and clears tiles_failed.
+cat.position = Vector3(-30, 0, 0)
+ds.anchor = cat.position
+ds.tiles_failed = true
+ds.plan_goal = Vector3(30, 0, 72)
+owner.position = Vector3(30, 0, 0)
+time = time + 1.0
+Routes.Step(cat, detour_travel, owner)
+assert(ds.points == nil and ds.plan == true and ds.tiles_failed == nil, "32u+ blocked retarget must clear tiles_failed and replan")
+Routes.Cancel(detour_travel)
+print("OK: giant-detour retarget threshold, tiles_failed clear, and 24u progress counter reset")
+
+-- Coastal overhang Follow regression: passable grass overhang (not a land tile)
+-- right next to dry land must still accept Follow and CanArrive, while ocean stays blocked.
+local prev_is_land = TheWorld.Map.IsLandTileAtPoint
+local prev_is_pass = TheWorld.Map.IsPassableAtPoint
+local prev_pf_clear = TheWorld.Pathfinder.IsClear
+local overhang_pt = Vector3(11.0, 0, -15.4) -- 0.6u off dry land at z=-16, x>10
+local function OnOverhang(x, z)
+    return x >= 10.5 and x <= 11.5 and z >= -16 and z <= -14.8
+end
+TheWorld.Map.IsLandTileAtPoint = function(_, x, y, z)
+    return (z >= 60 or x < -10 or x > 10) and not OnOverhang(x, z)
+end
+TheWorld.Map.IsPassableAtPoint = function(_, x, y, z)
+    return (z >= 60 or x < -10 or x > 10) or OnOverhang(x, z)
+end
+TheWorld.Pathfinder.IsClear = function(_, x, y, z, tx, ty, tz)
+    for i = 0, 40 do
+        local t = i / 40
+        local px, pz = x + (tx - x) * t, z + (tz - z) * t
+        if not ((pz >= 60 or px < -10 or px > 10) or OnOverhang(px, pz)) then return false end
+    end
+    return true
+end
+cat.position = Vector3(20, 0, -25)
+owner.position = Vector3(overhang_pt.x, 0, overhang_pt.z)
+local oh_travel = {}
+local oh_pt, oh_blocked
+for _ = 1, 10 do
+    time = time + .5
+    oh_pt, oh_blocked = Routes.Step(cat, oh_travel, owner)
+    assert(not oh_blocked, "coastal overhang must NOT be rejected as blocked")
+    if oh_pt then break end
+end
+assert(oh_pt ~= nil)
+assert(Routes.CanArrive(cat, owner), "CanArrive must accept coastal overhang on same side")
+-- Ocean point (not passable) must still block.
+owner.position = Vector3(0, 0, 0)
+local oc_travel = {}
+time = time + .5
+local oc_pt, oc_blocked = Routes.Step(cat, oc_travel, owner)
+assert(oc_pt == nil and oc_blocked)
+-- Strict DrySegment stepping off overhang onto dry land passes.
+assert(Routes.DrySegment(overhang_pt, Vector3(11.0, 0, -18.0)))
+Routes.Cancel(oh_travel)
+Routes.Cancel(oc_travel)
+TheWorld.Map.IsLandTileAtPoint = prev_is_land
+TheWorld.Map.IsPassableAtPoint = prev_is_pass
+TheWorld.Pathfinder.IsClear = prev_pf_clear
+print("OK: coastal overhang accepted for Follow/CanArrive/DrySegment step-off, ocean still blocked")
+
+-- Strict PlanRegions + Portal + TileBridge regression: cove blocks straight line between centers.
+local prev_tc = TheWorld.Map.GetTileCoordsAtPoint
+local prev_tcenter = TheWorld.Map.GetTileCenterPoint
+local saved_nodes = TheWorld.topology.nodes
+local saved_land = Land
+-- Two regions linked with a pond at (0, 20) blocking the direct center-to-center line.
+local bridge_nodes = {
+    { x = -20, y = 20, neighbours = { 2 }, validedges = {} },
+    { x = 20, y = 20, neighbours = { 1 }, validedges = {} },
+}
+TheWorld.topology.nodes = bridge_nodes
+Land = function(x, z)
+    return not (x >= -6 and x <= 6 and z >= 12 and z <= 28)
+end
+local strict_travel = { kind = "home" }
+Routes.RestrictMovement(cat, strict_travel)
+cat.position = Vector3(-20, 0, 20)
+local goal_pt = Vector3(20, 0, 20)
+local got_bridge = false
+for _ = 1, 60 do
+    time = time + .3
+    local wp = Routes.Step(cat, strict_travel, goal_pt, true)
+    if wp and strict_travel.follow_route.points then
+        got_bridge = true
+        break
+    end
+end
+assert(got_bridge, "strict PlanRegions + TileBridge must detour around pond between centers")
+local pprev = cat.position
+for _, wp in ipairs(strict_travel.follow_route.points) do
+    assert(Routes.DrySegment(pprev, wp.point), "strict bridge segment must stay dry")
+    pprev = wp.point
+end
+Routes.Cancel(strict_travel)
+TheWorld.topology.nodes = saved_nodes
+TheWorld.Map.GetTileCoordsAtPoint = prev_tc
+TheWorld.Map.GetTileCenterPoint = prev_tcenter
+Land = saved_land
+print("OK: strict PlanRegions + TileBridge detours cleanly around pond")
+
+-- Frame-pump & >120u TilePlan skip regression.
+local prev_frames, prev_periodic = FRAMES, TheWorld.DoPeriodicTask
+local active_tasks = {}
+FRAMES = 1 / 30
+TheWorld.DoPeriodicTask = function(_, period, fn)
+    local t = { period = period, fn = fn, cancelled = false }
+    t.Cancel = function(self) self.cancelled = true end
+    active_tasks[#active_tasks + 1] = t
+    return t
+end
+local far_nodes = {
+    { x = -80, y = 0, neighbours = { 2 } },
+    { x = -80, y = 80, neighbours = { 1, 3 } },
+    { x = 80, y = 80, neighbours = { 2, 4 } },
+    { x = 80, y = 0, neighbours = { 3 } },
+}
+local orig_nodes_fp = TheWorld.topology.nodes
+local orig_land_fp = Land
+TheWorld.topology.nodes = far_nodes
+Land = function(x, z) return z >= 60 or x < -10 or x > 10 end
+cat.position = Vector3(-80, 0, 0) -- 160u (>120u) from owner
+owner.position = Vector3(80, 0, 0)
+local fp_travel = { follow_route = { last_progress = time, attempts = 0, plan = true } }
+time = time + .1
+Routes.Step(cat, fp_travel, owner)
+assert(#active_tasks == 1 and active_tasks[1].period == FRAMES, "expected FRAMES periodic pump task")
+-- Pump frames without calling Routes.Step until task self-cancels.
+for _ = 1, 20 do
+    time = time + FRAMES
+    if not active_tasks[1].cancelled then active_tasks[1].fn() end
+end
+assert(active_tasks[1].cancelled, "pump task must self-cancel when plan finishes")
+local fp_wp = Routes.Step(cat, fp_travel, owner)
+assert(fp_wp ~= nil and fp_travel.follow_route.method == "regions", "160u route must skip TilePlan and use regions")
+Routes.Cancel(fp_travel)
+-- Also verify Cancel stops an in-flight pump task.
+TUNING = TUNING or {}
+local prev_speed_lt = TUNING.YUNA_CATCOON_ROUTE_SPEED
+TUNING.YUNA_CATCOON_ROUTE_SPEED = "light"
+local fp_travel2 = { follow_route = { last_progress = time, attempts = 0, plan = true } }
+time = time + .1
+Routes.Step(cat, fp_travel2, owner)
+assert(#active_tasks == 2 and not active_tasks[2].cancelled)
+Routes.Cancel(fp_travel2)
+assert(active_tasks[2].cancelled, "Routes.Cancel must cancel active pump task")
+
+-- last_touch regression: >2.2s strict Retreat job survives when FRAMES pump runs
+-- BEFORE Routes.Step on the exact same timestamp (last_slice == now).
+local orig_land_lt = Land
+local orig_nodes_lt = TheWorld.topology.nodes
+Land = function(x, z)
+    if x >= -2 and x <= 2 and z >= -180 and z <= 136 then return false end
+    return true
+end
+TheWorld.topology.nodes = {
+    { x = -40, y = 0, neighbours = { 2 } },
+    { x = -40, y = 144, neighbours = { 1, 3 } },
+    { x = 40, y = 144, neighbours = { 2, 4 } },
+    { x = 40, y = 0, neighbours = { 3 } },
+}
+local long_retreat = { kind = "home" }
+Routes.RestrictMovement(cat, long_retreat)
+cat.position = Vector3(-40, 0, 0)
+local long_goal = Vector3(40, 0, 0)
+time = time + .1
+local t0 = time
+local lt_wp = Routes.Step(cat, long_retreat, long_goal, true)
+assert(lt_wp == nil and #active_tasks == 3)
+local lt_task = active_tasks[3]
+for frame = 1, 200 do
+    time = time + FRAMES
+    if not lt_task.cancelled then lt_task.fn() end
+    if frame % 8 == 0 then
+        lt_wp = Routes.Step(cat, long_retreat, long_goal, true)
+        if lt_wp then break end
+    end
+end
+assert(lt_wp ~= nil, "strict >2.2s FRAMES-pumped retreat must complete instead of expiring")
+assert(time - t0 > 2.2, "expected regression job to run >2.2s, got " .. tostring(time - t0))
+assert(long_retreat.follow_route.attempts == 1, "active job must not be killed/restarted, got attempts=" .. tostring(long_retreat.follow_route.attempts))
+assert(lt_task.cancelled, "pump task must self-cancel when retreat plan completes")
+Routes.Cancel(long_retreat)
+
+-- Same strict detour under "high" preset must finish in <1.0s.
+TUNING.YUNA_CATCOON_ROUTE_SPEED = "high"
+local high_retreat = { kind = "home" }
+Routes.RestrictMovement(cat, high_retreat)
+cat.position = Vector3(-40, 0, 0)
+time = time + .1
+local t0_high = time
+local high_wp = Routes.Step(cat, high_retreat, long_goal, true)
+assert(high_wp == nil and #active_tasks == 4)
+local high_task = active_tasks[4]
+for frame = 1, 60 do
+    time = time + FRAMES
+    if not high_task.cancelled then high_task.fn() end
+    if high_task.cancelled then
+        high_wp = Routes.Step(cat, high_retreat, long_goal, true)
+        if high_wp then break end
+    end
+end
+assert(high_wp ~= nil, "high-preset strict retreat must complete")
+assert(time - t0_high < 1.0, "expected high-preset retreat <1.0s, got " .. tostring(time - t0_high))
+assert(high_retreat.follow_route.attempts == 1)
+assert(high_task.cancelled)
+Routes.Cancel(high_retreat)
+TUNING.YUNA_CATCOON_ROUTE_SPEED = prev_speed_lt
+TheWorld.topology.nodes = orig_nodes_lt
+Land = orig_land_lt
+
+TheWorld.topology.nodes = orig_nodes_fp
+Land = orig_land_fp
+FRAMES = prev_frames
+TheWorld.DoPeriodicTask = prev_periodic
+print("OK: >120u skips TilePlan to regions, FRAMES pump completes (>2.2s last_touch safe) and cancels cleanly")
+
+-- C++-first Pathfinder:SubmitSearch, fallback, mid-trip handoff, and handle cleanup.
+do
+    local pf = TheWorld.Pathfinder
+    local prev_sub, prev_st, prev_res, prev_kill = pf.SubmitSearch, pf.GetSearchStatus, pf.GetSearchResult, pf.KillSearch
+    local prev_clear = pf.IsClear
+    local prev_frames_c, prev_periodic_c = FRAMES, TheWorld.DoPeriodicTask
+    local prev_land_c, prev_nodes_c = Land, TheWorld.topology.nodes
+    local prev_speed_c = TUNING and TUNING.YUNA_CATCOON_ROUTE_SPEED
+    TUNING = TUNING or {}
+    TUNING.YUNA_CATCOON_ROUTE_SPEED = "high"
+    FRAMES = 1 / 30
+    local tasks_c = {}
+    TheWorld.DoPeriodicTask = function(_, period, fn)
+        local t = { period = period, fn = fn, cancelled = false }
+        t.Cancel = function(self) self.cancelled = true end
+        tasks_c[#tasks_c + 1] = t
+        return t
+    end
+    local next_h, killed, searches = 1, {}, {}
+    local mode = "found"
+    local found_steps = nil
+    pf.SubmitSearch = function(_, x0, y0, z0, x1, y1, z1)
+        local h = next_h
+        next_h = next_h + 1
+        searches[h] = { polls = 0, mode = mode, x0 = x0, z0 = z0, x1 = x1, z1 = z1, steps = found_steps }
+        return h
+    end
+    pf.GetSearchStatus = function(_, h)
+        local s = searches[h]
+        s.polls = s.polls + 1
+        if s.mode == "hang" then return 0 end
+        if s.polls < 2 then return 0 end
+        return s.mode == "found" and 1 or 2
+    end
+    pf.GetSearchResult = function(_, h)
+        local s = searches[h]
+        if s.steps then return { steps = s.steps } end
+        return { steps = { { x = s.x0, y = 0, z = s.z0 }, { x = (s.x0 + s.x1) * .5, y = 0, z = 40 }, { x = s.x1, y = 0, z = s.z1 } } }
+    end
+    pf.KillSearch = function(_, h)
+        killed[h] = true
+    end
+    Land = function(x, z) return z >= 60 or x < -10 or x > 10 end
+    TheWorld.topology.nodes = {
+        { x = -80, y = 0, neighbours = { 2 } },
+        { x = -80, y = 80, neighbours = { 1, 3 } },
+        { x = 80, y = 80, neighbours = { 2, 4 } },
+        { x = 80, y = 0, neighbours = { 3 } },
+    }
+    -- 1. C++ FOUNDPATH bypasses Lua planning entirely.
+    cat.position = Vector3(-20, 0, 0)
+    owner.position = Vector3(20, 0, 0)
+    mode = "found"
+    local c1 = {}
+    time = time + .1
+    assert(Routes.Step(cat, c1, owner, true) == nil)
+    local t1 = tasks_c[#tasks_c]
+    for _ = 1, 4 do
+        time = time + FRAMES
+        if not t1.cancelled then t1.fn() end
+    end
+    assert(t1.cancelled and killed[1], "FOUNDPATH must kill handle and cancel task")
+    local wp1 = Routes.Step(cat, c1, owner, true)
+    assert(wp1 and c1.follow_route.method == "cpp", "expected method=cpp on FOUNDPATH")
+    assert(c1.follow_route.attempts == 0, "C++ path must not invoke Lua planner")
+    Routes.Cancel(c1)
+
+    -- 2. C++ FAILED kills handle and immediately starts Lua planner (no STALL_TIME wait).
+    cat.position = Vector3(-80, 0, 0)
+    owner.position = Vector3(80, 0, 0)
+    mode = "failed"
+    local c2 = {}
+    time = time + .1
+    assert(Routes.Step(cat, c2, owner, false) == nil)
+    local t2 = tasks_c[#tasks_c]
+    for _ = 1, 10 do
+        time = time + FRAMES
+        if not t2.cancelled then t2.fn() end
+    end
+    assert(killed[2] and c2.follow_route.plan == true and c2.follow_route.attempts == 1,
+        "FAILED must kill handle and start Lua plan immediately")
+    for _ = 1, 30 do
+        time = time + FRAMES
+        for _, t in ipairs(tasks_c) do
+            if not t.cancelled then t.fn() end
+        end
+    end
+    local wp2 = Routes.Step(cat, c2, owner, false)
+    assert(wp2 and c2.follow_route.method == "regions", "fallback must produce regions route")
+
+    -- 3. Mid-trip handoff swaps regions -> cpp in the background without stopping.
+    mode = "found"
+    found_steps = {
+        { x = -80, y = 0, z = 0 },
+        { x = 0, y = 0, z = 65 },
+        { x = 80, y = 0, z = 0 },
+    }
+    time = time + 1.0 -- trigger SAMPLE_PERIOD inside 220u
+    local wp_mid = Routes.Step(cat, c2, owner, false)
+    assert(wp_mid ~= nil, "Catcoon must keep walking during background C++ handoff")
+    assert(c2.follow_route.cpp_probe ~= nil, "expected background handoff probe")
+    local t_ho = c2.follow_route.cpp_probe.task
+    for _ = 1, 4 do
+        time = time + FRAMES
+        if not t_ho.cancelled then t_ho.fn() end
+    end
+    assert(t_ho.cancelled and killed[3])
+    local wp_after = Routes.Step(cat, c2, owner, false)
+    assert(wp_after ~= nil and c2.follow_route.method == "cpp", "handoff must switch method to cpp seamlessly")
+    Routes.Cancel(c2)
+
+    -- 4. Cancel during in-flight STATUS_CALCULATING kills handle and cancels task.
+    cat.position = Vector3(-20, 0, 0)
+    owner.position = Vector3(20, 0, 0)
+    mode = "hang"
+    found_steps = nil
+    local c4 = {}
+    time = time + .1
+    assert(Routes.Step(cat, c4, owner, true) == nil)
+    local h4 = c4.follow_route.cpp_probe.handle
+    local t4 = c4.follow_route.cpp_probe.task
+    Routes.Cancel(c4)
+    assert(t4.cancelled and killed[h4], "Routes.Cancel must cancel task and kill in-flight C++ handle")
+
+    pf.SubmitSearch, pf.GetSearchStatus, pf.GetSearchResult, pf.KillSearch = prev_sub, prev_st, prev_res, prev_kill
+    pf.IsClear = prev_clear
+    FRAMES, TheWorld.DoPeriodicTask = prev_frames_c, prev_periodic_c
+    Land, TheWorld.topology.nodes = prev_land_c, prev_nodes_c
+    TUNING.YUNA_CATCOON_ROUTE_SPEED = prev_speed_c
+    print("OK: C++ SubmitSearch first, immediate Lua fallback, mid-trip handoff, and handle cleanup")
+end

@@ -12,6 +12,9 @@ local Panel = Class(Screen, function(self, guid, trust, care, hungry, personalit
         { text = L.collar_close, cb = function() TheFrontEnd:PopScreen(self) end },
     }))
     local sent = false
+    local STANCE_COOLDOWN = 0.2
+    local last_stance_at = -1
+    local current_order = order
     local function Dispatch(action, value)
         if TheWorld ~= nil and ThePlayer ~= nil and ThePlayer:IsValid() then
             local rpc = GetModRPC("yuna_catcoon", "command")
@@ -32,7 +35,9 @@ local Panel = Class(Screen, function(self, guid, trust, care, hungry, personalit
         return btn
     end
     local function Label(text, y, size)
-        dialog:AddChild(Text(CHATFONT, size, text, UICOLOURS.WHITE)):SetPosition(0, y)
+        local widget = dialog:AddChild(Text(CHATFONT, size, text, UICOLOURS.WHITE))
+        widget:SetPosition(0, y)
+        return widget
     end
     local field = dialog:AddChild(TEMPLATES.StandardSingleLineTextEntry("", 310, 44, CHATFONT, 27,
         L.collar_name_hint))
@@ -50,13 +55,49 @@ local Panel = Class(Screen, function(self, guid, trust, care, hungry, personalit
     local mode = hunt == "support" and "support" or (hunt == "hunt" or hunt == true) and "hunt" or "peace"
     local NEXT_MODE = { peace = "support", support = "hunt", hunt = "peace" }
     local next_mode = NEXT_MODE[mode]
-    Label((L["collar_short_" .. personality] or L.collar_short_none) .. "  •  "
-        .. (L["collar_" .. order] or L.collar_follow) .. " / " .. L["collar_" .. mode], 18, 23)
+    local function FormatModeLine(current_mode)
+        return (L["collar_short_" .. personality] or L.collar_short_none) .. "  •  "
+            .. (L["collar_" .. current_order] or L.collar_follow) .. " / " .. L["collar_" .. current_mode]
+    end
+    local status_label = Label(FormatModeLine(mode), 18, 23)
     Button(L.collar_follow, -182, -34, function() Send("follow") end, 170, 52)
     Button(L.collar_stay, 0, -34, function() Send("stay") end, 170, 52)
     Button(L.collar_free, 182, -34, function() Send("free") end, 170, 52)
     Button(L.collar_home, -98, -92, function() Send("home") end, 180, 52)
-    Button(L["collar_" .. next_mode], 98, -92, function() Send(next_mode) end, 180, 52)
+    local mode_btn
+    local function ApplyState(new_mode, new_order)
+        mode = new_mode
+        if new_order ~= nil then current_order = new_order end
+        next_mode = NEXT_MODE[mode]
+        if status_label and status_label.SetString then
+            status_label:SetString(FormatModeLine(mode))
+        end
+        if mode_btn and mode_btn.SetText then
+            mode_btn:SetText(L["collar_" .. next_mode])
+        end
+    end
+    mode_btn = Button(L["collar_" .. next_mode], 98, -92, function()
+        if sent then return end
+        local now = GetTime and GetTime() or 0
+        if last_stance_at >= 0 and now - last_stance_at < STANCE_COOLDOWN then return end
+        last_stance_at = now
+        local chosen = next_mode
+        Dispatch(chosen)
+        ApplyState(chosen)
+    end, 180, 52)
+    self.SyncState = function(panel, target_guid, new_mode, new_order)
+        if target_guid ~= guid then return end
+        if new_mode == "close" then
+            if not sent then
+                sent = true
+                TheFrontEnd:PopScreen(panel)
+            end
+            return
+        end
+        if new_mode == "peace" or new_mode == "support" or new_mode == "hunt" then
+            ApplyState(new_mode, new_order)
+        end
+    end
     self._yuna_notify_close = function()
         if sent then return end
         sent = true

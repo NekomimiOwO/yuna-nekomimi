@@ -456,6 +456,16 @@ local function CleanName(name)
     return name
 end
 
+local STANCE_SERVER_COOLDOWN = 0.15
+
+local function SyncPanelMode(player, guid, mode, order)
+    if not (player and player.userid and SendModRPCToClient and GetClientModRPC) then return end
+    local rpc = GetClientModRPC("yuna_catcoon", "menu_sync")
+    if rpc ~= nil then
+        SendModRPCToClient(rpc, player.userid, guid, mode, order)
+    end
+end
+
 function Companion.Command(player, guid, command, text)
     if type(guid) ~= "number" or type(command) ~= "string" then return end
     local cat = Ents[guid]
@@ -465,8 +475,13 @@ function Companion.Command(player, guid, command, text)
         end
         return
     end
+    local is_stance = command == "hunt" or command == "support" or command == "peace"
     if cat and cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
-        ClearMenuWait(cat)
+        if is_stance then
+            cat._yuna_menu_wait.until_time = GetTime() + MENU_HOLD_SECONDS
+        else
+            ClearMenuWait(cat)
+        end
     end
     local profile = cat and Profile(cat)
     if command == "retreat" or (command == "follow" and cat and Bond.IsYuna(player) and not player._yuna_burrow
@@ -489,6 +504,18 @@ function Companion.Command(player, guid, command, text)
         Companion.Refresh(cat)
         Say(player, profile.name and L.collar_name_done or L.collar_name_clear)
         return
+    end
+    if is_stance then
+        if not profile or not CanUse(cat, player) or cat._yuna_move then
+            SyncPanelMode(player, guid, "close")
+            return
+        end
+        local now = GetTime()
+        if player._yuna_stance_at and now - player._yuna_stance_at < STANCE_SERVER_COOLDOWN then
+            SyncPanelMode(player, guid, CombatMode(profile), profile.order)
+            return
+        end
+        player._yuna_stance_at = now
     end
     if not profile or not CanUse(cat, player) or cat._yuna_move then return end
     if command == "pet" then
@@ -514,6 +541,7 @@ function Companion.Command(player, guid, command, text)
             cat._yuna_self_defense = nil
             cat.components.combat:DropTarget()
         end
+        SyncPanelMode(player, guid, CombatMode(profile), profile.order)
         return
     end
     if command == "home" then
@@ -1480,10 +1508,12 @@ MoveTravel = function(cat, travel, point)
     end
 end
 
+local AvoidEnemyOnRoute
+
 local function StepRetreatRoute(cat, travel, target)
     FollowRoute.RestrictMovement(cat, travel)
     local point, blocked = FollowRoute.Step(cat, travel, target, true)
-    if point then MoveTravel(cat, travel, point) end
+    if point then MoveTravel(cat, travel, AvoidEnemyOnRoute(cat, travel, point, true)) end
     local owner = blocked and GetTravelOwner(cat)
     if owner then Say(owner, L.collar_retreat_blocked:format(Profile(cat).name or L.collar_catcoon)) end
 end
@@ -1561,8 +1591,8 @@ StepTravel = function(cat)
     if not cat:IsNear(owner, travel.forced and 6 or 4) or (extended_follow and not FollowRoute.CanArrive(cat, owner)) then
         if extended_follow then
             local point, blocked = FollowRoute.Step(cat, travel, owner)
-            if point then MoveTravel(cat, travel, point) end
-            if blocked then Say(owner, L.collar_follow_blocked:format(Profile(cat).name or L.collar_catcoon)) end
+            if point then MoveTravel(cat, travel, AvoidEnemyOnRoute(cat, travel, point, false)) end
+            if blocked and not travel.auto then Say(owner, L.collar_follow_blocked:format(Profile(cat).name or L.collar_catcoon)) end
         else
             MoveTravel(cat, travel, owner:GetPosition())
         end
@@ -1605,6 +1635,48 @@ local function DetourHome(cat)
     end
 end
 
+AvoidEnemyOnRoute = function(cat, travel, dest, strict)
+    if not TUNING.YUNA_CATCOON_LONG_FOLLOW or not dest or not TheSim or not TheSim.FindEntities then
+        return dest
+    end
+    local from = cat:GetPosition()
+    local dx, dz = dest.x - from.x, dest.z - from.z
+    local length = math.sqrt(dx * dx + dz * dz)
+    if length < 1 then return dest end
+    local owner = GetTravelOwner(cat)
+    local threats = TheSim:FindEntities(from.x, 0, from.z, 8, { "_combat" }, { "INLIMBO", "player", "companion", "FX", "NOCLICK" })
+    local best, best_dsq, best_pos, best_radius
+    for _, ent in ipairs(threats) do
+        if ent ~= cat and ent.IsValid and ent:IsValid()
+            and ent.components.health and not ent.components.health:IsDead() then
+            local target = ent.components.combat and ent.components.combat.target
+            if ent:HasAnyTag("hostile", "monster", "epic") or target == cat or (owner and target == owner) then
+                local pos = ent:GetPosition()
+                local radius = ent:HasTag("epic") and 5.5 or 4.0
+                local distance, along = SegmentDistanceSq(from, dest, pos)
+                if along > 0 and along < 1 and distance < radius * radius and cat:IsNear(ent, radius + 3) then
+                    local dsq = from:DistSq(pos)
+                    if not best_dsq or dsq < best_dsq then
+                        best, best_dsq, best_pos, best_radius = ent, dsq, pos, radius
+                    end
+                end
+            end
+        end
+    end
+    if not best then return dest end
+    local px, pz = -dz / length, dx / length
+    local side = ((best_pos.x - from.x) * px + (best_pos.z - from.z) * pz) >= 0 and -1 or 1
+    local step = best_radius + 1.5
+    for _, sign in ipairs({ side, -side }) do
+        local point = Vector3(from.x + px * step * sign, 0, from.z + pz * step * sign)
+        if TheWorld.Map:IsPassableAtPoint(point:Get()) and ClearPath(from, point)
+            and (not strict or TheWorld.Map:IsLandTileAtPoint(point:Get())) then
+            return point
+        end
+    end
+    return dest
+end
+
 SurfaceOrder = function(player, command, expected)
     if (command ~= "follow" and command ~= "retreat" and command ~= "free") or not Bond.IsYuna(player) or player._yuna_burrow
         or TheWorld:HasTag("cave") then return end
@@ -1623,7 +1695,17 @@ SurfaceOrder = function(player, command, expected)
     local travel = cat._yuna_travel
     local rally = ActiveRally(cat)
     if command == "follow" and travel and travel.kind == "follow" then
-        if TUNING.YUNA_CATCOON_LONG_FOLLOW and FollowRoute.Retry(travel, player) then
+        if travel.auto then
+            travel.auto = nil
+            if TUNING.YUNA_CATCOON_LONG_FOLLOW and FollowRoute.Retry(travel, player) then
+                player._yuna_surface_order_at = now
+                Say(player, L.collar_call_say:format(Profile(cat).name or L.collar_catcoon))
+                StepTravel(cat)
+            elseif travel.follow_route and travel.follow_route.wait_goal then
+                player._yuna_surface_order_at = now
+                Say(player, L.collar_follow_blocked:format(Profile(cat).name or L.collar_catcoon))
+            end
+        elseif TUNING.YUNA_CATCOON_LONG_FOLLOW and FollowRoute.Retry(travel, player) then
             player._yuna_surface_order_at = now
             Say(player, L.collar_call_say:format(Profile(cat).name or L.collar_catcoon))
             StepTravel(cat)
@@ -1742,6 +1824,70 @@ function Companion.SurfaceOrder(player, command)
     return SurfaceOrder(player, command)
 end
 
+local function MaybeAutoFollowTravel(cat)
+    if not TUNING.YUNA_CATCOON_LONG_FOLLOW or TheWorld:HasTag("cave") then
+        if cat then cat._yuna_follow_stall = nil end
+        return false
+    end
+    local bond = cat and cat._yuna_bond
+    local profile = bond and bond.collar
+    if not profile or profile.order ~= "follow" or profile.shelter
+        or cat._yuna_travel or cat._yuna_pilot or cat._yuna_move or cat._yuna_den_home
+        or cat._yuna_homebound or cat._yuna_cover or cat._yuna_menu_wait
+        or bond.retreating or EvadeTarget(cat) ~= nil or IsEnteringHome(cat)
+        or cat._yuna_duel_target or (cat.components.combat and cat.components.combat.target)
+        or (cat.components.sleeper and cat.components.sleeper:IsAsleep())
+        or (cat.sg and cat.sg:HasStateTag("busy")) then
+        if cat then cat._yuna_follow_stall = nil end
+        return false
+    end
+    local owner = cat.components.follower and cat.components.follower:GetLeader()
+    if not (owner and owner:IsValid() and Bond.IsYuna(owner) and owner.userid == bond.owner) then
+        owner = nil
+        for _, player in ipairs(AllPlayers) do
+            if player.userid == bond.owner and Bond.IsYuna(player) then
+                owner = player
+                break
+            end
+        end
+    end
+    if not owner or not owner:IsValid() or owner._yuna_burrow or owner:HasTag("playerghost")
+        or not (owner.components.health and not owner.components.health:IsDead()) then
+        cat._yuna_follow_stall = nil
+        return false
+    end
+    if cat:IsNear(owner, 10) then
+        cat._yuna_follow_stall = nil
+        return false
+    end
+    local now = GetTime()
+    local stall = cat._yuna_follow_stall
+    if stall and now < stall.next_sample then return false end
+    local owner_pos = owner:GetPosition()
+    if not FollowRoute.IsLand(owner_pos) then
+        cat._yuna_follow_stall = nil
+        return false
+    end
+    local pos = cat:GetPosition()
+    if not stall or pos:DistSq(stall.anchor) >= 2.0 * 2.0 then
+        cat._yuna_follow_stall = { anchor = pos, since = now, next_sample = now + .5 }
+        return false
+    end
+    stall.next_sample = now + .5
+    if now - stall.since < 2.5 then return false end
+    local pathcaps = cat.components.locomotor and cat.components.locomotor.pathcaps
+    if pos:DistSq(owner_pos) > 36 * 36 or not FollowRoute.IsClear(pos, owner_pos, pathcaps) then
+        cat._yuna_follow_stall = nil
+        StartTravel(cat, "follow", owner)
+        cat._yuna_travel.auto = true
+        cat._yuna_travel.follow_route = { last_progress = now, attempts = 0, plan = true }
+        return true
+    end
+    return false
+end
+
+Companion.MaybeAutoFollowTravel = MaybeAutoFollowTravel
+
 function Companion.ConfigureBrain(brain)
     local cat, root = brain.inst, brain.bt.root
     local evade = WhileNode(function()
@@ -1772,7 +1918,8 @@ function Companion.ConfigureBrain(brain)
             local home = cat.components.homeseeker and cat.components.homeseeker.home
             return not home or not home:IsValid() or home:HasAnyTag("burnt", "fire")
         end
-        return order ~= nil or profile.shelter == true
+        if order ~= nil or profile.shelter == true then return true end
+        return MaybeAutoFollowTravel(cat)
     end, "Walk to the owner or shelter", ActionNode(function() StepTravel(cat) end))
     travel.parent = root
     table.insert(root.children, math.min(4, #root.children + 1), travel)
@@ -1815,6 +1962,17 @@ function Companion.ConfigureBrain(brain)
                     and (cat._yuna_travel ~= nil or cat._yuna_cover ~= nil or cat._yuna_duel_target ~= nil
                         or (cat.components.combat and cat.components.combat.target ~= nil)
                         or bond.retreating or cat._yuna_homebound) then
+                    return false
+                end
+                return cond(...)
+            end
+        elseif node.children and node.children[1]
+            and (node.children[1].name == "GoingHome" or node.children[1].name == "DepositInv")
+            and node.children[1].fn then
+            local cond = node.children[1].fn
+            node.children[1].fn = function(...)
+                local profile = Profile(cat)
+                if profile and not cat._yuna_pilot and profile.order ~= "free" then
                     return false
                 end
                 return cond(...)
@@ -1957,9 +2115,15 @@ function Companion.Attach(cat)
         end
         if CanHuntPrey(profile) and profile.order ~= "home" and not inst._yuna_homebound and not inst._yuna_move
             and not inst._yuna_fetch_ball and not inst._yuna_den_home and MenuWaitOwner(inst) == nil then
+            local owner = NearbyOwner(inst)
+            local follow_mode = profile.order == "follow"
+            if follow_mode and (not owner or not inst:IsNear(owner, 10)) then return end
+            local now = GetTime()
             return FindEntity(inst, 12, function(target)
                 return IsPrey(target) and combat:CanTarget(target)
-                    and (not IsDangerousAttacker(target) or HasHealthAdvantage(inst, target, NearbyOwner(inst)))
+                    and (target._yuna_hunt_skip_until or 0) <= now
+                    and (not follow_mode or (target.IsNear and target:IsNear(owner, 10)))
+                    and (not IsDangerousAttacker(target) or HasHealthAdvantage(inst, target, owner))
             end, { "_health" }, DO_NOT_HUNT, PREY)
         end
     end
@@ -1987,6 +2151,18 @@ function Companion.Attach(cat)
             -- retreat there, before the ordinary duel cleanup can discard it.
             inst._yuna_pending_retreat = BattleTarget(target) and target or nil
             return false
+        end
+        if not inst._yuna_pilot and target ~= inst._yuna_duel_target and IsPrey(target) then
+            local profile = Profile(inst)
+            if profile and profile.order == "follow" then
+                local id = GetOwner(inst)
+                for _, player in ipairs(AllPlayers) do
+                    if player.userid == id and Bond.IsYuna(player) and not inst:IsNear(player, 14) then
+                        target._yuna_hunt_skip_until = GetTime() + 5
+                        return false
+                    end
+                end
+            end
         end
         return not keep_target or keep_target(inst, target)
     end
@@ -2076,6 +2252,10 @@ function Companion.Attach(cat)
             return
         end
         if combat.target == nil then inst._yuna_recent_hits = nil end
+        if target and target ~= inst._yuna_duel_target and IsPrey(target)
+            and target.components and target.components.health and not target.components.health:IsDead() then
+            target._yuna_hunt_skip_until = GetTime() + 4
+        end
         SyncRetreatSpeed(inst)
         if target and target == inst._yuna_duel_target then
             inst:DoTaskInTime(0, function()

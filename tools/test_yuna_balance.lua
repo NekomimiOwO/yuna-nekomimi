@@ -734,7 +734,16 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.2.2" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.2.2-rc.1" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+do
+    local route_opt
+    for _,v in ipairs(env.configuration_options) do
+        if v.name=="CATCOON_LONG_FOLLOW" then route_opt=v end
+    end
+    assert(route_opt and route_opt.default==false and #route_opt.options==4)
+    local expected_vals={false,"light","medium","high"}
+    for i,val in ipairs(expected_vals) do assert(route_opt.options[i].data==val) end
+end
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -806,7 +815,7 @@ LanguageTranslator={
     end,
 }
 local rpc, hooks, inputs = {}, {}, {}
-function AddClientModRPCHandler(mod,name,fn) assert(mod=="yuna_catcoon" and (name=="menu" or name=="guide") and type(fn)=="function") end
+function AddClientModRPCHandler(mod,name,fn) assert(mod=="yuna_catcoon" and (name=="menu" or name=="menu_sync" or name=="guide") and type(fn)=="function") end
 RegisterInventoryItemAtlas=noop
 MOD_RPC={yuna={meditate="meditate"}}
 function GetModConfigData(name) return cfg[name] end
@@ -3399,6 +3408,7 @@ local function TestCompanionProgress()
         assert(profile.order=="stay" and not buddy._yuna_homebound)
         rpc.command(p,buddy.GUID,"hunt")
         assert(profile.hunt)
+        p._yuna_stance_at=nil
         rpc.command(p,buddy.GUID,"peace")
         assert(not profile.hunt)
         rpc.command(p,buddy.GUID,"home")
@@ -9122,3 +9132,529 @@ do
     TheWorld.HasTag = prev_has_tag
 end
 print("OK: panel Go Home starts home travel immediately when CATCOON_LONG_FOLLOW is enabled")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local prev_long = TUNING.YUNA_CATCOON_LONG_FOLLOW
+    local prev_time = GetTime
+    local prev_has_tag = TheWorld.HasTag
+    local prev_map = TheWorld.Map
+    local prev_pf = TheWorld.Pathfinder
+    local prev_players = AllPlayers
+
+    local sim_now = 100
+    GetTime = function() return sim_now end
+    local owner_land = false
+    local owner_clear = false
+    local vec_mt
+    local function mkvec(x, y, z)
+        return setmetatable({ x = x, y = y, z = z }, vec_mt)
+    end
+    vec_mt = {
+        __index = {
+            DistSq = function(a, b) return (a.x - b.x)^2 + (a.z - b.z)^2 end,
+        },
+    }
+    TheWorld.HasTag = function(_, tag) return false end
+    TheWorld.Map = {
+        IsLandTileAtPoint = function() return owner_land end,
+        IsPassableAtPoint = function() return owner_land end,
+    }
+    TheWorld.Pathfinder = {
+        IsClear = function() return owner_clear end,
+    }
+    local owner = entity("yuna")
+    owner.userid = "KU_AUTO_FOLLOW"
+    owner.IsValid = yes
+    owner.HasTag = no
+    owner.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no }
+    owner.GetPosition = function() return mkvec(30, 0, 0) end
+    owner._yuna_burrow = nil
+    AllPlayers = { owner }
+
+    local cat = entity("catcoon")
+    cat._yuna_bond = {
+        owner = owner.userid, level = 8, xp = 0,
+        players = { [owner.userid] = { trust = 95 } },
+        collar = { order = "follow", mode = "support" },
+    }
+    cat.GetPosition = function() return mkvec(0, 0, 0) end
+    cat.IsNear = function() return false end
+    cat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no }
+    cat.components.follower = { GetLeader = function() return owner end, StopFollowing = noop }
+    cat.components.combat = { target = nil }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop }
+    cat.components.locomotor = { Stop = noop, SetExternalSpeedMultiplier = noop, RemoveExternalSpeedMultiplier = noop }
+    cat.sg = { currentstate = { name = "idle" }, GoToState = noop, HasStateTag = no }
+
+    -- Disabled setting: never triggers.
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = false
+    assert(Companion.MaybeAutoFollowTravel(cat) == false)
+    assert(cat._yuna_travel == nil)
+
+    -- Enabled, owner on water: never triggers.
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = true
+    owner_land = false
+    assert(Companion.MaybeAutoFollowTravel(cat) == false)
+    assert(cat._yuna_travel == nil)
+
+    -- Enabled, owner on dry land across water: waits 2.5s stall, then auto-starts Follow planning.
+    owner_land = true
+    assert(Companion.MaybeAutoFollowTravel(cat) == false) -- starts stall timer
+    sim_now = 101.0
+    assert(Companion.MaybeAutoFollowTravel(cat) == false) -- < 2.5s
+    sim_now = 102.6
+    assert(Companion.MaybeAutoFollowTravel(cat) == true)
+    assert(cat._yuna_travel and cat._yuna_travel.kind == "follow" and cat._yuna_travel.auto == true)
+    assert(cat._yuna_travel.follow_route and cat._yuna_travel.follow_route.plan == true)
+
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = prev_long
+    GetTime = prev_time
+    TheWorld.HasTag = prev_has_tag
+    TheWorld.Map = prev_map
+    TheWorld.Pathfinder = prev_pf
+    AllPlayers = prev_players
+end
+print("OK: stalled normal Follow auto-switches to smart land routing after 2.5s")
+
+do
+    local Bond = require("yuna_catcoon_bond")
+    local prev_cycles = TheWorld.state.cycles
+    local prev_actions = ACTIONS
+    local prev_collar_cb = Bond.OnCollarChanged
+    Bond.OnCollarChanged = nil
+    ACTIONS = { YUNA_PET_CATCOON = "YUNA_PET_CATCOON" }
+    TheWorld.state.cycles = 50
+
+    local modmain_src = assert(io.open("yuna_nekomimi/modmain.lua", "r")):read("*a")
+    assert(modmain_src:find('ActionHandler(open_den, "domediumaction")', 1, true),
+        "YUNA_OPEN_DEN must use domediumaction crafting animation")
+    assert(not modmain_src:find('ActionHandler(open_den, "dig_start")', 1, true),
+        "YUNA_OPEN_DEN must no longer use dig_start")
+
+    local function make_actor(prefab, uid)
+        local p = entity(prefab)
+        p.userid = uid
+        p.IsValid = yes
+        p.HasAnyTag = no
+        p.HasTag = no
+        p._projection = nil
+        p.Transform = { GetWorldPosition = function() return 1, 0, 0 end }
+        return p
+    end
+
+    local owner = make_actor("yuna", "KU_OWNER_GP")
+    local guest_wilson = make_actor("wilson", "KU_GUEST_W")
+    local guest_yuna = make_actor("yuna", "KU_GUEST_Y")
+
+    local cat = entity("catcoon")
+    cat.prefab = "catcoon"
+    cat.IsValid = yes
+    cat.IsInLimbo = no
+    cat.IsNear = yes
+    cat:AddTag("yuna_collared")
+    cat.ForceFacePoint = noop
+    cat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    local health_stub = {
+        currenthealth = 200, maxhealth = 200, IsDead = no,
+        SetMaxHealth = function(self, v) self.maxhealth = v end,
+        SetCurrentHealth = function(self, v) self.currenthealth = v end,
+    }
+    cat.components.health = health_stub
+    cat.components.combat = {
+        target = nil, lastattacker = nil, DropTarget = noop,
+        GetLastAttackedTime = function() return 0 end,
+        SetDefaultDamage = noop, SetAttackPeriod = noop,
+    }
+    cat.components.locomotor = { Clear = noop }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop }
+    cat.components.follower = { GetLeader = function() return nil end }
+    cat.components.named = { SetName = noop }
+    local last_sg
+    cat.sg = {
+        HasStateTag = no,
+        HasAnyStateTag = no,
+        GoToState = function(_, s) last_sg = s end,
+    }
+    cat.WatchWorldState = nil
+    local owner_rec = { trust = 85, today = { day = 50, points = 4, pet = 1, seconds = 0 }, fed = 0 }
+    local bond = {
+        schema = 2,
+        owner = owner.userid,
+        collar = { order = "free", mode = "support" },
+        players = { [owner.userid] = owner_rec },
+        habits = { affectionate = 5 },
+    }
+    Bond.Restore(cat, bond)
+    assert(cat:HasTag("yuna_guest_pettable"))
+
+    -- Collect offers Pet to Wilson and guest Yuna while awake.
+    local a1, a2 = {}, {}
+    Bond.Collect(cat, guest_wilson, a1, false)
+    Bond.Collect(cat, guest_yuna, a2, false)
+    assert(#a1 == 1 and a1[1] == ACTIONS.YUNA_PET_CATCOON, "Wilson must see Pet on collared cat")
+    assert(#a2 == 1 and a2[1] == ACTIONS.YUNA_PET_CATCOON, "guest Yuna must see Pet on collared cat")
+
+    -- Sleeping: guests do NOT get Collect and cannot wake via Bond.Pet.
+    cat:AddTag("sleeping")
+    local as = {}
+    Bond.Collect(cat, guest_wilson, as, false)
+    Bond.Collect(cat, guest_yuna, as, false)
+    assert(#as == 0, "sleeping collared cat must not offer Pet/Wake to guests")
+    cat.components.sleeper.IsAsleep = yes
+    assert(Bond.Pet({ doer = guest_wilson, target = cat }) == false)
+    assert(Bond.Pet({ doer = guest_yuna, target = cat }) == false)
+    cat:RemoveTag("sleeping")
+    cat.components.sleeper.IsAsleep = no
+
+    -- 3 guest pets allowed per day; owner Trust, daily pet/points, and habits untouched.
+    assert(Bond.Pet({ doer = guest_wilson, target = cat }) == true and last_sg == "pawground")
+    assert(Bond.Pet({ doer = guest_yuna, target = cat }) == true and last_sg == "pawground")
+    owner_rec.trust = 30
+    assert(Bond.Pet({ doer = guest_wilson, target = cat }) == true and last_sg == "hiss")
+    assert(not cat:HasTag("yuna_guest_pettable"), "4th guest pet blocked by 3/day cap")
+    assert(Bond.Pet({ doer = guest_yuna, target = cat }) == false)
+    assert(owner_rec.trust == 30 and owner_rec.today.pet == 1 and owner_rec.today.points == 4
+        and bond.habits.affectionate == 5, "guest pets must not alter owner Trust, counters, or habits")
+    assert(cat:HasTag("yuna_pettable"), "owner yuna_pettable must remain unaffected by guest pet cap")
+
+    -- Next day resets guest pet cap.
+    TheWorld.state.cycles = 51
+    cat.components.health = health_stub
+    Bond.Restore(cat, bond)
+    assert(cat:HasTag("yuna_guest_pettable"))
+
+    -- Wild (uncollared) Catcoon is NOT pettable by non-Yuna guests.
+    local wild = entity("catcoon")
+    wild.prefab = "catcoon"
+    wild.IsValid = yes
+    wild.HasAnyTag = no
+    local aw = {}
+    Bond.Collect(wild, guest_wilson, aw, false)
+    assert(#aw == 0, "non-Yuna must not pet wild Catcoons")
+
+    TheWorld.state.cycles = prev_cycles
+    Bond.OnCollarChanged = prev_collar_cb
+    ACTIONS = prev_actions
+end
+print("OK: guest petting (3/day, awake-only, owner trust untouched) and domediumaction open_den")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local prev_long = TUNING.YUNA_CATCOON_LONG_FOLLOW
+    local prev_sim = TheSim
+    local prev_map = TheWorld.Map
+    local prev_pf = TheWorld.Pathfinder
+    local prev_tag = TheWorld.HasTag
+    TheWorld.HasTag = function(_, tag) return tag ~= "cave" and prev_tag and prev_tag(_, tag) or false end
+    TheWorld.Map = {
+        IsPassableAtPoint = yes,
+        IsLandTileAtPoint = yes,
+    }
+    TheWorld.Pathfinder = {
+        IsClear = yes,
+    }
+    local vec_mt
+    local function mkvec(x, y, z)
+        return setmetatable({ x = x, y = y, z = z }, vec_mt)
+    end
+    vec_mt = {
+        __index = {
+            DistSq = function(a, b) return (a.x - b.x)^2 + (a.z - b.z)^2 end,
+            Get = function(a) return a.x, a.y, a.z end,
+        },
+    }
+    local prev_vec3 = Vector3
+    Vector3 = mkvec
+    local threat_pos = mkvec(6, 0, 0.5)
+    local cat_pos = mkvec(0, 0, 0)
+    local threat = entity("spider")
+    threat.prefab = "spider"
+    threat.IsValid = yes
+    threat:AddTag("monster")
+    threat:AddTag("hostile")
+    threat:AddTag("_combat")
+    threat.components.health = { IsDead = no }
+    threat.components.combat = { target = nil }
+    threat.GetPosition = function() return threat_pos end
+    TheSim = {
+        FindEntities = function() return { threat } end,
+    }
+    local cat = entity("catcoon")
+    cat.prefab = "catcoon"
+    cat.IsValid = yes
+    cat.sg = { HasStateTag = no }
+    cat._yuna_bond = { owner = "KU_SIDESTEP", collar = { order = "follow", mode = "support" } }
+    cat.GetPosition = function() return cat_pos end
+    cat.GetDistanceSqToPoint = function(_, p) return (cat_pos.x - p.x)^2 + (cat_pos.z - p.z)^2 end
+    cat.IsNear = function(_, other, r) local op = other:GetPosition(); return (cat_pos.x - op.x)^2 + (cat_pos.z - op.z)^2 <= r * r end
+    local moved_to = nil
+    cat.components.locomotor = {
+        pathcaps = {},
+        allow_platform_hopping = true,
+        SetAllowPlatformHopping = function(self, v) self.allow_platform_hopping = v end,
+        GoToPoint = function(_, pt) moved_to = pt end,
+        Stop = function() end,
+    }
+    local goal_pt = mkvec(12, 0, 0)
+
+    -- OFF mode: zero enemy sidestep, moves straight to destination.
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = false
+    cat._yuna_travel = { kind = "spawn", point = goal_pt }
+    moved_to = nil
+    Companion._StepTravel(cat)
+    assert(moved_to and moved_to.x == 12 and moved_to.z == 0, "OFF mode must not invoke lateral enemy sidestep")
+
+    -- ON mode: threat at (6, 0.5) blocks (0, 0) -> (12, 0), so sidestep moves toward -Z (away from threat).
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = true
+    cat._yuna_travel = { kind = "spawn", point = goal_pt }
+    moved_to = nil
+    Companion._StepTravel(cat)
+    assert(moved_to and moved_to.z < -2, "ON mode must sidestep laterally away from threat, got z=" .. tostring(moved_to and moved_to.z))
+
+    -- Clear path (threat far away): moves straight to destination.
+    threat_pos = mkvec(6, 0, 20)
+    cat._yuna_travel = { kind = "spawn", point = goal_pt }
+    moved_to = nil
+    Companion._StepTravel(cat)
+    assert(moved_to and moved_to.x == 12 and moved_to.z == 0, "clear segment must go straight to destination")
+
+    Ents[threat.GUID] = nil
+    Ents[cat.GUID] = nil
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = prev_long
+    TheSim = prev_sim
+    TheWorld.Map = prev_map
+    TheWorld.Pathfinder = prev_pf
+    TheWorld.HasTag = prev_tag
+    Vector3 = prev_vec3
+end
+print("OK: lateral enemy sidestep active only when CATCOON_LONG_FOLLOW is enabled")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local prev_time, prev_find, prev_players, prev_ents = GetTime, FindEntity, AllPlayers, Ents
+    local prev_while, prev_action, prev_face, prev_runaway, prev_wander = WhileNode, ActionNode, FaceEntity, RunAway, Wander
+    local now = 500
+    GetTime = function() return now end
+
+    local cat = entity("catcoon")
+    cat.prefab = "catcoon"
+    cat.IsValid = yes
+    cat.raining = true
+    cat.components.inventory = { IsFull = yes }
+    cat.components.health = { currenthealth = 75, maxhealth = 200, IsDead = no, GetPercent = function() return 75/200 end }
+    cat.components.combat = {
+        target = nil,
+        defaultdamage = 25,
+        CalcDamage = function() return 25 end,
+        SetTarget = function(self, t) self.target = t end,
+        DoAttack = noop,
+        DropTarget = function(self) self.target = nil end,
+        CanTarget = yes,
+    }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+    cat.components.follower = { GetLeader = noop, StopFollowing = noop }
+    cat.components.named = { SetName = noop }
+    cat.components.sanityaura = {}
+    cat.AddComponent = noop
+    cat.sg = { HasStateTag = no, HasAnyStateTag = no }
+    local owner = entity("yuna")
+    owner.userid = "KU_FOLLOW_CONFLICT"
+    owner.prefab = "yuna"
+    owner:AddTag("player")
+    owner.IsValid = yes
+    owner.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no }
+    AllPlayers = { owner }
+    Ents = { [owner.GUID] = owner, [cat.GUID] = cat }
+
+    local cat_x, owner_x, prey_x = 0, 4, 6
+    local function near_fn(ax, bx, r) return math.abs(ax - bx) <= r end
+    cat.IsNear = function(_, other, r)
+        local ox = other == owner and owner_x or prey_x
+        return near_fn(cat_x, ox, r)
+    end
+    owner.IsNear = function(_, other, r)
+        local ox = other == cat and cat_x or prey_x
+        return near_fn(owner_x, ox, r)
+    end
+
+    -- 1. Native GoingHome (rain) and DepositInv (full inventory) blocked in follow/stay, allowed in wild/free.
+    local rain_cond = { name = "GoingHome", fn = function() return cat.raining end }
+    local inv_cond = { name = "DepositInv", fn = function() return cat.components.inventory:IsFull() end }
+    local rain_node = { children = { rain_cond } }
+    local inv_node = { children = { inv_cond } }
+    local brain = { inst = cat, bt = { root = { children = { rain_node, inv_node } } } }
+    WhileNode = function(fn, name, child) return { name = name, children = { { name = name, fn = fn }, child } } end
+    ActionNode = function(fn) return { fn = fn } end
+    FaceEntity = function() return {} end
+    RunAway = function() return {} end
+    Wander = function() return {} end
+    Companion.ConfigureBrain(brain)
+
+    cat._yuna_bond = nil
+    assert(rain_cond.fn() == true and inv_cond.fn() == true, "wild catcoon keeps rain/deposit GoingHome")
+    cat._yuna_bond = { owner = owner.userid, collar = { order = "follow", hunt = true } }
+    assert(rain_cond.fn() == false and inv_cond.fn() == false, "follow blocks rain/deposit GoingHome")
+    cat._yuna_bond.collar.order = "stay"
+    assert(rain_cond.fn() == false and inv_cond.fn() == false, "stay blocks rain/deposit GoingHome")
+    cat._yuna_bond.collar.order = "free"
+    assert(rain_cond.fn() == true and inv_cond.fn() == true, "free allows rain/deposit GoingHome")
+
+    -- 2. Follow + Hunt prey leash and post-drop cooldown.
+    local prey = entity("rabbit")
+    prey.prefab = "rabbit"
+    prey.IsValid = yes
+    prey:AddTag("prey")
+    prey:AddTag("smallcreature")
+    prey.components.health = { IsDead = no }
+    prey.components.combat = { defaultdamage = 0 }
+    prey.IsNear = function(_, other, r)
+        local ox = other == owner and owner_x or cat_x
+        return near_fn(prey_x, ox, r)
+    end
+    FindEntity = function(_, radius, fn)
+        if near_fn(cat_x, prey_x, radius) and fn(prey) then return prey end
+    end
+    Companion.Attach(cat)
+    cat._yuna_bond.collar.order = "follow"
+    cat._yuna_bond.collar.hunt = true
+
+    cat_x, owner_x, prey_x = 0, 4, 6
+    assert(cat.components.combat.targetfn(cat) == prey, "Follow+Hunt hunts prey near owner")
+    owner_x = 12
+    assert(cat.components.combat.targetfn(cat) == nil, "Follow+Hunt skips hunting when owner is >10u away")
+    owner_x, prey_x = 4, 15
+    assert(cat.components.combat.targetfn(cat) == nil, "Follow+Hunt skips prey >10u from owner")
+    owner_x, prey_x = 4, 6
+    cat:PushEvent("droppedtarget", { target = prey })
+    assert(cat.components.combat.targetfn(cat) == nil, "dropped live prey gets 4s cooldown")
+    now = now + 4.1
+    assert(cat.components.combat.targetfn(cat) == prey, "prey is huntable again after 4s cooldown")
+    owner_x = 16
+    assert(cat.components.combat.keeptargetfn(cat, prey) == false, "keeptargetfn drops prey when owner moves >14u away")
+    assert((prey._yuna_hunt_skip_until or 0) > now, "keeptargetfn sets skip cooldown on dropped prey")
+
+    -- Free + Hunt still hunts without nearby owner.
+    cat._yuna_bond.collar.order = "free"
+    now = now + 10
+    owner_x = 50
+    assert(cat.components.combat.targetfn(cat) == prey, "Free+Hunt hunts normally without nearby owner")
+
+    GetTime, FindEntity, AllPlayers, Ents = prev_time, prev_find, prev_players, prev_ents
+    WhileNode, ActionNode, FaceEntity, RunAway, Wander = prev_while, prev_action, prev_face, prev_runaway, prev_wander
+end
+print("OK: Follow blocks native GoingHome/DepositInv and prevents Follow+Hunt prey ping-pong")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local L = require("yuna_strings")
+    local old_screen, old_tpl, old_text, old_colors, old_rpc, old_send, old_crpc, old_csend, old_front, old_time, old_ents, old_players =
+        package.loaded["widgets/screen"], package.loaded["widgets/redux/templates"], package.loaded["widgets/text"],
+        UICOLOURS, GetModRPC, SendModRPCToServer, GetClientModRPC, SendModRPCToClient, TheFrontEnd, GetTime, Ents, AllPlayers
+    local now, pops, dispatched, synced = 200, 0, {}, {}
+    GetTime = function() return now end
+    local text_widgets, btn_widgets = {}, {}
+    UICOLOURS = { WHITE = { 1, 1, 1, 1 } }
+    package.loaded["widgets/screen"] = { _ctor = noop }
+    package.loaded["widgets/text"] = function(_, _, s)
+        local w = widget()
+        w.text = s
+        w.SetString = function(self, v) self.text = v end
+        table.insert(text_widgets, w)
+        return w
+    end
+    package.loaded["widgets/redux/templates"] = {
+        BackgroundTint = function() return widget() end,
+        ScreenRoot = function() return widget() end,
+        CurlyWindow = function() return widget() end,
+        StandardButton = function(cb, label)
+            local b = widget()
+            b.cb, b.text = cb, label
+            b.SetText = function(self, v) self.text = v end
+            btn_widgets[label] = b
+            return b
+        end,
+        StandardSingleLineTextEntry = function()
+            local f = widget()
+            f.textbox = { SetTextLengthLimit = noop, SetString = noop, GetString = function() return "" end }
+            return f
+        end,
+    }
+    GetModRPC = function(_, a) return a end
+    SendModRPCToServer = function(_, _, cmd) table.insert(dispatched, cmd) end
+    GetClientModRPC = function(_, a) return a end
+    SendModRPCToClient = function(rpc, uid, g, m, o) table.insert(synced, { rpc = rpc, uid = uid, guid = g, mode = m, order = o }) end
+    TheFrontEnd = { PopScreen = function() pops = pops + 1 end }
+    package.loaded["widgets/yuna_catcoon_panel"] = nil
+    local Panel = require("widgets/yuna_catcoon_panel")
+    local pnl = widget()
+    Panel.ctor(pnl, 77, 90, 90, false, "none", "Kitty", "follow", false, 0, 9, 3, 10, 56, 200, 200, false)
+    local mode_btn = btn_widgets[L.collar_support]
+    local mode_label = text_widgets[3]
+    assert(mode_btn and mode_label)
+    mode_btn.cb()
+    mode_btn.cb() -- spam click at dt=0 ignored by 0.2s debounce
+    assert(#dispatched == 1 and dispatched[1] == "support", "client debounce must drop rapid duplicate click")
+    assert(pops == 0 and mode_label.text:find(L.collar_support, 1, true) and mode_btn.text == L.collar_hunt)
+    now = now + 0.25
+    mode_btn.cb()
+    assert(pops == 0 and mode_label.text:find(L.collar_hunt, 1, true) and mode_btn.text == L.collar_peace)
+    now = now + 0.25
+    mode_btn.cb()
+    assert(pops == 0 and mode_label.text:find(L.collar_peace, 1, true) and mode_btn.text == L.collar_support)
+    pnl:SyncState(99, "hunt", "stay") -- mismatched guid ignored
+    assert(mode_label.text:find(L.collar_peace, 1, true))
+    pnl:SyncState(77, "hunt", "free") -- authoritative resync updates mode and order
+    assert(mode_label.text:find(L.collar_hunt, 1, true) and mode_label.text:find(L.collar_free, 1, true) and mode_btn.text == L.collar_peace)
+    pnl._yuna_notify_close()
+    assert(table.concat(dispatched, ",") == "support,hunt,peace,close", "unexpected dispatch: " .. table.concat(dispatched, ","))
+    pnl = widget()
+    Panel.ctor(pnl, 77, 90, 90, false, "none", "Kitty", "follow", false, 0, 9, 3, 10, 56, 200, 200, false)
+    pnl:SyncState(77, "close")
+    assert(pops == 1, "server close sync must pop panel")
+
+    -- Server keeps _yuna_menu_wait alive, enforces 0.15s cooldown, and replies with menu_sync.
+    local owner = entity("yuna")
+    owner.userid = "KU_PANEL_KEEP"
+    owner.prefab = "yuna"
+    owner:AddTag("player")
+    owner.IsValid = yes
+    owner.IsNear = yes
+    owner.components.health = { IsDead = no }
+    local cat = entity("catcoon")
+    cat.prefab = "catcoon"
+    cat.GUID = 77
+    cat.IsValid = yes
+    cat.IsNear = yes
+    cat._yuna_bond = { owner = owner.userid, collar = { order = "follow", hunt = false } }
+    cat._yuna_menu_wait = { player = owner, until_time = now + 2 }
+    cat.components.combat = { target = nil, DropTarget = noop }
+    cat.components.health = { IsDead = no }
+    Ents = { [owner.GUID] = owner, [cat.GUID] = cat }
+    AllPlayers = { owner }
+    now = now + 5
+    Companion.Command(owner, cat.GUID, "support")
+    assert(cat._yuna_menu_wait and cat._yuna_menu_wait.until_time > now, "stance toggle must refresh _yuna_menu_wait")
+    assert(cat._yuna_bond.collar.mode == "support" and cat._yuna_bond.collar.hunt == false)
+    assert(#synced == 1 and synced[1].rpc == "menu_sync" and synced[1].guid == 77 and synced[1].mode == "support" and synced[1].order == "follow")
+    -- Rapid second command within 0.15s does not mutate stance and resyncs actual mode.
+    now = now + 0.05
+    Companion.Command(owner, cat.GUID, "hunt")
+    assert(cat._yuna_bond.collar.mode == "support" and cat._yuna_bond.collar.hunt == false, "server cooldown must drop rapid toggle")
+    assert(#synced == 2 and synced[2].mode == "support" and synced[2].order == "follow")
+    -- Out of range / invalid CanUse sends close sync.
+    now = now + 1.0
+    cat.IsNear = no
+    Companion.Command(owner, cat.GUID, "hunt")
+    assert(#synced == 3 and synced[3].mode == "close", "rejected stance command must send close sync")
+    cat.IsNear = yes
+    Companion.Command(owner, cat.GUID, "close")
+    assert(cat._yuna_menu_wait == nil, "close must clear _yuna_menu_wait")
+
+    package.loaded["widgets/yuna_catcoon_panel"] = nil
+    package.loaded["widgets/screen"], package.loaded["widgets/redux/templates"], package.loaded["widgets/text"], UICOLOURS =
+        old_screen, old_tpl, old_text, old_colors
+    GetModRPC, SendModRPCToServer, GetClientModRPC, SendModRPCToClient, TheFrontEnd, GetTime, Ents, AllPlayers =
+        old_rpc, old_send, old_crpc, old_csend, old_front, old_time, old_ents, old_players
+end
+print("OK: collar panel stance anti-spam (client 0.2s / server 0.15s) and menu_sync resync/close")
