@@ -734,7 +734,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.2.2-rc.1" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.2.2-rc.2" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 do
     local route_opt
     for _,v in ipairs(env.configuration_options) do
@@ -9642,12 +9642,15 @@ do
     Companion.Command(owner, cat.GUID, "hunt")
     assert(cat._yuna_bond.collar.mode == "support" and cat._yuna_bond.collar.hunt == false, "server cooldown must drop rapid toggle")
     assert(#synced == 2 and synced[2].mode == "support" and synced[2].order == "follow")
-    -- Out of range / invalid CanUse sends close sync.
+    -- Out of range / invalid CanUse sends close sync and clears _yuna_menu_wait immediately.
     now = now + 1.0
+    cat._yuna_menu_wait = { player = owner, until_time = now + 5 }
     cat.IsNear = no
     Companion.Command(owner, cat.GUID, "hunt")
     assert(#synced == 3 and synced[3].mode == "close", "rejected stance command must send close sync")
+    assert(cat._yuna_menu_wait == nil, "server-initiated close must clear _yuna_menu_wait")
     cat.IsNear = yes
+    cat._yuna_menu_wait = { player = owner, until_time = now + 5 }
     Companion.Command(owner, cat.GUID, "close")
     assert(cat._yuna_menu_wait == nil, "close must clear _yuna_menu_wait")
 
@@ -9658,3 +9661,244 @@ do
         old_rpc, old_send, old_crpc, old_csend, old_front, old_time, old_ents, old_players
 end
 print("OK: collar panel stance anti-spam (client 0.2s / server 0.15s) and menu_sync resync/close")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local prev_time, prev_find, prev_players, prev_ents = GetTime, FindEntity, AllPlayers, Ents
+    local prev_while, prev_action, prev_face, prev_runaway, prev_wander = WhileNode, ActionNode, FaceEntity, RunAway, Wander
+    local now = 800
+    GetTime = function() return now end
+
+    local owner = entity("yuna")
+    owner.userid = "KU_PROJ_HUNT"
+    owner.prefab = "yuna"
+    owner:AddTag("player")
+    owner.IsValid = yes
+    owner.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no }
+
+    local crow = entity("crow")
+    crow.prefab = "crow"
+    crow.IsValid = yes
+    crow:AddTag("smallcreature")
+    crow:AddTag("bird")
+    crow:AddTag("yuna_possessed")
+    crow.components.health = { IsDead = no }
+    crow.components.combat = { defaultdamage = 0 }
+    owner._projection = { animal = crow } -- Bond.IsYuna(owner) is now false
+
+    local cat = entity("catcoon")
+    cat.prefab = "catcoon"
+    cat.IsValid = yes
+    cat.AddComponent = noop
+    cat.components.sanityaura = {}
+    cat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no }
+    cat.components.combat = {
+        target = nil, defaultdamage = 25,
+        CalcDamage = function() return 25 end,
+        SetTarget = function(self, t) self.target = t end,
+        DoAttack = noop, DropTarget = function(self) self.target = nil end,
+        CanTarget = yes,
+    }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+    cat.components.follower = { GetLeader = noop, StopFollowing = noop }
+    cat.components.named = { SetName = noop }
+    local inv_full = true
+    cat.components.inventory = { IsFull = function() return inv_full end }
+    cat.sg = { HasStateTag = no, HasAnyStateTag = no }
+    cat._yuna_bond = { owner = owner.userid, collar = { order = "follow", hunt = true } }
+    AllPlayers = { owner }
+    Ents = { [owner.GUID] = owner, [cat.GUID] = cat, [crow.GUID] = crow }
+
+    local owner_near = true
+    local crow_near = true
+    cat.IsNear = function(_, other, _)
+        if other == owner then return owner_near end
+        if other == crow then return crow_near end
+        return false
+    end
+    crow.IsNear = function(_, other, _)
+        if other == owner then return owner_near end
+        if other == cat then return crow_near end
+        return false
+    end
+    FindEntity = function(_, _, fn)
+        if fn(crow) then return crow end
+    end
+
+    -- 1. Follow + Hunt still targets Yuna's possessed crow while owner._projection ~= nil.
+    Companion.Attach(cat)
+    assert(cat.components.combat.targetfn(cat) == crow, "Follow+Hunt must still target possessed crow during projection")
+    assert(cat.components.combat.keeptargetfn(cat, crow) ~= false, "Follow+Hunt must keep targeting possessed crow during projection")
+    -- If owner body is far, still tracks possessed crow if Catcoon is near the host.
+    owner_near = false
+    assert(cat.components.combat.targetfn(cat) == crow, "Follow+Hunt must track near possessed host even when owner body is far")
+    -- If both owner body and host are far, keeptargetfn drops the prey and droppedtarget keeps the 5s skip cooldown.
+    crow_near = false
+    crow._yuna_hunt_skip_until = nil
+    assert(cat.components.combat.keeptargetfn(cat, crow) == false, "keeptargetfn must drop prey when both body and host are >14u away")
+    assert(crow._yuna_hunt_skip_until == now + 5, "keeptargetfn must set 5s skip cooldown")
+    cat:PushEvent("droppedtarget", { target = crow })
+    assert(crow._yuna_hunt_skip_until == now + 5, "droppedtarget must preserve the longer 5s leash cooldown")
+    -- If owner dies/ghosts/disconnects in Follow+Hunt, keeptargetfn drops prey.
+    owner_near = true
+    crow_near = true
+    crow._yuna_hunt_skip_until = nil
+    assert(cat.components.combat.keeptargetfn(cat, crow) ~= false, "alive near owner keeps prey")
+    owner:AddTag("dead")
+    assert(cat.components.combat.keeptargetfn(cat, crow) == false, "dead owner must drop prey in Follow+Hunt")
+    assert(crow._yuna_hunt_skip_until == now + 5)
+    owner:RemoveTag("dead")
+    owner:AddTag("playerghost")
+    crow._yuna_hunt_skip_until = nil
+    assert(cat.components.combat.keeptargetfn(cat, crow) == false, "ghost owner must drop prey in Follow+Hunt")
+    owner:RemoveTag("playerghost")
+    AllPlayers = {}
+    crow._yuna_hunt_skip_until = nil
+    assert(cat.components.combat.keeptargetfn(cat, crow) == false, "offline owner must drop prey in Follow+Hunt")
+    AllPlayers = { owner }
+
+    -- 2. PlayAction paused in Follow/Stay when inventory is full; active in Free and for wild Catcoons.
+    local fake_action = { target = entity("twigs") }
+    local play_node = { name = "play", getactionfn = function() return fake_action end }
+    local brain = { inst = cat, bt = { root = { children = { play_node } } } }
+    WhileNode = function(fn, name, child) return { name = name, children = { { name = name, fn = fn }, child } } end
+    ActionNode = function(fn) return { fn = fn } end
+    FaceEntity = function() return {} end
+    RunAway = function() return {} end
+    Wander = function() return {} end
+    Companion.ConfigureBrain(brain)
+
+    inv_full = true
+    cat._yuna_bond.collar.order = "follow"
+    assert(play_node.getactionfn(cat) == nil, "full inventory in Follow must suppress PlayAction")
+    cat._yuna_bond.collar.order = "stay"
+    assert(play_node.getactionfn(cat) == nil, "full inventory in Stay must suppress PlayAction")
+    inv_full = false
+    cat._yuna_bond.collar.order = "follow"
+    assert(play_node.getactionfn(cat) == fake_action, "non-full inventory in Follow keeps PlayAction")
+    inv_full = true
+    cat._yuna_bond.collar.order = "free"
+    assert(play_node.getactionfn(cat) == fake_action, "full inventory in Free keeps PlayAction")
+    cat._yuna_bond = nil
+    assert(play_node.getactionfn(cat) == fake_action, "wild Catcoon keeps PlayAction")
+
+    -- 3. AvoidEnemyOnRoute in strict mode must reject lateral dodge violating DrySegment coastal margin.
+    local FollowRoute = require("yuna_catcoon_follow_route")
+    local prev_long = TUNING.YUNA_CATCOON_LONG_FOLLOW
+    local prev_dry, prev_step = FollowRoute.DrySegment, FollowRoute.Step
+    local prev_map, prev_pf, prev_sim, prev_vec3 = TheWorld.Map, TheWorld.Pathfinder, TheSim, Vector3
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = true
+    local function vec3(x, y, z)
+        local v = { x = x, y = y, z = z }
+        v.Get = function(s) return s.x, s.y, s.z end
+        v.DistSq = function(a, b) return (a.x - b.x)^2 + (a.z - b.z)^2 end
+        return v
+    end
+    Vector3 = vec3
+    local moved_to
+    local rcat = entity("catcoon")
+    rcat.prefab = "catcoon"
+    rcat.IsValid = yes
+    rcat.sg = { HasStateTag = no }
+    rcat.GetPosition = function() return vec3(0, 0, 0) end
+    rcat.GetDistanceSqToPoint = function(_, p) return p.x * p.x + p.z * p.z end
+    rcat.IsNear = yes
+    rcat.components.locomotor = {
+        pathcaps = { allowocean = false, ignorecreep = true },
+        allow_platform_hopping = true,
+        SetAllowPlatformHopping = function(self, v) self.allow_platform_hopping = v end,
+        GoToPoint = function(_, p) moved_to = p end,
+        Stop = noop,
+    }
+    rcat._yuna_travel = { kind = "spawn", point = vec3(10, 0, 0) }
+    local threat = entity("spider")
+    threat.IsValid = yes
+    threat:AddTag("hostile")
+    threat.components.health = { IsDead = no }
+    threat.components.combat = { target = rcat }
+    threat.GetPosition = function() return vec3(4, 0, 0.2) end
+    TheSim = { FindEntities = function() return { threat } end }
+    TheWorld.Map = {
+        IsPassableAtPoint = yes,
+        IsLandTileAtPoint = yes, -- endpoint is land tile; DrySegment rejects z < 0 side
+    }
+    TheWorld.Pathfinder = { IsClear = yes }
+    FollowRoute.Step = function() return vec3(10, 0, 0) end
+    FollowRoute.DrySegment = function(_, to)
+        -- Preferred dodge side (sign = -1 -> z < 0) grazes water; opposite side (z > 0) is dry.
+        return to.z >= 0
+    end
+    Companion._StepTravel(rcat)
+    assert(moved_to and moved_to.z > 0, "strict AvoidEnemyOnRoute must reject side failing DrySegment (picked z=" .. tostring(moved_to and moved_to.z) .. ")")
+    -- If both sides fail DrySegment, it falls back to the validated route point.
+    moved_to = nil
+    FollowRoute.DrySegment = no
+    Companion._StepTravel(rcat)
+    assert(moved_to and moved_to.x == 10 and moved_to.z == 0, "strict AvoidEnemyOnRoute must keep route point when both sides fail DrySegment")
+
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = prev_long
+    FollowRoute.DrySegment, FollowRoute.Step = prev_dry, prev_step
+    TheWorld.Map, TheWorld.Pathfinder, TheSim, Vector3 = prev_map, prev_pf, prev_sim, prev_vec3
+    GetTime, FindEntity, AllPlayers, Ents = prev_time, prev_find, prev_players, prev_ents
+    WhileNode, ActionNode, FaceEntity, RunAway, Wander = prev_while, prev_action, prev_face, prev_runaway, prev_wander
+end
+do
+    -- 2-Yuna client hover checks use net_entity (_yuna_owner_ent), never replicating userid.
+    local Companion = require("yuna_catcoon_companion")
+    local Bond = require("yuna_catcoon_bond")
+    local prev_master = TheWorld.ismastersim
+    local prev_net_entity = net_entity
+    local net_entity_names = {}
+    net_entity = function(_, name)
+        table.insert(net_entity_names, name)
+        return net()
+    end
+    local c = entity("catcoon")
+    c.prefab = "catcoon"
+    c.IsValid = yes
+    TheWorld.ismastersim = false
+    Companion.InitNameplate(c)
+    assert(c._yuna_owner_ent ~= nil and net_entity_names[1] == "yuna_catcoon.owner", "InitNameplate must create net_entity _yuna_owner_ent")
+    c:AddTag("yuna_collared")
+
+    local yA, yB = entity("yuna"), entity("yuna")
+    yA.prefab, yB.prefab = "yuna", "yuna"
+    yA.userid, yB.userid = "KU_YUNA_A", "KU_YUNA_B"
+    yA:AddTag("player") yA:AddTag("yuna") yA:AddTag("yuna_catcoon_owner")
+    yB:AddTag("player") yB:AddTag("yuna") yB:AddTag("yuna_catcoon_owner")
+    yA.IsValid, yB.IsValid = yes, yes
+
+    local function Collect(fn, p, right)
+        local acts = {}
+        fn(c, p, acts, right)
+        return #acts
+    end
+
+    for _, owner_val in ipairs({ yA, nil }) do
+        c._yuna_owner_ent:set(owner_val)
+        c._yuna_bond = nil
+        -- Menu action: only online owner sees it; other Yuna with her own Catcoon never does.
+        assert(Collect(Companion.CollectMenu, yB, true) == 0, "yB must not see menu on yA's catcoon")
+        assert(Collect(Companion.CollectMenu, yA, true) == (owner_val == yA and 1 or 0))
+        -- Guest cap 3/3 (only yuna_pettable set, yuna_guest_pettable cleared).
+        c:RemoveTag("sleeping") c:AddTag("yuna_pettable") c:RemoveTag("yuna_guest_pettable")
+        assert(Collect(Bond.Collect, yB, false) == 0, "yB must not see owner pet prompt when guest cap reached")
+        assert(Collect(Bond.Collect, yA, false) == (owner_val == yA and 1 or 0))
+        -- Owner cap 3/3 (only yuna_guest_pettable set, yuna_pettable cleared).
+        c:RemoveTag("yuna_pettable") c:AddTag("yuna_guest_pettable")
+        assert(Collect(Bond.Collect, yB, false) == 1, "yB must see guest pet prompt when owner cap reached")
+        assert(Collect(Bond.Collect, yA, false) == (owner_val == yA and 0 or 1))
+        -- Sleeping catcoon: yB cannot see Wake prompt; online owner yA can.
+        c:AddTag("sleeping") c:RemoveTag("yuna_pettable") c:RemoveTag("yuna_guest_pettable")
+        assert(Collect(Bond.Collect, yB, false) == 0, "yB must not see Wake prompt on yA's sleeping catcoon")
+        assert(Collect(Bond.Collect, yA, false) == (owner_val == yA and 1 or 0))
+    end
+
+    TheWorld.ismastersim = prev_master
+    c._yuna_owner_ent:set(yA)
+    c._yuna_bond = { owner = yA.userid, players = {} }
+    Bond.Forget(c)
+    assert(c._yuna_owner_ent:value() == nil, "Bond.Forget must clear _yuna_owner_ent")
+    net_entity = prev_net_entity
+end
+print("OK: 2.2.2-rc.2 Follow+Hunt works during projection (incl. possessed host), PlayAction pauses on full inv, and net_entity owner hover isolation")

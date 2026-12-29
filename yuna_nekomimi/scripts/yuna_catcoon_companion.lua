@@ -143,6 +143,24 @@ local function NearbyOwner(cat)
     end
 end
 
+local function FindLivingOwner(cat)
+    local id = GetOwner(cat)
+    if not id then return nil end
+    for _, player in ipairs(AllPlayers) do
+        if player ~= nil and player:IsValid() and player.prefab == "yuna"
+            and player.userid == id and not player:HasAnyTag("dead", "playerghost", "INLIMBO") then
+            return player
+        end
+    end
+end
+
+local function NearOwnerOrHost(ent, owner, radius)
+    if not (ent and owner and ent.IsNear) then return false end
+    if ent:IsNear(owner, radius) then return true end
+    local host = owner._projection and owner._projection.animal
+    return host ~= nil and host:IsValid() and (ent == host or ent:IsNear(host, radius))
+end
+
 local function DecayHabits(record)
     local habits = record and record.habits
     if not habits then return end
@@ -261,6 +279,7 @@ end
 
 function Companion.InitNameplate(cat)
     cat._yuna_show_name = net_bool(cat.GUID, "yuna_catcoon.showname", "yuna_showname_dirty")
+    cat._yuna_owner_ent = net_entity(cat.GUID, "yuna_catcoon.owner")
     if not TheWorld.ismastersim then
         cat:ListenForEvent("yuna_showname_dirty", QueueLabel)
         cat:ListenForEvent("namedirty", QueueLabel)
@@ -280,9 +299,28 @@ local function UpdateVisibility(cat)
         and not cat._yuna_pilot and not cat.components.health:IsDead())
 end
 
+local function FindOwnerPlayer(cat)
+    local id = GetOwner(cat)
+    if not id or not AllPlayers then return nil end
+    for _, p in ipairs(AllPlayers) do
+        if p ~= nil and p:IsValid() and p.userid == id then
+            return p
+        end
+    end
+end
+
+local function SyncOwnerEntity(cat, owner_ent)
+    if not (cat and cat._yuna_owner_ent) then return end
+    local target = owner_ent ~= nil and owner_ent:IsValid() and owner_ent or nil
+    if cat._yuna_owner_ent:value() ~= target then
+        cat._yuna_owner_ent:set(target)
+    end
+end
+
 local function RemoveAdornment(cat)
     cat:RemoveEventCallback("yuna_pilot_changed", UpdateVisibility)
     if cat._yuna_show_name then SetVisible(cat, false) end
+    SyncOwnerEntity(cat, nil)
     cat:RemoveTag("yuna_collared")
 end
 
@@ -337,6 +375,7 @@ function Companion.Refresh(cat)
         named:SetName(nil)
         cat.name_author_netid = nil
     end
+    SyncOwnerEntity(cat, FindOwnerPlayer(cat))
     UpdateVisibility(cat)
     SyncRetreatSpeed(cat)
     SyncOwnerHealthByPet(cat)
@@ -362,9 +401,18 @@ function Companion.CollectFit(item, player, cat, actions, right)
 end
 
 function Companion.CollectMenu(cat, player, actions, right)
-    if right and LocalPlayerCanUse(cat, player) and player:HasTag("yuna_catcoon_owner")
-        and cat:HasTag("yuna_collared") then
-        table.insert(actions, ACTIONS.YUNA_CATCOON_MENU)
+    if right and LocalPlayerCanUse(cat, player) and cat:HasTag("yuna_collared") then
+        local is_owner
+        if cat._yuna_bond then
+            is_owner = cat._yuna_bond.owner == player.userid
+        elseif cat._yuna_owner_ent then
+            is_owner = cat._yuna_owner_ent:value() == player
+        else
+            is_owner = player:HasTag("yuna_catcoon_owner")
+        end
+        if is_owner then
+            table.insert(actions, ACTIONS.YUNA_CATCOON_MENU)
+        end
     end
 end
 
@@ -476,12 +524,8 @@ function Companion.Command(player, guid, command, text)
         return
     end
     local is_stance = command == "hunt" or command == "support" or command == "peace"
-    if cat and cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
-        if is_stance then
-            cat._yuna_menu_wait.until_time = GetTime() + MENU_HOLD_SECONDS
-        else
-            ClearMenuWait(cat)
-        end
+    if not is_stance and cat and cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
+        ClearMenuWait(cat)
     end
     local profile = cat and Profile(cat)
     if command == "retreat" or (command == "follow" and cat and Bond.IsYuna(player) and not player._yuna_burrow
@@ -507,8 +551,14 @@ function Companion.Command(player, guid, command, text)
     end
     if is_stance then
         if not profile or not CanUse(cat, player) or cat._yuna_move then
+            if cat and cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
+                ClearMenuWait(cat)
+            end
             SyncPanelMode(player, guid, "close")
             return
+        end
+        if cat._yuna_menu_wait and cat._yuna_menu_wait.player == player then
+            cat._yuna_menu_wait.until_time = GetTime() + MENU_HOLD_SECONDS
         end
         local now = GetTime()
         if player._yuna_stance_at and now - player._yuna_stance_at < STANCE_SERVER_COOLDOWN then
@@ -1670,7 +1720,7 @@ AvoidEnemyOnRoute = function(cat, travel, dest, strict)
     for _, sign in ipairs({ side, -side }) do
         local point = Vector3(from.x + px * step * sign, 0, from.z + pz * step * sign)
         if TheWorld.Map:IsPassableAtPoint(point:Get()) and ClearPath(from, point)
-            and (not strict or TheWorld.Map:IsLandTileAtPoint(point:Get())) then
+            and (not strict or (TheWorld.Map:IsLandTileAtPoint(point:Get()) and FollowRoute.DrySegment(from, point))) then
             return point
         end
     end
@@ -1994,8 +2044,13 @@ function Companion.ConfigureBrain(brain)
         elseif node.name == "play" and node.getactionfn ~= nil then
             local get_play = node.getactionfn
             node.getactionfn = function(inst, ...)
-                local action = get_play(inst, ...)
+                local profile = Profile(inst)
                 local tamed = inst._yuna_bond and inst._yuna_bond.owner and not inst._yuna_pilot
+                if tamed and profile and profile.order ~= "free"
+                    and inst.components.inventory and inst.components.inventory:IsFull() then
+                    return nil
+                end
+                local action = get_play(inst, ...)
                 if action and tamed and IsDomesticHomeCreature(action.target) then
                     action = nil
                 end
@@ -2117,12 +2172,13 @@ function Companion.Attach(cat)
             and not inst._yuna_fetch_ball and not inst._yuna_den_home and MenuWaitOwner(inst) == nil then
             local owner = NearbyOwner(inst)
             local follow_mode = profile.order == "follow"
-            if follow_mode and (not owner or not inst:IsNear(owner, 10)) then return end
+            local leash_owner = follow_mode and (owner or FindLivingOwner(inst)) or nil
+            if follow_mode and (not leash_owner or not NearOwnerOrHost(inst, leash_owner, 10)) then return end
             local now = GetTime()
             return FindEntity(inst, 12, function(target)
                 return IsPrey(target) and combat:CanTarget(target)
                     and (target._yuna_hunt_skip_until or 0) <= now
-                    and (not follow_mode or (target.IsNear and target:IsNear(owner, 10)))
+                    and (not follow_mode or NearOwnerOrHost(target, leash_owner, 10))
                     and (not IsDangerousAttacker(target) or HasHealthAdvantage(inst, target, owner))
             end, { "_health" }, DO_NOT_HUNT, PREY)
         end
@@ -2155,12 +2211,10 @@ function Companion.Attach(cat)
         if not inst._yuna_pilot and target ~= inst._yuna_duel_target and IsPrey(target) then
             local profile = Profile(inst)
             if profile and profile.order == "follow" then
-                local id = GetOwner(inst)
-                for _, player in ipairs(AllPlayers) do
-                    if player.userid == id and Bond.IsYuna(player) and not inst:IsNear(player, 14) then
-                        target._yuna_hunt_skip_until = GetTime() + 5
-                        return false
-                    end
+                local owner = FindLivingOwner(inst)
+                if not owner or not NearOwnerOrHost(inst, owner, 14) then
+                    target._yuna_hunt_skip_until = GetTime() + 5
+                    return false
                 end
             end
         end
@@ -2254,7 +2308,7 @@ function Companion.Attach(cat)
         if combat.target == nil then inst._yuna_recent_hits = nil end
         if target and target ~= inst._yuna_duel_target and IsPrey(target)
             and target.components and target.components.health and not target.components.health:IsDead() then
-            target._yuna_hunt_skip_until = GetTime() + 4
+            target._yuna_hunt_skip_until = math.max(target._yuna_hunt_skip_until or 0, GetTime() + 4)
         end
         SyncRetreatSpeed(inst)
         if target and target == inst._yuna_duel_target then
@@ -2765,11 +2819,18 @@ function Companion.Track(player)
     end)
     EnsureWorldKillHook()
     local marker
+    player:DoTaskInTime(0, function(inst)
+        local pet = inst.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[inst.userid]
+        if pet and pet:IsValid() and GetOwner(pet) == inst.userid and Profile(pet) then
+            SyncOwnerEntity(pet, inst)
+        end
+    end)
     player:DoPeriodicTask(1, function(inst)
         local pet = inst.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[inst.userid]
         local has_pet = pet and pet:IsValid() and GetOwner(pet) == inst.userid
         if has_pet then inst:AddTag("yuna_catcoon_owner")
         else inst:RemoveTag("yuna_catcoon_owner") end
+        if has_pet and Profile(pet) then SyncOwnerEntity(pet, inst) end
         if has_pet and Profile(pet) and IsLivingCompanion(pet, inst.userid) then inst:AddTag("yuna_catcoon_commands")
         else inst:RemoveTag("yuna_catcoon_commands") end
         SyncOwnerCatcoonHealth(inst, pet)
@@ -2800,6 +2861,10 @@ function Companion.Track(player)
     end)
     player:ListenForEvent("onremove", function()
         if marker and marker:IsValid() then marker:Remove() end
+        local pet = player.userid and TheWorld._yuna_companions and TheWorld._yuna_companions[player.userid]
+        if pet and pet:IsValid() and pet._yuna_owner_ent and pet._yuna_owner_ent:value() == player then
+            SyncOwnerEntity(pet, nil)
+        end
     end)
 end
 

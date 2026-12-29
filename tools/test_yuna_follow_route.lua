@@ -648,10 +648,135 @@ do
     Routes.Cancel(c4)
     assert(t4.cancelled and killed[h4], "Routes.Cancel must cancel task and kill in-flight C++ handle")
 
+    -- 5. Adopting C++ handoff/ready points immediately releases active_job so a 2nd Yuna can plan without waiting 3s.
+    local function CheckImmediateRelease(field)
+        TUNING.YUNA_CATCOON_ROUTE_SPEED = "light"
+        cat.position = Vector3(-28, 0, 0)
+        owner.position = Vector3(28, 0, 0)
+        mode = "failed"
+        found_steps = nil
+        local trA = {}
+        time = time + 1.0
+        assert(Routes.Step(cat, trA, owner, false) == nil)
+        local probe_tA = trA.follow_route.cpp_probe.task
+        local lua_task_A
+        for _ = 1, 3 do
+            time = time + FRAMES
+            if not probe_tA.cancelled then probe_tA.fn() end
+            if trA.follow_route.plan then
+                lua_task_A = tasks_c[#tasks_c]
+                break
+            end
+        end
+        assert(lua_task_A and lua_task_A ~= probe_tA and trA.follow_route.attempts == 1 and not lua_task_A.cancelled,
+            "expected Cat A Lua job active before C++ adoption (" .. field .. ")")
+        trA.follow_route[field] = { { point = Vector3(0, 0, 65), cpp = true }, { point = Vector3(28, 0, 0), cpp = true } }
+        trA.follow_route[field == "cpp_handoff_points" and "cpp_handoff_goal" or "cpp_ready_goal"] = owner.position
+        local wpA = Routes.Step(cat, trA, owner, false)
+        assert(wpA ~= nil and trA.follow_route.method == "cpp", "Cat A must adopt " .. field)
+        assert(lua_task_A.cancelled, "Cat A Lua job_task must be cancelled on " .. field .. " adoption")
+
+        -- 2nd Yuna Cat B must immediately start planning (dt = 0.1s << 3s timeout).
+        local trB = {}
+        time = time + 0.1
+        assert(Routes.Step(cat, trB, owner, false) == nil)
+        local probe_tB = trB.follow_route.cpp_probe.task
+        for _ = 1, 3 do
+            time = time + FRAMES
+            if not probe_tB.cancelled then probe_tB.fn() end
+        end
+        assert(trB.follow_route.attempts == 1, "Cat B must plan immediately after Cat A releases on " .. field)
+        Routes.Cancel(trA)
+        Routes.Cancel(trB)
+    end
+    CheckImmediateRelease("cpp_handoff_points")
+    CheckImmediateRelease("cpp_ready_points")
+
+    -- Also verify PollCppProbe releases active_job directly on background C++ handoff FOUNDPATH.
+    TUNING.YUNA_CATCOON_ROUTE_SPEED = "light"
+    cat.position = Vector3(-28, 0, 0)
+    owner.position = Vector3(28, 0, 0)
+    mode = "failed"
+    local trH = {}
+    time = time + 1.0
+    assert(Routes.Step(cat, trH, owner, false) == nil)
+    local probe_init = trH.follow_route.cpp_probe.task
+    local lua_task_H
+    for _ = 1, 3 do
+        time = time + FRAMES
+        if not probe_init.cancelled then probe_init.fn() end
+        if trH.follow_route.plan then
+            lua_task_H = tasks_c[#tasks_c]
+            break
+        end
+    end
+    assert(lua_task_H and lua_task_H ~= probe_init and trH.follow_route.attempts == 1 and not lua_task_H.cancelled)
+    trH.follow_route.points = { { point = Vector3(-28, 0, 64) }, { point = Vector3(28, 0, 0) } }
+    trH.follow_route.index = 1
+    trH.follow_route.plan_goal = owner.position
+    trH.follow_route.cpp_failed_at = nil
+    mode = "found"
+    found_steps = { { x = -28, y = 0, z = 0 }, { x = 0, y = 0, z = 65 }, { x = 28, y = 0, z = 0 } }
+    time = time + 1.0
+    assert(Routes.Step(cat, trH, owner, false) ~= nil and trH.follow_route.cpp_probe ~= nil)
+    local t_ho_rel = trH.follow_route.cpp_probe.task
+    for _ = 1, 4 do
+        time = time + FRAMES
+        if not t_ho_rel.cancelled then t_ho_rel.fn() end
+    end
+    assert(lua_task_H.cancelled and trH.follow_route.cpp_handoff_points ~= nil,
+        "PollCppProbe handoff FOUNDPATH must release active_job immediately")
+    Routes.Cancel(trH)
+    TUNING.YUNA_CATCOON_ROUTE_SPEED = "high"
+
     pf.SubmitSearch, pf.GetSearchStatus, pf.GetSearchResult, pf.KillSearch = prev_sub, prev_st, prev_res, prev_kill
     pf.IsClear = prev_clear
     FRAMES, TheWorld.DoPeriodicTask = prev_frames_c, prev_periodic_c
     Land, TheWorld.topology.nodes = prev_land_c, prev_nodes_c
     TUNING.YUNA_CATCOON_ROUTE_SPEED = prev_speed_c
     print("OK: C++ SubmitSearch first, immediate Lua fallback, mid-trip handoff, and handle cleanup")
+end
+
+-- Coastal strict goal (margin=0) on Lua fallback must succeed; mid-route coastal leg >3.0u or non-goal stays rejected.
+do
+    local prev_land, prev_clear = Land, TheWorld.Pathfinder.IsClear
+    local prev_nodes = TheWorld.topology.nodes
+    -- Dry land covers x <= 10.2, ocean for x > 10.2.
+    -- Tile center (10, 0) to goal (10.1, 2.25): dist=2.25 <= 3.0, DrySegment(...,0.85)=false (x+0.85 > 10.2), DrySegment(...,0)=true.
+    Land = function(x, z) return x <= 10.2 end
+    TheWorld.Pathfinder.IsClear = function(_, x0, _, z0, x1, _, z1) return x0 <= 10.2 and x1 <= 10.2 end
+    TheWorld.topology.nodes = { { x = 8, y = 0, neighbours = {} } }
+    local goal = Vector3(10.1, 0, 2.25)
+    local start = Vector3(10, 0, 0)
+    assert(Routes.DrySegment(start, goal) == false, "expected default 0.85 margin to reject coastal goal")
+    assert(Routes.DrySegment(start, goal, 0) == true, "expected margin=0 to accept dry coastal goal")
+    cat.position = start
+    local tr = {}
+    time = time + 1.0
+    local wp = Routes.Step(cat, tr, goal, true)
+    assert(wp and wp:DistSq(goal) <= .01, "strict ClearLeg must allow dry coastal final goal leg within 3.0u")
+    assert(tr.follow_route.attempts == 0 and tr.follow_route.wait_goal == nil, "must not replan or enter Wait on dry coastal goal")
+
+    -- Same coastal segment beyond 3.0u must still be rejected by strict ClearLeg.
+    local far_goal = Vector3(10.1, 0, 3.5)
+    assert(Routes.DrySegment(start, far_goal) == false and Routes.DrySegment(start, far_goal, 0) == true)
+    local tr_far = { follow_route = { plan = true, points = { { point = far_goal } }, index = 1, plan_goal = far_goal, last_progress = time, attempts = 0 } }
+    time = time + 0.1
+    local wp_far = Routes.Step(cat, tr_far, far_goal, true)
+    assert(wp_far == nil or wp_far:DistSq(far_goal) > .01, "strict ClearLeg must reject coastal segment >3.0u")
+    Routes.Cancel(tr)
+    Routes.Cancel(tr_far)
+
+    -- Non-goal waypoint on a coastal margin (even <= 3.0u) must still be rejected with margin 0.85.
+    local mid_wp = Vector3(10.1, 0, 2.0)
+    local real_goal = Vector3(6, 0, 2.0)
+    local tr_mid = { follow_route = { points = { { point = mid_wp }, { point = real_goal } }, index = 1, plan_goal = real_goal, last_progress = time, attempts = 0 } }
+    time = time + 0.1
+    local wp_mid = Routes.Step(cat, tr_mid, real_goal, true)
+    assert(wp_mid == nil or wp_mid:DistSq(mid_wp) > .01, "strict ClearLeg must reject non-goal coastal waypoint")
+    Routes.Cancel(tr_mid)
+
+    Land, TheWorld.Pathfinder.IsClear = prev_land, prev_clear
+    TheWorld.topology.nodes = prev_nodes
+    print("OK: strict Lua fallback accepts dry coastal final goal <=3.0u (margin=0) and rejects mid-route/far coastal legs")
 end

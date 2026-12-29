@@ -69,6 +69,7 @@ local function Forget(inst, moving)
         inst:RemoveTag("yuna_catcoon_bonding")
         inst:RemoveTag("yuna_pettable")
         inst:RemoveTag("yuna_guest_pettable")
+        if inst._yuna_owner_ent then inst._yuna_owner_ent:set(nil) end
     end
     inst._yuna_bond = nil
     if not moving and owner_id and Bond.OnHealthChanged then
@@ -541,8 +542,16 @@ end
 function Bond.Collect(cat, player, actions, right)
     if not right and cat.prefab == "catcoon" and not cat:HasAnyTag("dead", "yuna_possessed", "INLIMBO") then
         if IsYuna(player) then
-            local is_guest_yuna = (cat._yuna_bond and cat._yuna_bond.owner and cat._yuna_bond.owner ~= player.userid)
-                or (not cat._yuna_bond and cat:HasTag("yuna_collared") and not player:HasTag("yuna_catcoon_owner"))
+            local is_guest_yuna
+            if cat._yuna_bond then
+                is_guest_yuna = cat._yuna_bond.owner ~= nil and cat._yuna_bond.owner ~= player.userid
+            elseif cat:HasTag("yuna_collared") then
+                if cat._yuna_owner_ent then
+                    is_guest_yuna = cat._yuna_owner_ent:value() ~= player
+                else
+                    is_guest_yuna = not player:HasTag("yuna_catcoon_owner")
+                end
+            end
             if is_guest_yuna then
                 if not cat:HasTag("sleeping") and cat:HasTag("yuna_guest_pettable") then
                     table.insert(actions, ACTIONS.YUNA_PET_CATCOON)

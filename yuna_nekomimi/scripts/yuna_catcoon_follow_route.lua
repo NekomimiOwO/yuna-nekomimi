@@ -606,12 +606,14 @@ local function PollCppProbe(cat, travel, state, now)
     KillCppProbe(state)
     if probe.handoff then
         if points then
+            Release(travel)
             state.cpp_handoff_points = points
             state.cpp_handoff_goal = probe.goal
         end
         return
     end
     if points then
+        Release(travel)
         state.cpp_ready_points = points
         state.cpp_ready_goal = probe.goal
         return
@@ -718,6 +720,7 @@ function Routes.Step(cat, travel, target, strict)
 
     local position = cat:GetPosition()
     if state.cpp_handoff_points then
+        Release(travel)
         state.points = state.cpp_handoff_points
         state.index = 1
         state.method = "cpp"
@@ -731,6 +734,7 @@ function Routes.Step(cat, travel, target, strict)
     end
     local leg = state.points and state.points[state.index]
     if state.cpp_ready_points then
+        Release(travel)
         state.points = state.cpp_ready_points
         state.index = 1
         state.method = "cpp"
@@ -744,9 +748,17 @@ function Routes.Step(cat, travel, target, strict)
         return state.points[1].point
     end
     local radius = strict and .8 or ARRIVAL_RADIUS
+    local function IsGoalPoint(point)
+        return point == goal
+            or point:DistSq(goal) <= .25^2
+            or (state.plan_goal ~= nil and (point == state.plan_goal or point:DistSq(state.plan_goal) <= .25^2))
+    end
     local function ClearLeg(point, is_cpp)
         if strict then
-            return is_cpp and Clear(position, point, DRY_CAPS) or Routes.DrySegment(position, point)
+            if is_cpp then return Clear(position, point, DRY_CAPS) end
+            if Routes.DrySegment(position, point) then return true end
+            return IsGoalPoint(point) and position:DistSq(point) <= 3.0^2
+                and Routes.DrySegment(position, point, 0)
         end
         return Clear(position, point, cat.components.locomotor.pathcaps)
     end
