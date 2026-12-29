@@ -4,9 +4,21 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.2.1](versoes/yuna_nekomimi-2.2.1.zip)
+> **Pacote atual** — [Yuna 2.2.2](versoes/yuna_nekomimi-2.2.2.zip)
 >
-> **Validação** — 101 arquivos de execução, 47 scripts Lua e 241 folhas de texto em cada idioma.
+> **Validação** — 103 arquivos de execução, 49 scripts Lua e 243 folhas de texto em cada idioma.
+
+---
+
+## 2.2.2 — Follow e Retreat de longa distância experimentais
+
+- **Desvios por terra.** A opção **Catcoon: rotas longas** cobre os botões **Seguir** e **Recuar** na superfície e também **Voltar para casa** no painel da coleira. A opção vem desativada por padrão. A busca pelos tiles pode encontrar passagens mais curtas que o grafo de regiões e compacta trechos retos colineares em pernas de até 24 unidades antes de aplicar o limite de waypoints.
+- **Recuo a pé e tronco costeiro.** O Kitty valida cada trecho por terra, mantém folga nas curvas e suspende saltos entre plataformas durante a ordem. Ele usa a entrada normal da toca (aceitando linha central seca na chegada final de troncos colados na água). O slice por tick em modo estrito foi reduzido para `20` para manter picos de CPU controlados. Se esgotar as tentativas, espera e a Yuna avisa com a fala própria de falta de caminho (`collar_follow_blocked`, separada de `collar_call_blocked` do tronco fechado). Ao voltar da água para terra firme, um novo clique tenta de imediato (o cooldown de 15 s continua valendo em terra desconectada).
+- **Compatibilidade.** A rota fica em memória durante a viagem. A ordem já existente no save continua sendo usada para retomar o chamado ao carregar o mundo.
+
+- **Validação no dedicado (pós-correções).** Com `0` erros Lua e `0` amostras em água: **Baía A** (`66,6 s` Follow / `73,3 s` Retreat, CPU `p95 ~42,0%`, crescimento de RAM `+0,01 MiB`), **Baía B** (`92,0 s` Follow / `93,3 s` Retreat) e **Seed 70430979** (`109,7 s` Follow / `113,2 s` Retreat, CPU `p95 ~41,8%`, crescimento de RAM `0,00 MiB`). O teste `functional` também passou (`direct_arrival_and_water_cooldown` e `cancel_cleanup_and_new_follow`).
+
+[Resultados no servidor dedicado](TESTES_CATCOON_YUNA.md)
 
 ---
 

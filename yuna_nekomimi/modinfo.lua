@@ -42,7 +42,7 @@ Mod de fã com auxílio de IA. Modelo de personagem de Dragon Wolf Leo.
 https://github.com/DragonWolfLeo/extendedsamplecharacter-dontstarvetogether
 ]])
 author = "MarceloOwO"
-version = "2.2.1"
+version = "2.2.2"
 
 forumthread = ""
 
@@ -120,6 +120,17 @@ configuration_options = {
             Choice("Português (Brasil)", "pt_BR"),
         },
         default = "en",
+    },
+    {
+        name = "CATCOON_LONG_FOLLOW",
+        label = T("Catcoon long routes", "Catcoon: rotas longas"),
+        hover = T("Experimental land detours for Follow and Retreat. Apply and reopen the world.",
+            "Desvios por terra experimentais para Seguir e Recuar. Aplique e reabra o mundo."),
+        options = {
+            Choice(T("Disabled", "Desativado"), false, true),
+            Choice(T("Enabled", "Ativado"), true),
+        },
+        default = false,
     },
     {
         name = "KEY_SPIRIT",

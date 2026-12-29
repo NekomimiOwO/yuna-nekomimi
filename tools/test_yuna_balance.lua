@@ -734,7 +734,7 @@ setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
 assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.2.1" and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.version=="2.2.2" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
 -- Frontend configuration is loaded separately from the world. Use the
 -- same restricted environment as DST for modinfo, then emulate Apply.
 do
@@ -9082,3 +9082,43 @@ do
     assert(mults.yuna_catcoon_combat ~= nil and mults.yuna_catcoon_combat > 1.0, "combat speed must restore after cover ends")
 end
 print("OK: cover regrouping grants 2x speed and restores combat speed when cleared")
+
+do
+    local Companion = require("yuna_catcoon_companion")
+    local prev_long = TUNING.YUNA_CATCOON_LONG_FOLLOW
+    local prev_has_tag = TheWorld.HasTag
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = true
+    TheWorld.HasTag = function(_, tag) return tag ~= "cave" and prev_has_tag and prev_has_tag(_, tag) or false end
+    local owner = entity("yuna")
+    owner.userid = "KU_P3_HOME"
+    owner.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    owner.IsNear = function() return true end
+    owner.components.health = { currenthealth = 150, maxhealth = 150, IsDead = no }
+    owner._yuna_burrow = nil
+    local home = entity("catcoonden")
+    home.IsValid = yes
+    home.HasAnyTag = no
+    local cat = entity("catcoon")
+    cat.GUID = 999123
+    cat._yuna_bond = {
+        owner = owner.userid, level = 5, xp = 0,
+        players = { [owner.userid] = { trust = 90 } },
+        collar = { order = "follow", mode = "support" },
+    }
+    cat.Transform = { GetWorldPosition = function() return 0, 0, 0 end }
+    cat.IsNear = function() return true end
+    cat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no }
+    cat.components.homeseeker = { home = home }
+    cat.components.follower = { StopFollowing = noop }
+    cat.components.combat = { DropTarget = noop }
+    cat.components.sleeper = { IsAsleep = no, WakeUp = noop }
+    cat.components.locomotor = { Stop = noop, SetExternalSpeedMultiplier = noop, RemoveExternalSpeedMultiplier = noop }
+    cat.sg = { currentstate = { name = "idle" }, GoToState = noop, HasStateTag = no }
+    Ents[cat.GUID] = cat
+    Companion.Command(owner, cat.GUID, "home")
+    assert(cat._yuna_travel and cat._yuna_travel.kind == "home", "panel Go Home must start home travel when long follow is enabled")
+    Ents[cat.GUID] = nil
+    TUNING.YUNA_CATCOON_LONG_FOLLOW = prev_long
+    TheWorld.HasTag = prev_has_tag
+end
+print("OK: panel Go Home starts home travel immediately when CATCOON_LONG_FOLLOW is enabled")

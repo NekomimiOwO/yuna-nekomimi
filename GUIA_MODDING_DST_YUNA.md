@@ -353,6 +353,14 @@ O servidor mantém o prazo de entrada e valida o personagem no início do salto.
 
 Em caso de desconexão, `GetSaveRecord` grava a posição na superfície para quem estava dentro. Os testes de convite simularam personagens em um servidor dedicado local. A entrega sob perda de pacotes induzida e a renderização em dois clientes gráficos ficaram pendentes de validação.
 
+## Follow e Retreat experimentais por terra
+
+A ordem de superfície chega ao servidor por `Companion.SurfaceOrder`. O módulo `scripts/yuna_catcoon_follow_route.lua` atende aos deslocamentos `follow`, `home` e `spawn` das ordens quando `CATCOON_LONG_FOLLOW = true`. A chave existente foi mantida. O deslocamento continua passando pelo `locomotor:GoToPoint`, e a entrada no tronco usa a ação normal `GOHOME`.
+
+A busca local visita até 7.200 tiles. Evita cortar a quina de tiles com água. A alternativa usa as conexões de `TheWorld.topology.nodes` e as fronteiras de `ReconstructTopology`. No Retreat, cada segmento é conferido com raio nativo, amostras em terra e folga lateral. Os saltos para plataformas ficam desativados durante a ordem e são restaurados ao encerrar ou cancelar o deslocamento.
+
+O estado do planejamento pertence à ordem atual, com um planejador ativo no servidor e no máximo três buscas por recuperação. Uma busca descobre até 512 regiões e produz até 256 pontos. A divisão de trabalho usa o tempo da simulação e a atualização da IA, sem varrer o mapa a cada quadro. Os caminhos ficam fora do save. A retomada após carregar usa a ordem gravada na coleira.
+
 ## Nome do Catcoon e dica do campo
 
 Na versão 1.9.58, a coleira usa o componente nativo `named` no servidor. Cada cliente mostra o nome com `GetBasicDisplayName()` para respeitar o filtro de texto. O indicador de visibilidade é um `net_bool` registrado tanto no cliente quanto no servidor. O texto usa uma entidade local com `Label`, filha do Catcoon, sem símbolo preso à cabeça. O cliente espera a atualização de `namedirty` e `authordirty` e atualiza a etiqueta no próximo quadro. No host a atualização é direta.

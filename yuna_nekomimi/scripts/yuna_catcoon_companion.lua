@@ -2,6 +2,7 @@ local L = require("yuna_strings")
 local Routine = require("yuna_catcoon_routine")
 local Progress = require("yuna_catcoon_progress")
 local Bond = require("yuna_catcoon_bond")
+local FollowRoute = require("yuna_catcoon_follow_route")
 local Companion = {}
 local COLLAR = "yuna_catcoon_collar"
 local PERSONALITIES = { "playful", "hunter", "affectionate", "collector" }
@@ -312,6 +313,8 @@ function Companion.Refresh(cat)
         cat.entity:SetCanSleep(false)
     end
     if profile.called and not cat._yuna_travel then StartTravel(cat, "follow") end
+    if TUNING.YUNA_CATCOON_LONG_FOLLOW and profile.order == "home" and not cat._yuna_den_home
+        and not cat._yuna_travel then StartTravel(cat, "home") end
     if profile.shelter and not cat._yuna_travel and profile.x and profile.z then
         StartTravel(cat, "spawn", nil, Vector3(profile.x, 0, profile.z))
     end
@@ -570,6 +573,9 @@ function Companion.Command(player, guid, command, text)
     if sleeper:IsAsleep() then sleeper:WakeUp() end
     if command == "free" then
         Routine.Outside(cat)
+    elseif command == "home" and TUNING.YUNA_CATCOON_LONG_FOLLOW and not cat._yuna_den_home
+        and not TheWorld:HasTag("cave") then
+        StartTravel(cat, "home", player)
     end
 end
 
@@ -1428,12 +1434,14 @@ end
 
 ClearTravel = function(cat)
     if not cat._yuna_travel then return end
+    FollowRoute.Cancel(cat._yuna_travel)
     cat._yuna_travel = nil
     cat.components.locomotor:Stop()
     SyncRetreatSpeed(cat)
 end
 
 StartTravel = function(cat, kind, owner, point, forced)
+    if cat._yuna_travel then FollowRoute.Cancel(cat._yuna_travel) end
     cat._yuna_travel = { kind = kind, owner = owner, point = point, forced = forced }
     cat.components.follower:StopFollowing()
     local state = cat.sg and cat.sg.currentstate and cat.sg.currentstate.name
@@ -1472,14 +1480,28 @@ MoveTravel = function(cat, travel, point)
     end
 end
 
+local function StepRetreatRoute(cat, travel, target)
+    FollowRoute.RestrictMovement(cat, travel)
+    local point, blocked = FollowRoute.Step(cat, travel, target, true)
+    if point then MoveTravel(cat, travel, point) end
+    local owner = blocked and GetTravelOwner(cat)
+    if owner then Say(owner, L.collar_retreat_blocked:format(Profile(cat).name or L.collar_catcoon)) end
+end
+
 StepTravel = function(cat)
     local travel = cat._yuna_travel
     if cat.sg:HasStateTag("busy") then return end
     if not travel then cat.components.locomotor:Stop(); return end
     if cat._yuna_den_home then Companion.DepartRoom(cat); return end
     if travel.kind == "spawn" then
-        if cat:GetDistanceSqToPoint(travel.point) > 1.5^2 then MoveTravel(cat, travel, travel.point)
-        else ClearTravel(cat) end
+        if cat:GetDistanceSqToPoint(travel.point) <= 1.5^2
+            and (not TUNING.YUNA_CATCOON_LONG_FOLLOW or FollowRoute.DrySegment(cat:GetPosition(), travel.point, 0)) then
+            ClearTravel(cat)
+        elseif TUNING.YUNA_CATCOON_LONG_FOLLOW then
+            StepRetreatRoute(cat, travel, travel.point)
+        else
+            MoveTravel(cat, travel, travel.point)
+        end
         return
     end
     if travel.kind == "roam" then
@@ -1492,6 +1514,17 @@ StepTravel = function(cat)
         return
     end
     if travel.kind == "home" then
+        local home = cat.components.homeseeker and cat.components.homeseeker.home
+        if TUNING.YUNA_CATCOON_LONG_FOLLOW and home and home:IsValid() and not home:HasAnyTag("burnt", "fire") then
+            local goal = home:GetPosition()
+            if cat:IsNear(home, 3.0) and FollowRoute.DrySegment(cat:GetPosition(), goal, 0) then
+                FollowRoute.RestrictMovement(cat, travel)
+                cat:PushBufferedAction(BufferedAction(cat, home, ACTIONS.GOHOME))
+            else
+                StepRetreatRoute(cat, travel, home)
+            end
+            return
+        end
         cat._yuna_homebound, cat._yuna_bond.retreating = nil, nil
         local point = SpawnShelter(cat)
         if point then SetShelter(cat, point) else ClearTravel(cat) end
@@ -1518,9 +1551,21 @@ StepTravel = function(cat)
         return
     end
     local owner = GetTravelOwner(cat)
-    if not owner then cat.components.locomotor:Stop(); travel.destination = nil; return end
-    if not cat:IsNear(owner, travel.forced and 6 or 4) then
-        MoveTravel(cat, travel, owner:GetPosition())
+    if not owner then
+        FollowRoute.Cancel(travel)
+        cat.components.locomotor:Stop()
+        travel.destination = nil
+        return
+    end
+    local extended_follow = travel.kind == "follow" and TUNING.YUNA_CATCOON_LONG_FOLLOW
+    if not cat:IsNear(owner, travel.forced and 6 or 4) or (extended_follow and not FollowRoute.CanArrive(cat, owner)) then
+        if extended_follow then
+            local point, blocked = FollowRoute.Step(cat, travel, owner)
+            if point then MoveTravel(cat, travel, point) end
+            if blocked then Say(owner, L.collar_follow_blocked:format(Profile(cat).name or L.collar_catcoon)) end
+        else
+            MoveTravel(cat, travel, owner:GetPosition())
+        end
         return
     end
     Profile(cat).called = nil
@@ -1554,7 +1599,9 @@ local function DetourHome(cat)
         local x = from.x - dz / length * (radius + 1) * sign
         local z = from.z + dx / length * (radius + 1) * sign
         local point = Vector3(x, 0, z)
-        if TheWorld.Map:IsPassableAtPoint(point:Get()) and ClearPath(from, point) then return point end
+        if TheWorld.Map:IsPassableAtPoint(point:Get()) and ClearPath(from, point)
+            and (not TUNING.YUNA_CATCOON_LONG_FOLLOW or not cat._yuna_travel
+                or cat._yuna_travel.kind ~= "home" or FollowRoute.DrySegment(from, point)) then return point end
     end
 end
 
@@ -1575,8 +1622,15 @@ SurfaceOrder = function(player, command, expected)
     end
     local travel = cat._yuna_travel
     local rally = ActiveRally(cat)
-    if command == "follow" and ((travel and travel.kind == "follow")
-        or (rally and CanContinueDuel(cat, rally.target))) then return true end
+    if command == "follow" and travel and travel.kind == "follow" then
+        if TUNING.YUNA_CATCOON_LONG_FOLLOW and FollowRoute.Retry(travel, player) then
+            player._yuna_surface_order_at = now
+            Say(player, L.collar_call_say:format(Profile(cat).name or L.collar_catcoon))
+            StepTravel(cat)
+        end
+        return true
+    end
+    if command == "follow" and rally and CanContinueDuel(cat, rally.target) then return true end
     if command == "follow" and cat.prefab ~= "catcoonden" and Profile(cat).order == "follow"
         and CombatMode(Profile(cat)) ~= "peace"
         and not travel and not Profile(cat).shelter and not IsRetreating(cat)
@@ -1593,7 +1647,15 @@ SurfaceOrder = function(player, command, expected)
         end
         return true
     end
-    if command == "retreat" and ((travel and (travel.kind == "home" or travel.kind == "spawn")) or Profile(cat).shelter) then return true end
+    if command == "retreat" and ((travel and (travel.kind == "home" or travel.kind == "spawn")) or Profile(cat).shelter) then
+        local retry_target = travel and travel.kind == "spawn" and travel.point
+            or (cat.components.homeseeker and cat.components.homeseeker.home)
+        if travel and TUNING.YUNA_CATCOON_LONG_FOLLOW and FollowRoute.Retry(travel, retry_target) then
+            player._yuna_surface_order_at = now
+            StepTravel(cat)
+        end
+        return true
+    end
     if command == "free" and Profile(cat).order == "free"
         and (not travel or travel.kind == "roam") and not Profile(cat).shelter and not IsRetreating(cat)
         and not cat._yuna_homebound and not cat._yuna_cover and not IsEnteringHome(cat) then
@@ -1706,6 +1768,7 @@ function Companion.ConfigureBrain(brain)
         if not profile or cat._yuna_pilot or cat._yuna_move then return false end
         if cat._yuna_den_home then return order ~= nil and order.kind == "follow" end
         if order and order.kind == "home" then
+            if TUNING.YUNA_CATCOON_LONG_FOLLOW then return true end
             local home = cat.components.homeseeker and cat.components.homeseeker.home
             return not home or not home:IsValid() or home:HasAnyTag("burnt", "fire")
         end
@@ -2211,9 +2274,13 @@ function Companion.Attach(cat)
         SyncRetreatSpeed(inst)
     end)
     cat:ListenForEvent("yuna_catcoon_retreat", ClearMenuWait)
-    cat:ListenForEvent("onremove", ClearMenuWait)
+    cat:ListenForEvent("onremove", function(inst)
+        if inst._yuna_travel then FollowRoute.Cancel(inst._yuna_travel) end
+        ClearMenuWait(inst)
+    end)
     cat:ListenForEvent("healthdelta", SyncOwnerHealthByPet)
     cat:ListenForEvent("death", function(inst)
+        if inst._yuna_travel then FollowRoute.Cancel(inst._yuna_travel) end
         ClearCover(inst)
         inst._yuna_recent_hits = nil
         ClearMenuWait(inst)

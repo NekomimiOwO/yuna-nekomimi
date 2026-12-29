@@ -4,6 +4,75 @@ Versão de referência **1.9.63**. A [ficha da personagem](FICHA_YUNA.md) reúne
 
 O servidor de teste já confirmou a aparição no local da morte, o retorno pelo tronco, a recuperação pelo Kit de Mudança, o bloqueio da oferenda durante a espera de 30 segundos e a preservação do nome e da coleira. Também foram testados o ritual de nove vidas, o fragmento de uma vida e a cura no cochilo. Os atalhos de itens, confiança, mana, vidas e morte forçada também foram conferidos no servidor. A primeira tabela registra observações no cliente em single-player. A [segunda tabela](#simulações-da-1958) reúne as simulações. Na lista completa, a coluna de resultado indica o que já foi exercitado.
 
+## Recuo experimental nas baías da 2.2.2
+
+Servidor dedicado DST 768999. Os mesmos pontos das duas baías do teste anterior foram usados. Em cada caso, a Yuna chamou o Kitty na superfície. Após o Kitty chegar, a Yuna acionou o Retreat. Um tronco real, vinculado ao Kitty, ficou no ponto de partida.
+
+| Cenário | Follow anterior | Follow atual | Retreat atual |
+| --- | --- | --- | --- |
+| Baía A, 61,6 u em linha reta | 642,6 u em 116,6 s | 335,3 u em 66,0 s | 303,6 u em 58,8 s. Entrou no tronco. |
+| Baía B, 89,7 u em linha reta | 638,2 u em 121,1 s | 414,1 u em 91,6 s | 393,0 u em 75,4 s. Entrou no tronco. |
+| Seed 70430979, baía de 93,2 u em linha reta | — | 528,5 u em 108,9 s | 490,6 u em 93,5 s. Entrou no tronco. |
+
+Os três recuos tiveram zero amostras em água e zero chamadas de resgate na água. O maior deslocamento observado no Retreat foi de 0,64 u entre amostras de 0,10 s. Os três usaram uma busca pelos tiles. O teste confirmou a entrada pelo compartimento de filhotes da toca. O cenário removeu criaturas com capacidade de ataque para controlar o efeito de inimigos.
+
+O grafo de regiões avalia a distância entre os centros e as ligações registradas. Ele representou a volta comprida na baía A. A grade de tiles confirmou a ligação pelo corredor superior esquerdo. A busca usa essa passagem nas duas baías e valida os trechos do recuo com folga lateral. O teste da seed usou geração nova com a configuração padrão, a seed confirmada pelo dedicado e uma baía escolhida nesse mundo. O save das capturas não foi usado.
+
+A [telemetria da atualização](tools/retreat_roundtrip_2_2_2.json) guarda os pontos e resultados. A suíte de regressão em Lua 5.1 passou em inglês e português. Os números de CPU e memória abaixo pertencem à edição inicial da 2.2.2 e antecedem a busca por tiles e o Retreat experimental.
+
+## Follow de longa distância na 2.2.2
+
+Servidor dedicado DST 768999, sem interface, em cópias do mesmo mapa de superfície com 301 regiões. O console chamou o manipulador do botão Seguir. As Yunas foram simuladas no servidor. Os Catcoons usaram física, IA e locomoção do jogo. As posições iniciais foram preparadas antes do chamado.
+
+| Controle de um Catcoon | Opção desligada | Opção ligada |
+| --- | ---: | ---: |
+| Chegada | 23,3 s | 23,3 s |
+| Buscas experimentais | 0 | 0 |
+| CPU média do processo, em % de um núcleo lógico | 18,65% | 18,63% |
+| Pico amostrado de memória privada do processo | 1.330,12 MiB | 1.329,33 MiB |
+
+As duas janelas duraram cerca de 95 s. Nesse percurso, a navegação nativa já contornava a água. A diferença observada não é uma estimativa do custo do planejador em uso.
+
+| Carga com 10 Catcoons e os mesmos destinos | Opção desligada | Opção ligada |
+| --- | ---: | ---: |
+| Chegaram nos primeiros 140 s | 8/10 | 10/10 |
+| CPU média do processo, em % de um núcleo lógico | 24,57% | 15,88% |
+| Percentil 95 de CPU nas janelas de aproximadamente 250 ms | 30,02% | 53,78% |
+| Memória privada do processo no início | 1.332,70 MiB | 1.358,26 MiB |
+| Pico amostrado de memória privada | 1.332,70 MiB | 1.358,41 MiB |
+| Crescimento do início até o pico dentro da rodada | 0,00 MiB | 0,15 MiB |
+
+Os dois Catcoons que ficavam na margem completaram voltas de aproximadamente 648 e 644 unidades em 117,5 s e 121,9 s, com uma busca experimental por viagem. O maior deslocamento amostrado entre posições consecutivas foi de 0,86 unidade no grupo. Durante as viagens, as amostras de posição passaram pelo teste de terreno caminhável sem barcos.
+
+A CPU média ficou menor e as janelas de maior uso ficaram mais altas nessa comparação. A diferença de cerca de 26 MiB entre os picos já existia quase toda no começo das rodadas. Esses números descrevem duas execuções do processo inteiro. Eles não isolam o custo do algoritmo, nem medem o maior tempo de tick. A rodada ligada durou 150 s. Para o quadro acima, os dois processos foram comparados na janela comum de cerca de 140 s.
+
+A suíte Lua 5.1 passou em inglês e português, com 84 verificações registradas por idioma. O teste isolado do planejador verificou chegada pelo desvio, terreno desconectado, fila de busca, espera sobre água e 1.000 ciclos de planejar e cancelar. A diferença final na memória Lua foi de 0,00 KiB, arredondada a duas casas, após coleta completa. Esse teste usa um grafo simulado.
+
+O dedicado salvou um chamado ativo na 2.2.1. A 2.2.2 reabriu o mesmo save e preservou o nome, a ordem Seguir e a indicação de chamado pendente. O Kitty manteve 129,25 HP, nível 8, 17 XP e confiança 94. O planejamento anterior não estava gravado no save.
+
+No teste funcional, o Kitty chegou normalmente no trajeto curto, aguardou quando a Yuna foi colocada na água e aceitou um novo Follow depois do cancelamento.
+
+As [amostras da comparação](tools/follow_2_2_2_metrics.csv) registram as quatro rodadas usadas nas tabelas. O controle antecedeu o ajuste das margens. A medição de carga ligada usou o código empacotado.
+
+O [executor Windows](tools/test_follow_dedicated.py) mede tempo acumulado de CPU e memória privada do processo em amostras de aproximadamente 250 ms. O [cenário Lua](tools/test_follow_dedicated.lua) registra chegadas e deslocamentos. Os números incluem o servidor inteiro e variam com o mapa, a máquina e as entidades simuladas. O mapa foi escolhido por ter voltas terrestres naturais. Ele é diferente do save das capturas.
+
+## Ida e volta nas baías da 2.2.2
+
+O [cenário dedicado](tools/test_follow_roundtrip.lua) repetiu as duas rotas que haviam travado na versão com Follow nativo e acrescentou uma baía com 158,8 unidades de separação em linha reta. Foi usada uma cópia descartável do mapa de 301 regiões, com a mesma versão do mod entregue para publicação. O cenário usa o manipulador de ordens da superfície. Na fase com o Follow experimental ativo, cada Kitty tinha uma toca no lado inicial. A ordem Retreat foi dada depois da chegada à Yuna e o teste verificou a entrada pelo compartimento nativo da toca.
+
+| Caso | Follow nativo com criaturas | Follow nativo após a remoção | Follow experimental por terra | Retreat após chegar |
+| --- | --- | --- | --- | --- |
+| Baía A, 61,6 u em linha reta | Parou a 35,2 u da Yuna | Parou no mesmo ponto | 642,6 u em 116,6 s | Após 165 s, continuava do outro lado, a 37,3 u da toca. |
+| Baía B, 89,7 u em linha reta | Parou a 56,3 u da Yuna | Parou no mesmo ponto | 638,2 u em 121,1 s | Após 165 s, continuava do outro lado, a 56,7 u da toca. |
+| Baía longa, 158,8 u em linha reta | Chegou em 28,7 s | Chegou em 28,6 s | 166,9 u em 28,3 s, sem acionar o planejador | Entrou na toca em 29,9 s. |
+| Controle curto, 19 u em linha reta | — | — | Chegou em 3,5 s, sem acionar o planejador | Entrou na toca em 4,5 s. |
+
+A fase nativa com criaturas e a fase limpa tiveram janelas de 55 s. O monitor registrou golpes, troca de alvos, perseguição próxima e estado de ameaça. Nas duas falhas nativas não houve registro desses eventos. Na fase limpa, o cenário removeu 340 criaturas com capacidade de ataque e verificou novas aparições durante o teste. Yuna recebeu proteção contra Charlie em todas as fases. A retirada de criaturas não deslocou os pontos de travamento de forma relevante.
+
+Os dois recuos difíceis mantiveram a ordem interna de voltar para casa, sem acionar o planejador experimental. As posições da rodada principal permaneceram em terreno caminhável. Na repetição que gravou as coordenadas do mapa, o Kitty da baía B entrou na toca em 36,0 s, mas a volta incluiu amostras na água e um salto de 21,8 u. Uma sondagem separada do mesmo recuo registrou os estados `sink` e `washed_ashore`, além de 25,3 u de deslocamento na chamada nativa a `WashAshore`. A entrada na toca dessas repetições não foi contada como volta a pé.
+
+A [telemetria das três rodadas](tools/follow_roundtrip_2_2_2.json) inclui o terreno amostrado de 4 em 4 unidades, os pontos de ida e volta e a confirmação do resgate na água. O desenho usa as posições da rodada de gravação, e as distâncias e janelas da tabela vêm da rodada principal. O save das capturas não foi usado.
+
 ## Combate e ordens na 2.1.2
 
 Servidor dedicado offline em mundo descartável. Os golpes e o movimento passaram pelos componentes do DST. Alguns cenários controlaram posição, alvo e HP do adversário para repetir as condições. A suíte Lua também acionou os dois botões de HUD simulados em inglês e português.
