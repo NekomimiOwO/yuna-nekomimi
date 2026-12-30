@@ -4,7 +4,7 @@ Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com a
 
 ![Yuna de frente, de perfil e de costas, com e sem capuz](tools/yuna_corpo.png)
 
-**[English character guide](YUNA_GUIDE.md)** · [Ficha em português](FICHA_YUNA.md)
+**[English character guide](YUNA_GUIDE.md)** · [Ficha em português](FICHA_YUNA.md) · **[简体中文指南](YUNA_GUIDE_ZH.md)**
 
 Na 2.2.3, a interface da Yuna usa o idioma do jogo em Automático. O anfitrião pode escolher outro idioma na configuração do mod. A interface de convidados segue o idioma de cada pessoa. O mod oferece português do Brasil, chinês simplificado e inglês.
 
@@ -27,11 +27,11 @@ Yuna come carne e peixe. Mel e derivados de mel são a única exceção fora da 
 
 O Catcoon pode chegar ao nível 20, com 455 de vida e 44 de dano base. A [tabela de níveis e XP](FICHA_YUNA.md#nível-do-catcoon) mostra os requisitos de cada nível.
 
-Na superfície, os botões **Seguir** e **Recuar** no HUD dão ordens ao Catcoon de coleira à distância. Ele percorre o caminho a 2× da velocidade normal, inclusive ao sair do próprio tronco para atender à chamada.
+Na superfície, os botões **Seguir**, **Livre** e **Recuar** no HUD dão ordens ao Catcoon de coleira à distância (o HUD é arrastável segurando o botão direito; `F7` reseta o layout). Ele percorre o caminho a 2× da velocidade normal, inclusive ao sair do próprio tronco para atender à chamada, e `Catcoon: rotas longas` vem em **Médio** por padrão para contornar baías e litorais por terra.
 
 De quatro, Yuna ganha velocidade, dano e visão noturna. A fome cai ao dobro da velocidade normal quando corre e 15% mais rápido quando está parada, por padrão. A postura consome estamina mesmo parada e faz Yuna receber 15% a mais de dano de golpes. Nas cavernas, a visão usa o horário do relógio da caverna.
 
-Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva. [Ver o capuz](FICHA_YUNA.md#capuz-e-alimentação) · [Hood guide in English](YUNA_GUIDE.md#hood-and-food)
+Pressione **H** com a cabeça livre para ajustar o capuz. Levantado e sem chapéu, ele oferece 70% de proteção contra a chuva. [Ver o capuz](FICHA_YUNA.md#capuz-e-alimentação) · [Hood guide in English](YUNA_GUIDE.md#hood-and-food) · [兜帽与饮食（简体中文）](YUNA_GUIDE_ZH.md#兜帽与饮食)
 
 Yuna é carnívora. Carnes dão 15% a mais nos ganhos de vida, fome e sanidade, e pratos de peixe curam 25% a mais. A carne de monstro não causa dano de vida e aplica metade da perda normal de sanidade.
 
@@ -56,13 +56,13 @@ Sua rotina diária molda uma das quatro personalidades (com a **Coleira do Vínc
 
 | Personalidade | Como treinar | Limite de hábito/dia | Bônus com coleira |
 | --- | --- | ---: | --- |
-| **Brincalhão (Playful)** | Devolver a Bolinha de Palha | 2 | Buscar a bolinha recupera **+1 de sanidade** (até 2×/dia) |
+| **Brincalhão (Playful)** | Devolver a Bolinha de Palha | 2 | Buscar a bolinha recupera **+5 de sanidade** (até 2×/dia) |
 | **Caçador (Hunter)** | Abater presas pequenas perto da Yuna | 1 | **+20% de dano** contra presas pequenas (fora da possessão) |
 | **Carinhoso (Affectionate)** | Carinho ou 60 s de companhia | 1 | Cochilos recuperam **+8 de sanidade/min** da dona próxima (100% até 6 u, queda suave até 8 u; não acorda com a dona por perto) |
 | **Colecionador (Collector)** | Dar pétalas, pinha, bolota, cone de graveto ou pedra | 1 | **20% de chance** de variar o presente natural (pétalas, pena de corvo, pinha ou teia) |
 
 - A primeira categoria a atingir **6 pontos** define a personalidade ativa; outra categoria assume quando ultrapassar a pontuação da atual.
-- Cada categoria **acima de 6 pontos** perde **1 ponto por dia perdido** sem praticar a atividade, até o piso mínimo de **6 pontos** (categorias abaixo de 6 não caem), facilitando trocar de personalidade em mundos longos.
+- Cada categoria **acima de 6 pontos** perde **1 ponto por dia perdido** sem praticar a atividade, até o piso mínimo de **6 pontos** (categorias abaixo de 6 não caem), com teto máximo de **20 pontos**, facilitando trocar de personalidade em mundos longos.
 - Os 5 presentes de colecionador também dão **+1 de confiança** (até **3×/dia**) e são consumidos diretamente, sem ir para o inventário do Catcoon nem para o depósito do tronco oco.
 
 Quando o Catcoon morre, seu espírito aparece onde ele caiu e depois repousa no ninho. Se ele ficar sem casa, use um **Kit de Mudança**. A alma chega ao novo ninho em **30 segundos de jogo**. No tronco esgotado, um **Fragmento de Alma** recupera uma vida, e o ritual completo restaura nove. [Vidas espirituais e retorno](FICHA_YUNA.md#vidas-espirituais-do-catcoon)
@@ -122,6 +122,6 @@ Yuna é uma personagem de fã gratuita e não oficial, baseada nos esboços orig
 - Inspiração para a movimentação no modo selvagem e a projeção espiritual. [MangEM (芒伊木), de Mem-芒伊木 e colaboradores](https://steamcommunity.com/sharedfiles/filedetails/?id=3027486043)
 - Don't Starve Together e Don't Starve Mod Tools são da Klei Entertainment.
 
-[Guia completo da personagem, controles e mecânicas](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md)
+[Guia completo (EN)](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE.md) · [Ficha completa (PT-BR)](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/FICHA_YUNA.md) · [完整角色指南 (简体中文)](https://github.com/NekomimiOwO/yuna-nekomimi/blob/main/YUNA_GUIDE_ZH.md)
 
 [Créditos para a Workshop](CREDITOS_WORKSHOP.txt)
