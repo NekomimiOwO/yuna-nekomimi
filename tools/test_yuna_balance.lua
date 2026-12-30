@@ -8529,10 +8529,11 @@ print("OK: 15s full-HP retreat shelter timer and Free surface order button")
     GetTime = function() return sim_now end
     CONTROL_SECONDARY = 2
     local persisted = {}
+    local screen_width, screen_height = 1280, 720
     TheSim = {
         GetPersistentString = function(_, k, cb) cb(persisted[k] ~= nil, persisted[k]) end,
         SetPersistentString = function(_, k, v) persisted[k] = v end,
-        GetScreenSize = function() return 1280, 720 end,
+        GetScreenSize = function() return screen_width, screen_height end,
     }
     local function vec(x, y) return { x = x, y = y, z = 0, Get = function(s) return s.x, s.y, s.z end } end
     local mx, my = 500, 300
@@ -8599,6 +8600,47 @@ print("OK: 15s full-HP retreat shelter timer and Free surface order button")
     ctrl_cb(false)
     assert(ws._yuna_custom_pos ~= nil and ws._yuna_custom_pos.x == 100 and ws._yuna_custom_pos.y == -60,
         "1.5x scaled drag must track cursor 1:1, got " .. tostring(ws._yuna_custom_pos and ws._yuna_custom_pos.x) .. "," .. tostring(ws._yuna_custom_pos and ws._yuna_custom_pos.y))
+
+    -- Saved orders must fit as a group after loading and after changing the viewport.
+    HudDrag._ResetCacheForTests()
+    local saved_orders = "orders=500,-200"
+    local old_frontend = TheFrontEnd
+    local hud_scale = 1
+    TheFrontEnd = { GetHUDScale = function() return hud_scale end }
+    persisted["yuna_hud_positions_v1"] = saved_orders
+    local restored = widget()
+    restored.shown = true
+    restored.SetPosition = w.SetPosition
+    restored.GetPosition = w.GetPosition
+    restored.GetWorldPosition = function(self)
+        return vec(screen_width / 2 + self.pos.x * hud_scale, screen_height / 2 + self.pos.y * hud_scale)
+    end
+    HudDrag.ApplyDefault(restored, 0, 0)
+    HudDrag.Attach(restored, "orders")
+    assert(restored.pos.x == 500 and restored.pos.y == -200)
+    screen_width, screen_height = 640, 360
+    restored:OnUpdate(0.1)
+    assert(restored:GetWorldPosition().x <= screen_width - 119)
+    assert(restored:GetWorldPosition().y >= 17)
+    assert(persisted["yuna_hud_positions_v1"] == saved_orders)
+    local reopened = widget()
+    reopened.SetPosition = w.SetPosition
+    reopened.GetPosition = w.GetPosition
+    reopened.GetWorldPosition = restored.GetWorldPosition
+    HudDrag.ApplyDefault(reopened, 0, 0)
+    HudDrag.Attach(reopened, "orders")
+    assert(reopened.pos.x == restored.pos.x and reopened.pos.y == restored.pos.y)
+    screen_width, screen_height = 1280, 720
+    restored:OnUpdate(0.1)
+    assert(restored.pos.x == 500 and restored.pos.y == -200)
+    hud_scale = 1.5
+    restored:OnUpdate(0.1)
+    assert(restored:GetWorldPosition().x + 119 * hud_scale <= screen_width)
+    assert(persisted["yuna_hud_positions_v1"] == saved_orders)
+    hud_scale = 1
+    restored:OnUpdate(0.1)
+    assert(restored.pos.x == 500 and restored.pos.y == -200)
+    TheFrontEnd = old_frontend
 
     GetTime, TheInput, CONTROL_SECONDARY, TheSim = old_time, old_input, old_sec, old_sim
     package.loaded["widgets/yuna_hud_drag"] = old_drag
@@ -10567,6 +10609,56 @@ do
 
     s_pf.animal = nil
     Spirit.Return(p_pf, false)
+
+    -- 4) Land shark (Option 1): WASD turns in place in idle (never RunInDirection), Space leaps without target, Blink enters ocean.
+    local sh = fighting_animal(1, 0)
+    sh.prefab = "shark"
+    sh.sg.sg = { name = "shark", states = { idle = {}, leap = {}, bite = {} } }
+    sh.sg.currentstate = { name = "idle" }
+    sh.sg.HasStateTag = function(self, tag) return self.currentstate.name == tag end
+    sh.sg.GoToState = function(self, name) self.currentstate.name = name end
+    place(sh, 0, 0)
+    local sh_rot, sh_runs, sh_entered_water = 0, 0, 0
+    sh.Transform.SetRotation = function(_, r) sh_rot = r end
+    sh.Transform.GetRotation = function() return sh_rot end
+    sh.components.locomotor.RunInDirection = function() sh_runs = sh_runs + 1 end
+    sh.components.locomotor.Stop = noop
+    sh.components.health.IsInvincible = function(s) return s.invincible end
+    sh.components.health.SetInvincible = function(s, v) s.invincible = v end
+    sh.Physics.Teleport = function(_, x, _, z) sh.worldx, sh.worldz = x, z end
+    sh.components.amphibiouscreature = {
+        in_water = false,
+        OnEnterOcean = function(self) self.in_water = true; sh_entered_water = sh_entered_water + 1 end,
+    }
+    local p_sh = create()
+    place(p_sh, 0, 0)
+    p_sh.sg:GoToState("yuna_projection")
+    local s_sh = p_sh._projection
+    place(s_sh.vessel, 0, 0)
+    Spirit.Possess(p_sh, s_sh.seq, sh)
+    assert(s_sh.animal == sh, "failed to possess land shark mock")
+    Spirit.Drive(p_sh, s_sh.seq, 90, false, nil, false)
+    s_sh.task.fn(p_sh)
+    assert(sh_runs == 0 and sh.sg.currentstate.name == "idle" and sh_rot == 90,
+        string.format("land shark must turn in place in idle (runs=%s sg=%s rot=%s moving=%s dir=%s)",
+            tostring(sh_runs), tostring(sh.sg.currentstate.name), tostring(sh_rot), tostring(s_sh.moving), tostring(s_sh.direction)))
+    -- Also exits active moving state cleanly back to idle.
+    sh.sg.currentstate.name = "moving"
+    s_sh.moving = true
+    Spirit.Drive(p_sh, s_sh.seq, 90, false, nil, false)
+    s_sh.task.fn(p_sh)
+    assert(sh_runs == 0 and sh.sg.currentstate.name == "idle" and not s_sh.moving,
+        "land shark must leave moving state back to idle")
+    -- Space on land leaps even with no combat target.
+    Spirit.Special(p_sh, s_sh.seq)
+    assert(sh.sg.currentstate.name == "leap", "land shark Space must leap without target")
+    -- Blink onto ocean calls OnEnterOcean.
+    TheWorld.Map = { IsPassableAtPoint = no, IsOceanAtPoint = yes, IsValidTileAtPoint = yes, IsGroundTargetBlocked = no }
+    assert(Spirit.BlinkAnimal(p_sh, 0) == true and sh.components.amphibiouscreature.in_water == true and sh_entered_water == 1,
+        "land shark must blink onto ocean and call OnEnterOcean")
+    s_sh.animal = nil
+    Spirit.Return(p_sh, false)
+
     TheWorld.Map, SpawnPrefab, DEGREES, IsTeleportingPermittedFromPointToPoint, Vector3 = old_map, old_spawn, old_deg, old_tp, old_vec
 end
-print("OK: 2.2.2-rc.7 Puffin water <-> land floater transition fix")
+print("OK: 2.2.2-rc.7 Puffin water <-> land floater transition fix & land shark Option 1")

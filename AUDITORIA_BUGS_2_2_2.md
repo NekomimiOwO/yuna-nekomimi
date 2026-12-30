@@ -2,7 +2,7 @@
 
 > **Versão auditada:** `2.2.2-rc.2` (`e149ee6`) — 49/49 arquivos Lua auditados por 5 agentes em **Gemini Helium (XHigh)** com verificação independente no código do mod e no `scripts.zip` original do DST (`768999`).
 >
-> **Versão atual:** `2.2.2-rc.7` — pacote [yuna_nekomimi-2.2.2-rc.7.zip](versoes/yuna_nekomimi-2.2.2-rc.7.zip) (`103/103` SHA-256, `7.045.141` bytes), copiado para `mods\yuna_nekomimi` do Steam e publicado no GitHub (`origin/main`).
+> **Versão atual:** `2.2.2-rc.7` — pacote [yuna_nekomimi-2.2.2-rc.7.zip](versoes/yuna_nekomimi-2.2.2-rc.7.zip) (`103/103` SHA-256, `7.045.395` bytes), copiado para `mods\yuna_nekomimi` do Steam. *(Push inicial da `rc.7` em `d10b392`; ajuste do tubarão em terra ainda local até pedir novo push.)*
 
 ## Resumo de status
 
@@ -96,12 +96,14 @@
 
 ## 4. Resumo da validação da `2.2.2-rc.7`
 
-- **Polimento extra na `2.2.2-rc.7` (Puffin água ↔ terra):** adicionado `SyncBirdFloater` em [yuna_projection.lua](yuna_nekomimi/scripts/yuna_projection.lua#L1197-L1209), chamado durante `DriveAnimal` (em `hop`/`idle`) e após `Spirit.BlinkAnimal`, permitindo também blink entre água e terra para pássaros com `floater`.
+- **Polimentos extras na `2.2.2-rc.7`:**
+  - **Puffin água ↔ terra:** adicionado `SyncBirdFloater` em [yuna_projection.lua](yuna_nekomimi/scripts/yuna_projection.lua#L1204-L1216), chamado durante `DriveAnimal` (`hop`/`idle`) e após `Spirit.BlinkAnimal`, permitindo também Blink entre água e terra para pássaros com `floater`.
+  - **Tubarão (`shark`) em terra — Opção 1:** adicionado `IsLandShark(animal)` em [yuna_projection.lua](yuna_nekomimi/scripts/yuna_projection.lua#L759-L764). Como o banco `shark` em terra não tem animações `walk`/`run`, WASD agora apenas gira o tubarão em `idle` (sem sumir), `Espaço` permite pular (`leap`) sem alvo para voltar ao mar, e `BlinkAnimal` aceita entrar na água acionando `OnEnterOcean()`.
 - **Offline:** `verify_mod.py` OK, `git -c core.whitespace=cr-at-eol diff --check` OK, `run_checks.py` `ALL_LUA_TESTS_OK` (`LUA51_SYNTAX: 49/49`, `STRINGS_MESSAGES: 206`, `STRINGS_ACTIONS: 39`, `STRINGS_PARITY: 206/206`, `test_yuna_follow_route.lua` e `test_yuna_balance.lua` em `en`/`pt_BR`).
 - **Servidor dedicado DST (`11015/27035/8785`, `small-master-save`, `0` erros Lua):**
-  - `verify_rc7_dedicated.py`: `RC7_ALL_PASS` (`STEP1`–`STEP4` com Puffin real na costa: pouso na água, caminhada água→terra, terra→água e blink água→terra).
+  - `verify_rc7_dedicated.py`: `RC7_ALL_PASS` (`STEP1`–`STEP4` Puffin real + `STEP5` Tubarão em terra `idle_turn=true,space_leap=true,blink_to_ocean=true`).
   - `verify_rc6_dedicated.py`: `RC6_ALL_PASS` (`M13`, `M15`, `M16`, `M17`, `M18`, `M19`).
   - `verify_rc3_dedicated.py` (`rc.6`): `RC3_ALL_PASS` (`T1`–`T6`).
   - `verify_rc5_dedicated.py` (`rc.6`): `RC5_EN_ALL_PASS`, `RC5_PT_ALL_PASS`, `RC5_DEDICATED_OK`.
-- **Pacote e instalação:** [versoes/yuna_nekomimi-2.2.2-rc.7.zip](versoes/yuna_nekomimi-2.2.2-rc.7.zip) (`103/103` SHA-256, `7.045.141` bytes) e cópia espelhada em `mods\yuna_nekomimi` do Steam (`103/103` SHA-256).
+- **Pacote e instalação:** [versoes/yuna_nekomimi-2.2.2-rc.7.zip](versoes/yuna_nekomimi-2.2.2-rc.7.zip) (`103/103` SHA-256, `7.045.395` bytes) e cópia espelhada em `mods\yuna_nekomimi` do Steam (`103/103` SHA-256).
 - **Processos DST restantes:** `0`.

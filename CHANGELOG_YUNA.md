@@ -10,9 +10,14 @@
 
 ---
 
-## 2.2.2-rc.7 — Transição água ↔ terra do Puffin (pré-lançamento 2.2.2)
+## Em desenvolvimento
+
+- **HUD arrastável:** o HUD ajusta os indicadores e os botões do Catcoon aos limites da tela ao restaurar posições, mudar a resolução ou alterar a escala. As coordenadas salvas voltam a ser usadas quando couberem na tela.
+
+## 2.2.2-rc.7 — Transição água ↔ terra do Puffin e Tubarão em terra (pré-lançamento 2.2.2)
 
 - **Sincronização do `floater` (`yuna_projection.lua`):** adicionado `SyncBirdFloater(animal)` no controle terrestre do pássaro possuído (`hop`/`idle`) e após `Spirit.BlinkAnimal`. Ao andar ou dar Blink entre oceano e terra/barco, o Puffin alterna automaticamente entre `puffin_water` (com ondinhas/balanço) e `puffin` (em terra), sem ficar nadando no chão seco. `BlinkAnimal` também passa a permitir Blink entre água e terra para pássaros com `floater`.
+- **Tubarão (`shark`) em terra — Opção 1 (`yuna_projection.lua`):** como o banco `shark` de terra não possui animações `walk`/`run`, pressionar WASD fora d'água agora apenas gira o tubarão na direção desejada mantendo `idle` visível (sem ficar invisível), **Espaço (`leap`)** funciona mesmo sem alvo para pular de volta ao mar, e **Blink** permite voltar direto para o oceano ativando `OnEnterOcean()`.
 
 ---
 

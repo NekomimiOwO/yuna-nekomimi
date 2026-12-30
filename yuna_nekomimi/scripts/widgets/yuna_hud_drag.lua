@@ -2,8 +2,14 @@ local HudDrag = {}
 
 local STORE_KEY = "yuna_hud_positions_v1"
 local DOUBLE_RMB_WINDOW = 0.35
-local SCREEN_MARGIN = 24
+local SCREEN_MARGIN = 4
 local DRAG_THRESHOLD = 2
+local VIEWPORT_CHECK_INTERVAL = 0.1
+local METER_BOUNDS = { left = 48, right = 48, bottom = 66, top = 48 }
+local HUD_BOUNDS = {
+    mana = { left = 125, right = 48, bottom = 66, top = 48 },
+    orders = { left = 122, right = 122, bottom = 20, top = 20 },
+}
 
 local loaded = false
 local loading = false
@@ -109,6 +115,15 @@ local function EnsureLoaded(cb)
     end)
 end
 
+local function ScreenLimits(size, before, after)
+    local low, high = before + SCREEN_MARGIN, size - after - SCREEN_MARGIN
+    if low > high then
+        local center = size * before / (before + after)
+        return center, center
+    end
+    return low, high
+end
+
 local function ClampToScreen(widget, x, y, sx, sy)
     widget:SetPosition(x, y, 0)
     if TheSim == nil or TheSim.GetScreenSize == nil or widget.GetWorldPosition == nil then
@@ -122,17 +137,19 @@ local function ClampToScreen(widget, x, y, sx, sy)
     if not wp or wp.x == nil or wp.y == nil then
         return x, y
     end
-    local adj_x, adj_y = 0, 0
-    if wp.x < SCREEN_MARGIN then
-        adj_x = (SCREEN_MARGIN - wp.x) / sx
-    elseif wp.x > sw - SCREEN_MARGIN then
-        adj_x = ((sw - SCREEN_MARGIN) - wp.x) / sx
+    if sx == nil or sy == nil then
+        sx, sy = MeasureScale(widget, x, y)
     end
-    if wp.y < SCREEN_MARGIN then
-        adj_y = (SCREEN_MARGIN - wp.y) / sy
-    elseif wp.y > sh - SCREEN_MARGIN then
-        adj_y = ((sh - SCREEN_MARGIN) - wp.y) / sy
+    local bounds = HUD_BOUNDS[widget._yuna_drag_key] or METER_BOUNDS
+    local wx, wy = 1, 1
+    if widget.GetLooseScale ~= nil then
+        wx, wy = widget:GetLooseScale()
     end
+    wx, wy = math.abs(sx * (wx or 1)), math.abs(sy * (wy or 1))
+    local min_x, max_x = ScreenLimits(sw, bounds.left * wx, bounds.right * wx)
+    local min_y, max_y = ScreenLimits(sh, bounds.bottom * wy, bounds.top * wy)
+    local adj_x = (math.max(min_x, math.min(max_x, wp.x)) - wp.x) / sx
+    local adj_y = (math.max(min_y, math.min(max_y, wp.y)) - wp.y) / sy
     if adj_x ~= 0 or adj_y ~= 0 then
         x = x + adj_x
         y = y + adj_y
@@ -145,7 +162,11 @@ function HudDrag.ApplyDefault(widget, x, y)
     if widget == nil then return end
     widget._yuna_default_pos = { x = x, y = y }
     if widget._yuna_custom_pos == nil and widget.SetPosition ~= nil then
-        widget:SetPosition(x, y, 0)
+        if widget._yuna_drag_key ~= nil then
+            ClampToScreen(widget, x, y)
+        else
+            widget:SetPosition(x, y, 0)
+        end
     end
 end
 
@@ -166,7 +187,7 @@ function HudDrag.Attach(widget, key, extra_targets)
         if pos ~= nil and widget._yuna_custom_pos == nil then
             widget._yuna_custom_pos = { x = pos.x, y = pos.y }
             if widget.SetPosition ~= nil then
-                widget:SetPosition(pos.x, pos.y, 0)
+                ClampToScreen(widget, pos.x, pos.y)
             end
         end
     end)
@@ -189,7 +210,7 @@ function HudDrag.Attach(widget, key, extra_targets)
             widget._yuna_custom_pos = { x = rx, y = ry }
             saved[key] = { x = rx, y = ry }
             if widget.SetPosition ~= nil then
-                widget:SetPosition(rx, ry, 0)
+                ClampToScreen(widget, rx, ry)
             end
             SavePositions()
         end
@@ -202,7 +223,7 @@ function HudDrag.Attach(widget, key, extra_targets)
         saved[key] = nil
         SavePositions()
         if widget._yuna_default_pos ~= nil and widget.SetPosition ~= nil then
-            widget:SetPosition(widget._yuna_default_pos.x, widget._yuna_default_pos.y, 0)
+            ClampToScreen(widget, widget._yuna_default_pos.x, widget._yuna_default_pos.y)
         end
     end
 
@@ -267,6 +288,45 @@ function HudDrag.Attach(widget, key, extra_targets)
             WrapTarget(target)
         end
     end
+
+    local function Refit()
+        if widget.SetPosition == nil then return end
+        local position = widget._yuna_custom_pos or widget._yuna_default_pos
+        if position ~= nil then
+            ClampToScreen(widget, position.x, position.y)
+        end
+    end
+
+    -- Preserve the saved coordinates so returning to a larger viewport restores the layout.
+    local check_in = 0
+    local function GetViewport()
+        if TheSim == nil or TheSim.GetScreenSize == nil then return end
+        local width, height = TheSim:GetScreenSize()
+        local scale = TheFrontEnd ~= nil and TheFrontEnd.GetHUDScale ~= nil and TheFrontEnd:GetHUDScale() or 1
+        return width, height, scale
+    end
+    local last_width, last_height, last_scale = GetViewport()
+    local old_update = widget.OnUpdate
+    widget.OnUpdate = function(self, dt, ...)
+        if old_update ~= nil then old_update(self, dt, ...) end
+        check_in = check_in - (dt or 0)
+        if check_in > 0 or not self.shown then return end
+        check_in = VIEWPORT_CHECK_INTERVAL
+        local width, height, scale = GetViewport()
+        if width ~= last_width or height ~= last_height or scale ~= last_scale then
+            last_width, last_height, last_scale = width, height, scale
+            StopDrag()
+            Refit()
+        end
+    end
+    if widget.StartUpdating ~= nil then widget:StartUpdating() end
+
+    local old_show = widget.OnShow
+    widget.OnShow = function(self, ...)
+        if old_show ~= nil then old_show(self, ...) end
+        Refit()
+    end
+    Refit()
 
     local old_hide = widget.OnHide
     widget.OnHide = function(self, ...)

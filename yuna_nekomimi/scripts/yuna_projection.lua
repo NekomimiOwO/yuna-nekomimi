@@ -756,6 +756,13 @@ local function MakeStateSpecial(icon, cd, state_name, opts)
 end
 
 local HOWL_SPEC = MakeStateSpecial("howl", 4.0, "howl", { arg = { count = 1 } })
+local function IsLandShark(animal)
+    local sgname = animal.sg ~= nil and animal.sg.sg ~= nil and animal.sg.sg.name or nil
+    return (animal.prefab == "shark" or sgname == "shark")
+        and animal.components.amphibiouscreature ~= nil
+        and not animal.components.amphibiouscreature.in_water
+end
+
 local SIMPLE_HOWL_SPEC = MakeStateSpecial("howl", 4.0, "howl")
 local BELLOW_SPEC = MakeStateSpecial("bellow", 3.0, "bellow")
 local WARRIOR_SPEC = MakeStateSpecial("leap", 2.0, "warrior_attack", { range = 10, need_target = true, arg = "target" })
@@ -909,9 +916,11 @@ local CREATURE_SPECIALS = {
         cd = 3.0,
         range = 12,
         run = function(animal, target, sg, session)
-            if target ~= nil and sg.sg.states.leap ~= nil then
+            if sg.sg.states.leap ~= nil and (target ~= nil or IsLandShark(animal)) then
                 animal.readytoswim = nil
-                FaceAndSetTarget(animal, target, session)
+                if target ~= nil then
+                    FaceAndSetTarget(animal, target, session)
+                end
                 sg:GoToState("leap")
                 return true
             elseif sg.sg.states.bite ~= nil then
@@ -1318,6 +1327,19 @@ local function DriveAnimal(player, session)
                 SetAnimalSprint(player, animal, false)
                 sg:SetTimeout(2)
             end
+        end
+    elseif IsLandShark(animal) then
+        -- Land shark bank has no walk/run animations; turning in place keeps idle visible.
+        SetAnimalSprint(player, animal, false)
+        if session.moving or sg:HasStateTag("moving") then
+            animal.components.locomotor:Stop()
+            session.moving = false
+            if sg:HasStateTag("moving") and sg.sg.states.idle ~= nil then
+                sg:GoToState("idle")
+            end
+        end
+        if direction ~= nil then
+            animal.Transform:SetRotation(direction)
         end
     elseif direction ~= nil then
         SetAnimalSprint(player, animal, session.sprinting and direction ~= nil)
@@ -2180,6 +2202,7 @@ function Spirit.BlinkAnimal(player, angle)
     local is_flying = animal.sg ~= nil and animal.sg.currentstate ~= nil and animal.sg.currentstate.name == BIRD_FLY_STATE
     local can_float_bird = not is_flying and animal.components.floater ~= nil
         and animal.sg ~= nil and animal.sg.sg ~= nil and animal.sg.sg.name == "bird"
+    local is_land_shark = IsLandShark(animal)
     local amphibious = animal.components.amphibiouscreature
     local is_aquatic = amphibious ~= nil and (amphibious.in_water == true)
         or (amphibious == nil and (animal:HasTag("aquatic") or animal:HasTag("oceanfish")
@@ -2196,7 +2219,7 @@ function Spirit.BlinkAnimal(player, angle)
         end
         if is_flying then
             return map:IsValidTileAtPoint(x, 0, z)
-        elseif can_float_bird then
+        elseif can_float_bird or is_land_shark then
             local on_ocean = map.IsOceanAtPoint ~= nil and map:IsOceanAtPoint(x, 0, z)
             local on_land = map:IsPassableAtPoint(x, 0, z)
                 and (map.IsGroundTargetBlocked == nil or Vector3 == nil or not map:IsGroundTargetBlocked(Vector3(x, 0, z)))
@@ -2212,6 +2235,10 @@ function Spirit.BlinkAnimal(player, angle)
     Blink.Move(animal, landing, player.SoundEmitter)
     if not is_flying then
         SyncBirdFloater(animal)
+    end
+    if is_land_shark and map.IsOceanAtPoint ~= nil and map:IsOceanAtPoint(landing.tx, 0, landing.tz)
+        and amphibious.OnEnterOcean ~= nil then
+        amphibious:OnEnterOcean()
     end
     -- Rebuild chases from the new position while preserving the host's gait.
     if session.chase_target ~= nil then
