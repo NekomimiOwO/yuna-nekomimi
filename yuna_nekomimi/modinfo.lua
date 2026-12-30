@@ -14,9 +14,9 @@ Yuna - The Nekomimi
 - 150 Health, Hunger and Sanity. 100 Mana and Stamina.
 - Z enters feral stance. Move 25% faster, deal 25% more damage and see at night. Take 15% more combat damage. Hunger drains twice as fast while running and 15% faster at rest by default. Even standing still costs stamina.
 - X projects your spirit. Click a creature to approach and possess it, or press Space for the nearest one. Click an enemy to chase and attack.
-- V meditates to recover mana, stamina and sanity. Healing spends stamina and a little hunger. Shift + V charges the Spirit Bell.
+- V meditates to recover mana, stamina and sanity. Healing spends stamina and a little hunger. Shift + V charges the equipped Spirit Bell.
 - Middle mouse blinks up to 5.5 units for 20 mana (4 s cooldown).
-- Start with one charge. Right-click your bones to revive with 1 HP. An emergency revival starts at 1 HP and 20 sanity, locking 90% of health, 80% of sanity and 70% of hunger. The limits recover over 5 minutes.
+- Start with one charge. With a charged Spirit Bell equipped, right-click your bones to revive with 1 HP. An emergency revival starts at 1 HP and 20 sanity, locking 90% of health, 80% of sanity and 70% of hunger. The limits recover over 5 minutes.
 - H raises the hood. With no hat, gain 70% rain protection.
 - Carnivore. Meat gives 15% more positive stats and fish dishes heal 25% more. Monster meat causes no health damage and half the usual sanity loss. Honey and honey-based foods are the exception to her meat diet. Knows both fishing rod recipes from the start.
 - Right-click a rabbit hole, molehill or hollow stump to enter. Shift + right-click opens the entrance to guests for 10 seconds.
@@ -30,9 +30,9 @@ Yuna - Gata Espiritual
 - 150 de vida, fome e sanidade. 100 de mana e estamina.
 - Z ativa o modo selvagem. Ganhe 25% de velocidade, 25% de dano e visão noturna. Receba 15% a mais de dano de combate. Por padrão, a fome cai em dobro correndo e 15% mais rápido parada. Mesmo parada, Yuna gasta estamina.
 - X projeta o espírito. Clique numa criatura para se aproximar e possuir ou use Espaço para escolher a mais próxima. Clique num inimigo para seguir e atacar.
-- V medita para recuperar mana, estamina e sanidade. Curar vida gasta estamina e pouca fome. Shift + V recarrega o Guizo Espiritual.
+- V medita para recuperar mana, estamina e sanidade. Curar vida gasta estamina e pouca fome. Shift + V recarrega o Guizo Espiritual equipado.
 - O botão do meio usa Blink de até 5,5 unidades por 20 de mana (4 s de recarga).
-- Comece com uma carga. Use o botão direito nos seus ossos para voltar com 1 HP. A emergência volta com 1 HP e 20 de sanidade, bloqueando 90% da vida, 80% da sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
+- Comece com uma carga. Com o Guizo Espiritual carregado e equipado, use o botão direito nos seus ossos para voltar com 1 HP. A emergência volta com 1 HP e 20 de sanidade, bloqueando 90% da vida, 80% da sanidade e 70% da fome. Os limites se recuperam em 5 minutos.
 - H levanta o capuz. Sem chapéu, ganhe 70% de proteção contra chuva.
 - Carnívora. Carne dá 15% a mais nos ganhos e pratos de peixe curam 25% a mais. Carne de monstro não tira vida e causa metade da perda normal de sanidade. Mel e derivados são a exceção à dieta de carne. Já conhece as receitas das varas de pesca desde o início.
 - Clique com o botão direito numa toca ou num tronco oco para entrar. Shift + botão direito abre a passagem para visitantes por 10 segundos.

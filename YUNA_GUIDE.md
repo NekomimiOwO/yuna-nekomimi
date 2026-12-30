@@ -25,7 +25,7 @@ The host can remap spirit projection, feral stance, hood, Blink and meditation. 
 | X while alive | Project your spirit or return to your body |
 | X as a ghost | Approach the nearest eligible host, cancel the approach or leave your host |
 | V | Start or stop meditating |
-| Shift + V | Charge an empty Spirit Bell |
+| Shift + V | Charge the equipped Spirit Bell |
 | Middle mouse | Blink as Yuna or as a possessed creature |
 | WASD | Move and cancel an approach or target lock |
 | Shift while moving | Sprint as a host |
@@ -306,14 +306,14 @@ The [action bar](tools/yuna_actions.png) shows keys and cooldowns in tenths of a
 
 The dedicated bell slot has a bronze frame and a blue-green crescent background.
 
-**Only Yuna can use the Spirit Bell.** Its durability reads 100% when charged or 0% when empty. Keep it in its dedicated slot or main inventory so it stays with you on death in modes with ghosts. The equipped bell takes priority. Bells in backpacks or chests do not count.
+**Only Yuna can use the Spirit Bell.** Its durability reads 100% when charged or 0% when empty. Keep it in its dedicated slot or main inventory so it stays with you on death in modes with ghosts. The bell must be equipped in its dedicated slot to recharge it or use its charge to revive.
 
 | Goal | What to do |
 | --- | --- |
-| Revive with a charge | As a free ghost, right-click the remains from your latest death within 5 units. You return with 1 HP. Other revival methods preserve the charge. |
-| Recharge | While alive, equip the empty bell or keep it in your inventory. Press Shift + V. Completing the 3 s ritual spends 50 mana and 1 Nightmare Fuel. Interruption or losing the bell preserves the resources. |
+| Revive with a charge | As a free ghost with a charged bell equipped, right-click the remains from your latest death within 5 units. You return with 1 HP. Other revival methods preserve the charge. |
+| Recharge | While alive, equip the empty bell in its dedicated slot and press Shift + V. Completing the 3 s ritual spends 50 mana and 1 Nightmare Fuel. Interruption or losing the bell preserves the resources. |
 | Replace a lost bell | With no bell on you, craft an empty one under Character or Magic with 2 Gold Nuggets, 1 Silk and 1 Nightmare Fuel. |
-| Emergency revival | With an empty or missing bell, use your own remains to return with 1 HP and 20 sanity. The cooldown is 5 minutes of game time. |
+| Emergency revival | Without a charged bell equipped, use your own remains to return with 1 HP and 20 sanity. The cooldown is 5 minutes of game time. |
 
 Emergency revival returns with 1 HP and 20 sanity, and temporarily locks **90% of health, 80% of sanity and 70% of hunger**. At the default maximum of 150, your usable caps start at 15 health, 30 sanity and 45 hunger. The blue area shrinks over 5 minutes. Unlocking capacity does not refill it. Your base stats stay intact. Charge and exhaustion persist across saves. You can recharge and use a charged bell during exhaustion without resetting the timer.
 

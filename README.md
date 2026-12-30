@@ -67,9 +67,9 @@ Quando o Catcoon morre, seu espírito aparece onde ele caiu e depois repousa no 
 
 ## Guizo espiritual
 
-Yuna começa com o Guizo Espiritual carregado no encaixe próprio da barra. Para mover um guizo de uma versão anterior, use o botão direito sobre ele no inventário. A durabilidade do item indica **100%** com carga e **0%** quando vazio. O guizo permanece com Yuna ao morrer nos modos com fantasma, equipado ou no inventário principal. Clique com o botão direito nos próprios ossos para gastar a carga e voltar com 1 de vida.
+Yuna começa com o Guizo Espiritual carregado no encaixe próprio da barra. Para mover um guizo de uma versão anterior, use o botão direito sobre ele no inventário. A durabilidade do item indica **100%** com carga e **0%** quando vazio. O Guizo permanece com Yuna ao morrer nos modos com fantasma, equipado ou no inventário principal. Com o Guizo carregado e equipado no slot próprio, clique com o botão direito nos próprios ossos para gastar a carga e voltar com 1 de vida.
 
-Para recarregar, equipe o guizo vazio ou deixe-o no inventário e use **Shift + V** em vida. A meditação leva 3 segundos e custa 50 de mana e 1 Combustível do Pesadelo. Se perder o item, fabrique um guizo vazio na aba **Personagem** ou **Magia** com 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo.
+Para recarregar, equipe o Guizo vazio no slot próprio e use **Shift + V** em vida. A meditação leva 3 segundos e custa 50 de mana e 1 Combustível do Pesadelo. Se perder o item, fabrique um guizo vazio na aba **Personagem** ou **Magia** com 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo.
 
 Sem carga, a emergência ressuscita Yuna com 1 HP e 20 de sanidade. Os atributos mantêm a base de 150. No início, ficam disponíveis até 15 de vida, 45 de fome e 30 de sanidade. A área azul das barras indica a parte bloqueada e diminui durante 5 minutos. O espaço liberado precisa ser preenchido normalmente. Ao fim desse prazo, outra emergência fica disponível. O fantasma ainda pode possuir animais e recupera 3 de mana por segundo quando está livre.
 

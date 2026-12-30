@@ -302,10 +302,10 @@ O espaço exclusivo do guizo tem moldura de bronze e fundo azul-esverdeado com u
 
 | Uso | Regra |
 | --- | --- |
-| Encaixe | Equipamento exclusivo da Yuna. A carga aparece no item como 100% ou 0%. Permanece com ela ao morrer nos modos com fantasma quando equipado ou no inventário principal. O guizo equipado tem prioridade. Guizos em mochilas e baús não contam para a recarga ou o retorno. |
-| Reviver com carga | Como fantasma livre, use o botão direito nos ossos da morte atual a até 5 unidades. Yuna gasta uma carga e volta com 1 HP. Ressurreições normais preservam a carga. |
-| Retorno de emergência | Com o Guizo vazio ou ausente, Yuna volta com 1 HP e 20 de sanidade. A base configurada permanece igual (150 por atributo por padrão). A exaustão bloqueia 90% da vida, 80% da sanidade e 70% da fome. Os limites iniciais são 15, 30 e 45, respectivamente. A parte azul da barra diminui conforme o teto sobe, sem recuperar pontos. O jogo calcula os percentuais sobre a base completa. Outra emergência fica disponível após 5 minutos de jogo. |
-| Recarga | Em vida, mantenha o guizo vazio equipado ou no inventário e use `Shift + V`. O ritual leva 3 s e cobra 50 de mana e 1 Combustível do Pesadelo na conclusão. Interromper a meditação ou perder o guizo durante o ritual preserva os recursos. |
+| Encaixe | Equipamento exclusivo da Yuna. A carga aparece no item como 100% ou 0%. O Guizo permanece com ela ao morrer nos modos com fantasma quando está equipado ou no inventário principal. Usar a carga e recarregar exigem que ele esteja equipado no slot próprio. |
+| Reviver com carga | Como fantasma livre com o Guizo carregado e equipado, use o botão direito nos ossos da morte atual a até 5 unidades. Yuna gasta uma carga e volta com 1 HP. Ressurreições normais preservam a carga. |
+| Retorno de emergência | Sem um Guizo carregado e equipado, Yuna volta com 1 HP e 20 de sanidade. A base configurada permanece igual (150 por atributo por padrão). A exaustão bloqueia 90% da vida, 80% da sanidade e 70% da fome. Os limites iniciais são 15, 30 e 45, respectivamente. A parte azul da barra diminui conforme o teto sobe, sem recuperar pontos. O jogo calcula os percentuais sobre a base completa. Outra emergência fica disponível após 5 minutos de jogo. |
+| Recarga | Em vida, equipe o Guizo vazio no slot próprio e use `Shift + V`. O ritual leva 3 s e cobra 50 de mana e 1 Combustível do Pesadelo na conclusão. Interromper a meditação ou perder o Guizo durante o ritual preserva os recursos. |
 | Fabricação | Sem um guizo consigo, procure Guizo Espiritual nas abas Personagem ou Magia. A receita usa 2 pepitas de ouro, 1 seda e 1 Combustível do Pesadelo. O item fabricado começa vazio. |
 
 A exaustão e a carga ficam salvas. Recarga e ressurreição com uma carga normal podem acontecer durante a exaustão. O tempo restante é preservado.
@@ -319,7 +319,7 @@ A exaustão e a carga ficam salvas. Recarga e ressurreição com uma carga norma
 | `X` em vida | Projetar ou retornar ao corpo |
 | `X` como fantasma | Buscar a criatura mais próxima, cancelar a aproximação ou sair da posse |
 | `V` | Meditar ou levantar |
-| `Shift + V` | Carregar o guizo |
+| `Shift + V` | Carregar o Guizo equipado |
 | Botão do meio | Usar Blink no próprio corpo ou na posse |
 | Botão direito na toca, tronco ou saída | Entrar ou voltar à superfície |
 | Botão direito no chão com a Bolinha de Palha equipada | Arremessar a bolinha para o Catcoon |

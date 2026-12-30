@@ -8,6 +8,12 @@ local function Clear(a, b)
     return TheWorld.Pathfinder:IsClear(a.x, 0, a.z, b.x, 0, b.z, {ignorewalls = true, ignorecreep = true})
 end
 
+local function IsOpenOcean(point)
+    local map = TheWorld.Map
+    return map:IsOceanAtPoint(point.x, 0, point.z)
+        and not map:IsPassableAtPoint(point.x, 0, point.z, false, true)
+end
+
 local function FindPairs()
     local nodes = TheWorld.topology.nodes
     local pairs_found = {}
@@ -32,7 +38,7 @@ local function FindPairs()
                     local distance = math.sqrt(from:DistSq(to))
                     if distance > 25 and distance < 100 and not Clear(from, to) then
                         local mid = (from + to) * .5
-                        if not TheWorld.Map:IsLandTileAtPoint(mid.x, 0, mid.z) then
+                        if IsOpenOcean(mid) then
                             pairs_found[#pairs_found + 1] = {i, j, distances[j], distance}
                         end
                     end
@@ -162,7 +168,7 @@ local function Functional()
     local start, goal = Center(nodes[pair[1]]), Center(nodes[pair[2]])
     local ocean = (start + goal) * .5
     local function Land(point) return TheWorld.Map:IsLandTileAtPoint(point.x, 0, point.z) end
-    assert(not Land(ocean))
+    assert(IsOpenOcean(ocean), "Follow water scenario requires open ocean")
     local nearby
     for degrees = 0, 315, 45 do
         local angle = degrees * DEGREES
