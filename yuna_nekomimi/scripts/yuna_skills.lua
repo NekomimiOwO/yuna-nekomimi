@@ -1,4 +1,4 @@
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 -- Server-authoritative active skills for Yuna: Blink & Meditation.
 local Spirit = require("yuna_projection")
 local Bell = require("yuna_bell")

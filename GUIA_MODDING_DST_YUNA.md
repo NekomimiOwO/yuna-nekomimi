@@ -21,7 +21,7 @@ Yuna/
 │   └── scripts\
 │       ├── prefabs\                # yuna.lua, yuna_none.lua, yuna_spirit.lua, yuna_spirit_bell.lua e efeitos de meditação e Blink
 │       ├── widgets\                # yuna_mana_badge.lua, yuna_stamina_badge.lua, yuna_animal_health_badge.lua, yuna_action_bar.lua
-│       ├── yuna_strings.lua        # Textos da Yuna em inglês e pt-BR
+│       ├── yuna_strings.lua        # Interface e falas em inglês, pt-BR e chinês simplificado
 │       ├── speech_yuna.lua         # Falas e inspeções
 │       ├── yuna_bell.lua           # Guizo, recarga, ressurreição e exaustão
 │       ├── yuna_feral.lua          # Stategraph da corrida de 4 patas
@@ -42,15 +42,20 @@ Execute os comandos abaixo na raiz do repositório. As ferramentas de arte usam 
 
 ### Idiomas e ficha da personagem
 
-A [ficha em português](FICHA_YUNA.md) e o [guia em inglês](YUNA_GUIDE.md) descrevem a versão atual do mod. O menu inicial lê `locale` em `modinfo.lua` e exibe **Yuna - Gata Espiritual** em português ou **Yuna - The Nekomimi** em inglês. Quando o mundo abre, `modmain.lua` lê `YUNA_LANGUAGE` e chama `L.SetLanguage` antes de carregar as falas e os componentes. Use `en` para inglês ou `pt_BR` para português brasileiro. O servidor define uma opção comum para que mensagens de combate e textos locais coincidam. A seleção usa a arte do nome **Yuna** e o título de `STRINGS.CHARACTER_TITLES.yuna`. Como o lobby também usa o título no campo de nome, os títulos começam por **Yuna** nos dois idiomas.
+O menu inicial lê o locale em modinfo.lua. Ao carregar ou aplicar uma opção manual, modservercreationmain.lua atualiza os textos da Yuna no menu do anfitrião. No jogo, a opção manual seleciona a interface do anfitrião e os clientes convidados usam o locale do DST.
 
-Inclua as duas traduções na mesma linha de `scripts/yuna_strings.lua`. Preserve os marcadores como `%s` e use chaves estáveis para ícones, estados e RPCs. O arquivo `speech_yuna.lua` copia a tabela de `require("speech_wilson")` em memória e aplica as falas de Yuna. Para português, consulta o catálogo instalado do DST. Quando o jogo divide uma inspeção em vários estados, a adaptação anterior vale para `GENERIC` ou, no caso de Abigail, `LEVEL1`. A tabela global de idiomas do jogo permanece intacta.
+Use L para textos locais e L.speech para falas, incluindo talker:Say, STRINGS.CHARACTERS e inspeções. As opções manuais en, pt_BR e zh têm prioridade para as falas. No Automático, o anfitrião integrado usa o locale do próprio jogo e os processos dedicados consultam GLOBAL.TheNet:GetDefaultServerLanguage() ao iniciar. O DST preenche cluster_language com o idioma do anfitrião ao abrir um mundo com cavernas pelo menu. No dedicado independente, configure esse valor em [NETWORK] no cluster.ini. Valores ausentes ou sem tradução usam inglês.
 
-Para testar os dois idiomas com Lua 5.1, execute na raiz do projeto:
+O servidor replica a visibilidade, o nome do animal e o identificador do autor da legenda da casa. Cada cliente aplica o filtro local e monta a legenda usando `UI.home_label_named` ou `UI.home_label` em `yuna_catcoon_home.lua`. Mantenha o nome salvo separado do texto traduzido.
+
+Inclua os três idiomas na mesma linha de `scripts/yuna_strings.lua`. Preserve os marcadores como `%s` e use chaves estáveis para ícones, estados e RPCs. O arquivo `speech_yuna.lua` copia a tabela de `require("speech_wilson")` em memória e aplica as falas de Yuna. Para português e chinês simplificado, consulta o catálogo instalado do DST. Quando o jogo divide uma inspeção em vários estados, a adaptação anterior vale para `GENERIC` ou, no caso de Abigail, `LEVEL1`. A tabela global de idiomas do jogo permanece intacta.
+
+Execute a suíte nos três idiomas com Lua 5.1 na raiz do projeto.
 
 ```powershell
 lua5.1 tools/test_yuna_balance.lua
 lua5.1 -e "YUNA_TEST_PT=true" tools/test_yuna_balance.lua
+lua5.1 -e "YUNA_TEST_ZH=true" tools/test_yuna_balance.lua
 ```
 
 ### Regra de Ouro de Deploy Local (Steam)

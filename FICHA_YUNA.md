@@ -4,7 +4,7 @@ Ficha da versão **2.1.6** para *Don't Starve Together*. Os valores abaixo usam 
 
 [English guide](YUNA_GUIDE.md) · [Atalhos](#atalhos) · [Capuz e alimentação](#capuz-e-alimentação) · [Companheiro Catcoon](#domesticação-do-catcoon)
 
-**Idioma do mod.** O padrão é inglês. Na lista de mods, procure **Yuna - Gata Espiritual** em português ou **Yuna - The Nekomimi** em inglês. Antes de abrir o mundo, o anfitrião pode escolher **Configurar → Language (Idioma) → Português (Brasil)**. Clique em **Aplicar** e reabra a engrenagem para ver os rótulos e as dicas da Yuna. Os botões e o sufixo do título seguem o idioma do DST. Reabra o mundo para aplicar o idioma a todos. Na seleção de personagens em português, o nome é **Yuna** e o título começa por ele, **Yuna - Gata Espiritual**.
+**Idioma do mod.** Em **Configurar → Idioma**, a opção **Automático** usa o idioma do DST para a interface. Uma escolha manual traduz o menu da Yuna ao aplicar e a interface do anfitrião ao abrir o mundo. Também define as falas compartilhadas. Convidados veem a interface no próprio idioma. Há suporte para português do Brasil, chinês simplificado e inglês.
 
 ![Yuna com e sem capuz](tools/yuna_corpo.png)
 

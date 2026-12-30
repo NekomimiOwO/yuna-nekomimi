@@ -71,7 +71,7 @@ def verify_yuna_build(bdata: bytes):
 def verify_bound(frames, facing):
     # During support a planted palm or foot travels straight back relative
     # to the body. In the rear view this motion projects towards the camera.
-    direction = 1 if facing == 48 else -1
+    direction = 1 if facing == 50 else -1
     def joint(frame, symbol, side=0):
         points = [e["matrix"][4:] for e in frames[frame % len(frames)]["elements"]
                   if e["symbol"] == symbol]
@@ -83,11 +83,11 @@ def verify_bound(frames, facing):
             for (x, y), (nx, ny) in zip(support, support[1:]):
                 assert abs(nx-x) < 1 and 6 <= direction*(ny-y) <= 10, (facing, limb, start, support)
     # Separate the contact planes and show the weight transfer on screen.
-    close = "hand" if facing == 192 else "foot"
-    far = "foot" if facing == 192 else "hand"
+    close = "hand" if facing == 200 else "foot"
+    far = "foot" if facing == 200 else "hand"
     def height(i, symbol):
         return sum(joint(i, symbol, side)[1] for side in (0, 1)) / 2
-    contact = 5 if facing == 192 else 0
+    contact = 5 if facing == 200 else 0
     assert height(contact, close) - height(contact, far) > 45
     for symbol in ("headbase", "torso"):
         ys = [joint(i, symbol)[1] for i in range(len(frames))]
@@ -97,7 +97,7 @@ def verify_bound(frames, facing):
 def verify_feral(clips):
     assert not any(name == "yuna_feral_drop" for name, _ in clips)
     for action, length in (("idle", 54), ("run", 12), ("land", 6), ("rise", 12)):
-        for facing in ((192, 5, 48) if action == "run" else (8, 5, 2)):
+        for facing in ((200, 5, 50) if action == "run" else (8, 5, 2)):
             frames = clips["yuna_feral_" + action, facing]
             assert len(frames) == length and frames[0]["fps"] == 30
             bends = set()
@@ -112,7 +112,7 @@ def verify_feral(clips):
                 assert len(hoodie) == 1 and costume["layer"] == "yuna_feral_shirt"
                 assert hoodie[0]["layer"] == "yuna_feral_torso"
                 assert hoodie[0]["matrix"] == costume["matrix"]
-                back = facing in (2, 48)
+                back = facing in (2, 50)
                 assert costume["frame"] == (6 if back else 0)
                 assert hoodie[0]["frame"] // 11 == int(back)
                 assert len(seam) == int(back)
@@ -163,7 +163,7 @@ def verify_feral(clips):
                             if facing == 5:
                                 assert abs(scale - 1) < .001
                             else:
-                                closer = (el["symbol"] == "hand") == (facing == 192)
+                                closer = (el["symbol"] == "hand") == (facing == 200)
                                 assert (scale > 1 if closer else scale < 1), (facing, "depth")
                     if el["symbol"] in ("arm_upper", "arm_lower", "leg"):
                         assert math.hypot(c, d) <= 1.1, (action, facing, "stretch")

@@ -10,7 +10,11 @@ Yuna can run on all fours and leave her body to possess creatures. Her body rema
 
 Extract the [installable ZIP](versoes/yuna_nekomimi-2.1.6.zip) into the game's `mods` folder. Check that `mods/yuna_nekomimi/modinfo.lua` is directly inside it. Enable Yuna under **Server Mods**. The menu lists her as **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The host and all clients need the same version.
 
-English is the default in the world. To switch to Brazilian Portuguese, open Yuna’s mod settings, choose **Language → Português (Brasil)**, select **Apply**, then reopen the world. Reopen the settings panel to see Yuna’s labels and hints in the saved language. DST controls the buttons and the title suffix. Gameplay changes take effect the next time the world starts. The selection screen shows **Yuna** as her name. Her title reads **Yuna - The Nekomimi** in English and **Yuna - Gata Espiritual** in Brazilian Portuguese. The world setting applies to everyone. Dedicated servers can set `YUNA_LANGUAGE = "pt_BR"` or `YUNA_LANGUAGE = "en"` inside the mod's `configuration_options`.
+The host can choose a language for Yuna’s settings, HUD, actions, guide and Catcoon home labels. Guests use their own game language. Yuna supports English, Brazilian Portuguese and Simplified Chinese. Other languages fall back to English.
+
+**Language** applies to the host’s Yuna interface and the shared dialogue. Apply a manual choice to update the settings text, then reopen the world to use it in-game. **Automatic** follows the host’s game language on the surface and in caves. Standalone dedicated servers use the language configured in cluster.ini. Missing or unsupported languages fall back to English.
+
+Saved manual settings take priority over Automatic. To change the dialogue language, apply the new setting and reopen the world. On a dedicated server, set `YUNA_LANGUAGE` to `"auto"`, `"en"`, `"pt_BR"` or `"zh"` in Yuna’s `configuration_options`. Use the same value in `Master/modoverrides.lua` and `Caves/modoverrides.lua` for consistent dialogue.
 
 ### Mod settings
 

@@ -1,4 +1,4 @@
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 local Routine = require("yuna_catcoon_routine")
 local Progress = require("yuna_catcoon_progress")
 local Bond = require("yuna_catcoon_bond")
@@ -1344,6 +1344,9 @@ local function Flee(cat, threat, owner, manual)
     if home and home:IsValid() and not home:HasAnyTag("burnt", "fire") then
         bond.retreating = true
         cat._yuna_homebound = true
+        if not manual and TUNING.YUNA_CATCOON_LONG_FOLLOW and not TheWorld:HasTag("cave") then
+            StartTravel(cat, "home", owner)
+        end
     elseif not manual then
         cat._yuna_evade_target, cat._yuna_evade_until = threat, GetTime() + 8
         cat:DoTaskInTime(8.1, SyncRetreatSpeed)
@@ -1474,6 +1477,7 @@ local function StopRetreat(cat)
     cat._yuna_bond.retreating = nil
     cat._yuna_homebound, cat._yuna_retreat_fight, cat._yuna_home_detour = nil, nil, nil
     cat._yuna_evade_target, cat._yuna_evade_until, cat._yuna_pending_retreat = nil, nil, nil
+    if cat._yuna_travel and cat._yuna_travel.kind == "home" then ClearTravel(cat) end
     if cat.ClearBufferedAction then cat:ClearBufferedAction() end
     cat.components.locomotor:Stop()
     SyncRetreatSpeed(cat)
@@ -1536,6 +1540,7 @@ StartTravel = function(cat, kind, owner, point, forced)
     local state = cat.sg and cat.sg.currentstate and cat.sg.currentstate.name
     if state and (state == "hiss" or state:sub(1, 8) == "hairball") then
         if cat.ClearBufferedAction then cat:ClearBufferedAction() end
+        if state == "hiss" then cat.hiss = false end
         if state:sub(1, 8) == "hairball" then cat.last_hairball_time = GetTime() end
         cat.sg:GoToState("idle")
     end
@@ -2525,7 +2530,7 @@ function Companion.Attach(cat)
     end)
     cat:ListenForEvent("healthdelta", SyncOwnerHealthByPet)
     cat:ListenForEvent("death", function(inst)
-        if inst._yuna_travel then FollowRoute.Cancel(inst._yuna_travel) end
+        if inst._yuna_travel then FollowRoute.Cancel(inst._yuna_travel); inst._yuna_travel = nil end
         ClearCover(inst)
         inst._yuna_recent_hits = nil
         ClearMenuWait(inst)

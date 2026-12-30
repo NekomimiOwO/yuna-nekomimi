@@ -6,14 +6,18 @@ Mod de personagem para *Don't Starve Together*. Yuna corre de quatro, luta com a
 
 **[English character guide](YUNA_GUIDE.md)** · [Ficha em português](FICHA_YUNA.md)
 
-O idioma padrão dentro do mundo é inglês. Na lista em português, procure **Yuna - Gata Espiritual**. Em inglês, procure **Yuna - The Nekomimi**. Na seleção de personagens, o nome é **Yuna** e vem primeiro no título.
+Na 2.2.3, a interface da Yuna usa o idioma do jogo em Automático. O anfitrião pode escolher outro idioma na configuração do mod. A interface de convidados segue o idioma de cada pessoa. O mod oferece português do Brasil, chinês simplificado e inglês.
 
-## Instalação da versão 2.2.2
+A opção **Idioma** controla o menu e a interface da Yuna para quem hospeda pelo jogo, além das falas compartilhadas. Em **Automático**, as falas seguem o idioma do anfitrião na superfície e nas cavernas. Um dedicado independente usa o idioma do mundo definido no arquivo cluster.ini. Se o idioma estiver ausente ou sem tradução, o mod usa inglês.
 
-1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-2.2.2.zip).
+Em servidores dedicados, deixe `YUNA_LANGUAGE = "auto"` nas opções da Yuna ou defina `"en"`, `"pt_BR"` ou `"zh"` para fixar as falas. Uma escolha manual salva tem prioridade. Para manter as falas iguais, use a mesma opção nos arquivos `Master/modoverrides.lua` e `Caves/modoverrides.lua`.
+
+## Instalação da versão 2.2.3
+
+1. Baixe o [ZIP instalável da Yuna](versoes/yuna_nekomimi-2.2.3.zip).
 2. Extraia a pasta `yuna_nekomimi` em `Don't Starve Together/mods/`. Confira se o arquivo `mods/yuna_nekomimi/modinfo.lua` está diretamente nessa pasta.
 3. Ative o mod da Yuna em **Mods do servidor**. O anfitrião e os demais jogadores precisam da mesma versão.
-4. Para jogar em português, abra a engrenagem da Yuna, mude **Language (Idioma)** para **Português (Brasil)** e salve. Aplique e reabra o mundo para usar as novas configurações. Reabra a engrenagem para ver os textos da Yuna no idioma salvo. Os botões do DST seguem o idioma do jogo. Em servidores dedicados, use `YUNA_LANGUAGE = "pt_BR"` dentro de `configuration_options` do mod. O valor padrão é `"en"`.
+4. Para mudar o idioma da Yuna ao hospedar, abra a engrenagem do mod, escolha **Idioma** e aplique. O menu muda ao aplicar. Reabra o mundo para carregar o HUD e as falas nesse idioma.
 
 O ZIP da versão contém os 103 arquivos usados pelo jogo. O botão **Code → Download ZIP** do GitHub baixa o projeto completo, incluindo as ferramentas de desenvolvimento.
 

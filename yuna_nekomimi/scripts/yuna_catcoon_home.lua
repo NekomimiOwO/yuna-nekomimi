@@ -1,4 +1,5 @@
-local L = require("yuna_strings")
+local UI = require("yuna_strings")
+local L = UI.speech
 local Bond = require("yuna_catcoon_bond")
 local Progress = require("yuna_catcoon_progress")
 local Fragment = require("yuna_catcoon_fragment")
@@ -28,10 +29,10 @@ local function FormatHomeLabel(name, author)
             name = ApplyLocalWordFilter(name, TEXT_FILTER_CTX_CHAT, author)
         end
         if name ~= nil and name ~= "" then
-            return L.home_label_named:format(name)
+            return UI.home_label_named:format(name)
         end
     end
-    return L.home_label
+    return UI.home_label
 end
 
 local function UpdateHomeLabel(den)

@@ -87,7 +87,8 @@ TUNING.YUNA_NIGHT_VISION_MODE = GetModConfigData("NIGHT_VISION_MODE") == "off" a
 TUNING.YUNA_CLAW_DAMAGE = GetModConfigData("CLAW_DAMAGE") or 27.2
 TUNING.YUNA_DEFAULT_HOOD = GetModConfigData("DEFAULT_HOOD") or false
 local long_follow_cfg = GetModConfigData("CATCOON_LONG_FOLLOW")
-TUNING.YUNA_CATCOON_LONG_FOLLOW = long_follow_cfg ~= false and long_follow_cfg ~= nil and long_follow_cfg ~= "off"
+if long_follow_cfg == nil then long_follow_cfg = "medium" end
+TUNING.YUNA_CATCOON_LONG_FOLLOW = long_follow_cfg ~= false and long_follow_cfg ~= "off"
 TUNING.YUNA_CATCOON_ROUTE_SPEED = (long_follow_cfg == "light" or long_follow_cfg == "medium" or long_follow_cfg == "high")
     and long_follow_cfg or (TUNING.YUNA_CATCOON_LONG_FOLLOW and "medium" or "off")
 TUNING.YUNA_BLINK_MANA_COST = 20
@@ -141,9 +142,38 @@ for _, key in GLOBAL.ipairs({ meditate_key, "KEY_V", "KEY_B", "KEY_C", "KEY_G", 
     end
 end
 
--- Set the shared language before loading speech, skills and HUD widgets.
+-- Optional emergency key that resets every draggable Yuna HUD widget. A key that
+-- another Yuna control already uses is ignored instead of stealing it.
+local hud_reset_key = GetModConfigData("KEY_HUD_RESET")
+if hud_reset_key == nil then hud_reset_key = "KEY_F7" end
+if hud_reset_key == KEY_QUADRUPED_NAME or hud_reset_key == KEY_HOOD_NAME
+    or hud_reset_key == TUNING.YUNA_SPIRIT_KEY or hud_reset_key == TUNING.YUNA_DODGE_KEY
+    or hud_reset_key == TUNING.YUNA_MEDITATE_KEY then
+    hud_reset_key = "NONE"
+end
+TUNING.YUNA_HUD_RESET_KEY = hud_reset_key
+
+-- The host can choose a language for their own UI. Guests use their game locale.
 local L = require("yuna_strings")
-L.SetLanguage(GetModConfigData("YUNA_LANGUAGE"))
+local dedicated = GLOBAL.TheNet:IsDedicated()
+local server = dedicated or GLOBAL.TheNet:GetIsServer()
+local local_host = not dedicated and (server or GLOBAL.TheNet:GetIsHosting())
+local selected = (server or local_host) and GetModConfigData("YUNA_LANGUAGE") or nil
+if local_host and not server and selected == nil then
+    -- Fallback if temp_config_options is unavailable in a local environment.
+    selected = GetModConfigData("YUNA_LANGUAGE", true)
+end
+local dialogue = server and selected or nil
+if dedicated and (dialogue == nil or dialogue == "auto") then
+    -- With caves, DST starts both shards as dedicated servers and passes the
+    -- host's game language to both through cluster_language.
+    dialogue = GLOBAL.TheNet:GetDefaultServerLanguage()
+end
+local interface_language = dedicated and "en" or GLOBAL.LOC.GetLocaleCode()
+if local_host and selected ~= nil and selected ~= "auto" then
+    interface_language = selected
+end
+L.SetLanguage(interface_language, dialogue)
 
 -- Character Select Screen Strings
 STRINGS.CHARACTER_TITLES.yuna = L.title
@@ -356,8 +386,8 @@ end)
 
 STRINGS.NAMES.YUNA_CATCOON_COLLAR = L.collar_item
 STRINGS.RECIPE_DESC.YUNA_CATCOON_COLLAR = L.collar_recipe
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_COLLAR = L.collar_inspect
-STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_COLLAR = L.collar_inspect_yuna
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_COLLAR = L.speech.collar_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_COLLAR = L.speech.collar_inspect_yuna
 RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_collar.xml", "yuna_catcoon_collar.tex")
 AddMinimapAtlas("images/inventoryimages/yuna_catcoon_collar.xml")
 AddCharacterRecipe("yuna_catcoon_collar", {
@@ -371,8 +401,8 @@ AddCharacterRecipe("yuna_catcoon_collar", {
 
 STRINGS.NAMES.YUNA_CATCOON_GUIDE = L.guide_item
 STRINGS.RECIPE_DESC.YUNA_CATCOON_GUIDE = L.guide_recipe
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_GUIDE = L.guide_inspect
-STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_GUIDE = L.guide_inspect_yuna
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_GUIDE = L.speech.guide_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_GUIDE = L.speech.guide_inspect_yuna
 RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_guide.xml", "yuna_catcoon_guide.tex")
 AddCharacterRecipe("yuna_catcoon_guide", {
     Ingredient("cutgrass", 3), Ingredient("log", 2),
@@ -489,7 +519,7 @@ AddComponentAction("USEITEM", "inventoryitem", function(item, player, target, ac
     Home.CollectFragment(item, player, target, actions, right)
 end)
 STRINGS.NAMES.YUNA_CATCOON_FRAGMENT = L.fragment_name
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_FRAGMENT = L.fragment_inspect
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_FRAGMENT = L.speech.fragment_inspect
 RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_fragment.xml", "yuna_catcoon_fragment.tex")
 Bond.OnDeath = Home.CatDied
 Bond.OnStumpLost = Home.StumpLost
@@ -518,9 +548,9 @@ AddStategraphActionHandler("catcoon", GLOBAL.ActionHandler(settle, "gohome"))
 
 STRINGS.NAMES.YUNA_CATCOON_KIT = L.move_kit
 STRINGS.RECIPE_DESC.YUNA_CATCOON_KIT = L.move_recipe
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_KIT = L.move_inspect
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_KIT = L.speech.move_inspect
 STRINGS.NAMES.YUNA_ABANDONED_STUMP = L.move_old
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_ABANDONED_STUMP = L.move_abandoned
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_ABANDONED_STUMP = L.speech.move_abandoned
 RegisterInventoryItemAtlas("images/inventoryimages/yuna_catcoon_kit.xml", "yuna_catcoon_kit.tex")
 AddCharacterRecipe("yuna_catcoon_kit", {
     Ingredient("boards", 4), Ingredient("rope", 2),
@@ -560,8 +590,8 @@ AddPrefabPostInit("catcoonden", function(den)
     Home.AttachStump(den)
 end)
 STRINGS.NAMES.YUNA_BURROW_EXIT = L.den_exit
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_BURROW_EXIT = L.den_inspect
-STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_BURROW_EXIT = L.den_inspect
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_BURROW_EXIT = L.speech.den_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_BURROW_EXIT = L.speech.den_inspect
 local function RegisterPassageAction(id, label, priority)
     local action = AddAction(id, label, Burrow.Start)
     action.rmb = true
@@ -632,8 +662,8 @@ TUNING.STARTING_ITEM_IMAGE_OVERRIDE.yuna_spirit_bell = {
     image = "yuna_spirit_bell_charged.tex",
 }
 STRINGS.RECIPE_DESC.YUNA_SPIRIT_BELL = L.recipe
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_SPIRIT_BELL = L.bell_inspect
-STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL = L.bell_yuna
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_SPIRIT_BELL = L.speech.bell_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL = L.speech.bell_yuna
 AddCharacterRecipe("yuna_spirit_bell", {
     Ingredient("goldnugget", 2),
     Ingredient("silk", 1),
@@ -649,8 +679,8 @@ AddCharacterRecipe("yuna_spirit_bell", {
 
 STRINGS.NAMES.YUNA_STRAWBALL = L.strawball
 STRINGS.RECIPE_DESC.YUNA_STRAWBALL = L.strawball_recipe
-STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_STRAWBALL = L.strawball_inspect
-STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_STRAWBALL = L.strawball_yuna
+STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_STRAWBALL = L.speech.strawball_inspect
+STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_STRAWBALL = L.speech.strawball_yuna
 AddCharacterRecipe("yuna_strawball", { Ingredient("cutgrass", 3) }, GLOBAL.TECH.NONE, {
     builder_tag = "yuna",
     atlas = "images/inventoryimages/yuna_strawball.xml",
@@ -844,9 +874,17 @@ AddClassPostConstruct("widgets/statusdisplays", function(self)
             LayoutMeters(platform and platform.components.healthsyncer ~= nil)
         end, self.owner)
         self.inst:ListenForEvent("got_off_platform", function() LayoutMeters(false) end, self.owner)
+        self.owner:DoTaskInTime(0, function()
+            if self.inst:IsValid() and self.MoveToFront ~= nil then
+                self:MoveToFront()
+            end
+        end)
         self.owner:DoTaskInTime(0.5, function()
             LayoutMeters(self.boatmeter and self.boatmeter.boat ~= nil)
             if self.inst:IsValid() then
+                if self.MoveToFront ~= nil then
+                    self:MoveToFront()
+                end
                 UpdatePossessionHUD(self)
             end
         end)
@@ -897,6 +935,14 @@ local function CanPlayerUseHotkey(allow_ghost)
         return false
     end
     return true
+end
+
+local function ResetHudLayout()
+    require("widgets/yuna_hud_drag").ResetAll(function()
+        if GLOBAL.ChatHistory ~= nil then
+            GLOBAL.ChatHistory:SendCommandResponse(L.hud_reset_done)
+        end
+    end)
 end
 
 AddSimPostInit(function()
@@ -986,5 +1032,16 @@ AddSimPostInit(function()
                 end
             end
         end)
+    end
+
+    if TUNING.YUNA_HUD_RESET_KEY ~= nil and TUNING.YUNA_HUD_RESET_KEY ~= "NONE" then
+        local reset_keycode = GLOBAL[TUNING.YUNA_HUD_RESET_KEY]
+        if reset_keycode ~= nil then
+            GLOBAL.TheInput:AddKeyDownHandler(reset_keycode, function()
+                if CanPlayerUseHotkey(true) then
+                    ResetHudLayout()
+                end
+            end)
+        end
     end
 end)

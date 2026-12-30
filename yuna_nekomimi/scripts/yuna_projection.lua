@@ -1,4 +1,4 @@
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 -- All decisions about movement, ownership and combat are made by the server.
 local Bell = require("yuna_bell")
 local Blink = require("yuna_blink")

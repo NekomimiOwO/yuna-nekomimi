@@ -1,8 +1,8 @@
-# Auditoria completa da Yuna `2.2.2-rc.2` → Correções na `2.2.2-rc.3`–`2.2.2-rc.7`
+# Auditoria completa da Yuna `2.2.2-rc.2` → Correções na `2.2.2-rc.3`–`2.2.2-rc.10`
 
 > **Versão auditada:** `2.2.2-rc.2` (`e149ee6`) — 49/49 arquivos Lua auditados por 5 agentes em **Gemini Helium (XHigh)** com verificação independente no código do mod e no `scripts.zip` original do DST (`768999`).
 >
-> **Versão atual:** `2.2.2-rc.7` — pacote [yuna_nekomimi-2.2.2-rc.7.zip](versoes/yuna_nekomimi-2.2.2-rc.7.zip) (`103/103` SHA-256, `7.045.395` bytes), copiado para `mods\yuna_nekomimi` do Steam. *(Push inicial da `rc.7` em `d10b392`; ajuste do tubarão em terra ainda local até pedir novo push.)*
+> **Versão atual:** `2.2.2-rc.10` — pacote [yuna_nekomimi-2.2.2-rc.10.zip](versoes/yuna_nekomimi-2.2.2-rc.10.zip) (`103/103` SHA-256, `7.046.964` bytes). *Ainda não copiado para a pasta de mods da Steam nem enviado para o GitHub.*
 
 ## Resumo de status
 
@@ -107,3 +107,30 @@
   - `verify_rc5_dedicated.py` (`rc.6`): `RC5_EN_ALL_PASS`, `RC5_PT_ALL_PASS`, `RC5_DEDICATED_OK`.
 - **Pacote e instalação:** [versoes/yuna_nekomimi-2.2.2-rc.7.zip](versoes/yuna_nekomimi-2.2.2-rc.7.zip) (`103/103` SHA-256, `7.045.395` bytes) e cópia espelhada em `mods\yuna_nekomimi` do Steam (`103/103` SHA-256).
 - **Processos DST restantes:** `0`.
+
+---
+
+## 5. Polimentos pós-auditoria (`2.2.2-rc.7` e `2.2.2-rc.8`)
+
+Não fazem parte dos 19 bugs da auditoria; vieram de relatos de jogo e seguem a regra de subir a versão a cada alteração.
+
+| Versão | Tema | Resumo | Validação |
+| --- | --- | --- | --- |
+| `rc.7` | Puffin água ↔ terra | `SyncBirdFloater` em [yuna_projection.lua](yuna_nekomimi/scripts/yuna_projection.lua) alterna `puffin_water`/`puffin` ao andar ou dar Blink entre oceano e terra. | `RC7_STEP1`–`STEP4` no dedicado. |
+| `rc.7` | Tubarão (`shark`) invisível em terra | O banco de terra não tem `walk`/`run`; WASD agora só gira em `idle`, `Espaço` dá `leap` sem alvo e Blink volta ao mar (`OnEnterOcean`). | `RC7_STEP5` no dedicado. |
+| `rc.8` | HUD preso sob o relógio | Comando `/yunahud reset`, tecla opcional `KEY_HUD_RESET` (desativada por padrão) e trava que recusa soltar widgets sobre o relógio ([yuna_hud_drag.lua](yuna_nekomimi/scripts/widgets/yuna_hud_drag.lua), [modmain.lua](yuna_nekomimi/modmain.lua), [modinfo.lua](yuna_nekomimi/modinfo.lua)). `GetViewport` passou a usar `pcall` em `GetHUDScale`. | Testes offline; `M11` e `RC5` no dedicado após o `pcall`. |
+| `rc.9` | Borda restritiva do relógio muito larga | Substituída a caixa `80 + 36 = 116` por raio circular `CLOCK_RADIUS = 54` cobrindo apenas `controls.clock` e `controls.seasonclock` ([yuna_hud_drag.lua](yuna_nekomimi/scripts/widgets/yuna_hud_drag.lua)). | Substituído na `rc.10` por `MoveToFront` sem restrição de zona. |
+| `rc.10` | Medidores atrás dos relógios / remoção de `/yunahud` | Removida a borda restritiva e adicionado `BringToFront` (`MoveToFront` no badge e em `statusdisplays`); removido o comando `/yunahud reset` e `hud_reset_desc`, mantendo `KEY_HUD_RESET` e duplo clique direito. | Testes offline (`ALL_LUA_TESTS_OK`, `STRINGS_PARITY: 207/207`) e `RC5_DEDICATED_OK` (`M11 PASS`). |
+| `rc.11` | Recuo automático em rota longa e invisibilidade em `yuna_feral_run` | `Flee()` automático agora inicia `StartTravel(cat, "home", owner)` com `CATCOON_LONG_FOLLOW` na superfície (e `StopRetreat()` cancela `"home"`). `yuna_feral_run` passou de `(192, 5, 48)` para `(200, 5, 50)` (`0xFF`, incluindo `FACING_DOWN` e `FACING_UP`) em `anim.bin` (`2` bytes alterados; `atlas-0.tex`, `atlas-1.tex` e `build.bin` preservados), `tools/yuna_feral.py`, `tools/build_quad_anims.py` e `tools/verify_mod.py`. Pacote `versoes/yuna_nekomimi-2.2.2-rc.11.zip` (`103/103` SHA-256, `7.046.954` bytes) e `yuna_nekomimi_public` sincronizado (`103/103`). | `verify_mod.py` OK, `diff --check` limpo, `run_checks.py` `ALL_LUA_TESTS_OK` (`en`/`pt_BR`), `RC11_ALL_PASS` no dedicado (`0` processos DST restantes). |
+| `rc.12` | Padrões `medium` e `KEY_F7` + limpezas de `hiss`/`death` | `CATCOON_LONG_FOLLOW` passou a vir em `"medium"` e `KEY_HUD_RESET` em `"KEY_F7"` por padrão (inclusive para configs `2.2.1` sem essas chaves; `OFF`/`NONE` explícitos continuam respeitados). Em `yuna_catcoon_companion.lua`, `StartTravel()` agora limpa `cat.hiss = false` ao interromper `"hiss"` e o handler de `death` zera `inst._yuna_travel = nil` após cancelar a rota. Pacote `versoes/yuna_nekomimi-2.2.2-rc.12.zip` (`103/103` SHA-256, `7.046.989` bytes) e `yuna_nekomimi_public` sincronizado (`103/103`). | `verify_mod.py` OK, `diff --check` limpo, `run_checks.py` `ALL_LUA_TESTS_OK` (`en`/`pt_BR`, `49/49` sintaxe, `207/207` paridade), `RC12_ALL_PASS` no dedicado com `configuration_options={}` (`0` processos DST restantes). |
+| `2.2.2` | Lançamento consolidado (`rc.1`–`rc.12`) | Versão consolidada para `2.2.2` em `modinfo.lua`, `test_yuna_balance.lua` e `CHANGELOG_YUNA.md`. Pacote `versoes/yuna_nekomimi-2.2.2.zip` (`103/103` SHA-256, `7.046.983` bytes) e `yuna_nekomimi_public` sincronizado (`103/103`). | `verify_mod.py` OK, `diff --check` limpo, `run_checks.py` `ALL_LUA_TESTS_OK` (`en`/`pt_BR`), `RC12_ALL_PASS` no dedicado com `configuration_options={}` (`0` processos DST restantes). |
+
+**Limitações conhecidas da `rc.8`:**
+- A trava do relógio usa uma caixa estimada (80 + 36 unidades de HUD); o reset por comando ou tecla é o caminho de recuperação garantido.
+- O reset e a trava foram testados só com simulação; o servidor dedicado não tem HUD, então falta conferir no jogo.
+- Saves antigos com widget já preso sob o relógio se recuperam com `/yunahud reset`; não há correção automática ao carregar.
+
+**Resultado da `rc.8`:**
+- **Offline:** `verify_mod.py` OK, `git diff --check` limpo, `run_checks.py` `ALL_LUA_TESTS_OK` (`STRINGS_PARITY: 208/208`).
+- **Dedicado:** `RC7_ALL_PASS` e `RC5_DEDICATED_OK` com o código da `rc.8`.
+- **Pacote:** [versoes/yuna_nekomimi-2.2.2-rc.8.zip](versoes/yuna_nekomimi-2.2.2-rc.8.zip) (`103/103` SHA-256, `7.047.466` bytes), com cópia espelhada na pasta de mods da Steam.

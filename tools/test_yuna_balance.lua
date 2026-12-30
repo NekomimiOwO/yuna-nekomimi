@@ -20,12 +20,19 @@ end
 net_bool, net_entity, net_tinybyte, net_ushortint = net, net, net, net
 net_byte, net_string, net_uint = net, net, net
 FRAMES=1/30
-State, TimeEvent, FlattenTree, Vector3 = id, noop, id, noop
+State, TimeEvent, FlattenTree = id, noop, id
+function Vector3(x, y, z)
+    return { x = x or 0, y = y or 0, z = z or 0,
+        Get = function(s) return s.x, s.y, s.z end,
+        DistSq = function(a, b) local dx, dz = a.x - b.x, a.z - b.z; return dx * dx + dz * dz end }
+end
 function EventHandler(name,fn) return {name=name,fn=fn} end
 function ActionNode(action) return {action=action} end
 function Asset(kind,path) return {kind=kind,path=path} end
-TheNet={ IsDedicated=yes, GetServerGameMode=function() return "survival" end, GetNetIdForUser=noop }
-TheWorld={ ismastersim=true, state={phase="day",isday=true}, HasTag=no }
+TheNet={ IsDedicated=yes, GetIsServer=yes, GetIsHosting=no, GetServerGameMode=function() return "survival" end, GetNetIdForUser=noop }
+TheWorld={ ismastersim=true, state={phase="day",isday=true}, HasTag=no,
+    Map={ IsPassableAtPoint=yes, IsLandTileAtPoint=yes, IsAboveGroundAtPoint=yes, IsOceanAtPoint=no },
+    Pathfinder={ IsClear=yes, KillSearch=noop } }
 EQUIPSLOTS={HEAD=1,HANDS=2,BODY=3,YUNA_SPIRIT_BELL="yuna_spirit_bell"}
 FOODTYPE={MEAT="MEAT"}
 TUNING={TOTAL_DAY_TIME=480,GAMEMODE_STARTING_ITEMS={DEFAULT={}},WILSON_HUNGER_RATE=75/480,DEFAULT_ATTACK_RANGE=2,
@@ -44,7 +51,8 @@ local function entity(kind)
         Physics={Teleport=noop,SetActive=noop,Stop=noop},MiniMapEntity={SetIcon=noop,SetEnabled=function(self,on) self.enabled=on end},
         AnimState={Hide=noop,OverrideSymbol=noop,ClearOverrideSymbol=noop,SetDeltaTimeMultiplier=noop,PlayAnimation=noop,PushAnimation=noop,IsCurrentAnimation=no},
         IsInLimbo=no,watched={},ClearBufferedAction=noop,StopBrain=noop,RestartBrain=noop,Show=noop,
-        GetDistanceSqToInst=function(self) return self.dist or 0 end}
+        GetDistanceSqToInst=function(self) return self.dist or 0 end,
+        GetPosition=function(self) local x,y,z=self.Transform:GetWorldPosition(); return Vector3(x,y,z) end}
     function p:WatchWorldState(name,fn)
         self.watched[name]=self.watched[name] or {}
         table.insert(self.watched[name],fn)
@@ -247,7 +255,7 @@ local function create(data,ghost,item_charge,custom_sanity_rate)
         DoAttack=function(self) self.test_attacks=(self.test_attacks or 0)+1 end,
         CanHitTarget=function(self) return self.test_in_range ~= false end,
         ClearAttackTemps=function(self) self.temprange=nil self.temppos=nil end}
-    p.GetPosition=function() return { Get=function()return 0,0,0 end } end
+    p.GetPosition=function() return Vector3(0,0,0) end
     c.inventory={fuel=1,itemslots={},equipslots={},IsHeavyLifting=no,GetActiveItem=noop,
         GetEquippedItem=function(i,slot)return i.equipslots[slot] end,
         Equip=function(i,item)
@@ -729,36 +737,41 @@ end
 print("OK: legacy hunger, recovery without refill, gain limits and existing penalties")
 -- Exercise the same callbacks registered by modmain, with host input.
 local pt = YUNA_TEST_PT == true
-local env=setmetatable({locale=pt and "pt_BR" or "en"},{__index=_G})
+local zh = YUNA_TEST_ZH == true
+local function pick(en_s, pt_s, zh_s) return zh and zh_s or (pt and pt_s or en_s) end
+LOC = { GetLocaleCode = function() return pick("en", "pt", "zh") end }
+local env=setmetatable({locale=LOC.GetLocaleCode()},{__index=_G})
 setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),env)()
 local cfg={}
 for _,v in ipairs(env.configuration_options) do cfg[v.name]=v.default end
-assert(env.name==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
-assert(env.version=="2.2.2-rc.7" and cfg.CATCOON_LONG_FOLLOW==false and cfg.YUNA_LANGUAGE=="en" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+assert(env.name==pick("Yuna - The Nekomimi","Yuna - Gata Espiritual","Yuna - 猫娘"))
+assert(env.version=="2.2.3" and cfg.CATCOON_LONG_FOLLOW=="medium" and cfg.KEY_HUD_RESET=="KEY_F7" and cfg.YUNA_LANGUAGE=="auto" and cfg.QUAD_SPEED_MULT==1.25 and cfg.CLAW_DAMAGE==27.2 and cfg.NIGHT_VISION_MODE=="quad")
+for i, value in ipairs({"auto", "en", "pt_BR", "zh"}) do
+    assert(env.configuration_options[1].options[i].data == value)
+end
 do
     local route_opt
     for _,v in ipairs(env.configuration_options) do
         if v.name=="CATCOON_LONG_FOLLOW" then route_opt=v end
     end
-    assert(route_opt and route_opt.default==false and #route_opt.options==4)
+    assert(route_opt and route_opt.default=="medium" and #route_opt.options==4)
     local expected_vals={false,"light","medium","high"}
     for i,val in ipairs(expected_vals) do assert(route_opt.options[i].data==val) end
 end
--- Frontend configuration is loaded separately from the world. Use the
--- same restricted environment as DST for modinfo, then emulate Apply.
+-- Applying the host's language updates Yuna's settings menu.
 do
     local function info(locale)
         local t={locale=locale}
         setfenv(assert(loadfile("yuna_nekomimi/modinfo.lua")),t)()
         return t
     end
-    local data,screenclass,hook=info("en"),{},nil
+    local data, screen_class, hook=info("en"), {}, nil
     local function load_menu()
         local frontend={
             modinfo=data, ipairs=ipairs, pairs=pairs,
-            GLOBAL={KnownModIndex={GetModInfo=function(_,mod)if mod=="yuna" then return data end end}},
-            require=function(path) assert(path=="screens/redux/modconfigurationscreen") return screenclass end,
-            AddClassPostConstruct=function(_,fn) assert(not hook) hook=fn end,
+            GLOBAL={LOC=LOC, KnownModIndex={GetModInfo=function(_,name) if name=="yuna" then return data end end}},
+            require=function() return screen_class end,
+            AddClassPostConstruct=function(_,fn) assert(not hook); hook=fn end,
         }
         setfenv(assert(loadfile("yuna_nekomimi/modservercreationmain.lua")),frontend)()
     end
@@ -773,25 +786,31 @@ do
             end
         end
     end
-    data.configuration_options[1].saved="pt_BR"
-    data.configuration_options[2].saved="KEY_C"
+    data.configuration_options[2].saved="light"
     load_menu()
-    compare(info("pt_BR"))
-    load_menu()
-    local function apply(_,value) data.configuration_options[1].saved=value end
-    local foreign={modname="other", Apply=apply}
-    hook(foreign)
-    assert(foreign.Apply==apply)
-    local panel={modname="yuna",Apply=apply}
+    local apply=function(_,value) data.configuration_options[1].saved=value end
+    local panel={ modname="yuna", Apply=apply }
     hook(panel)
-    panel:Apply("en")
-    compare(info("en"))
-    panel:Apply("pt_BR")
-    compare(info("pt_BR"))
-    assert(data.configuration_options[2].saved=="KEY_C")
-    print("OK: host config follows saved language both ways, other mods unchanged")
+    local unrelated={ modname="other", Apply=apply }
+    hook(unrelated)
+    assert(unrelated.Apply==apply)
+    for _, value in ipairs({"pt_BR","zh","en","auto"}) do
+        panel:Apply(value)
+        compare(info(value=="auto" and LOC.GetLocaleCode() or value))
+        load_menu()
+        compare(info(value=="auto" and LOC.GetLocaleCode() or value))
+        assert(data.configuration_options[1].saved==value)
+    end
+    data.configuration_options[1].saved=nil
+    load_menu()
+    compare(info(LOC.GetLocaleCode()))
+    for _, alias in ipairs({"zhr", "chs", "zh_CN", "zh-cn"}) do
+        local zinfo = info(alias)
+        assert(zinfo.name == info("zh").name and zinfo.description == info("zh").description)
+    end
+    assert(data.configuration_options[2].saved=="light")
+    print("OK: Apply and reload translate Yuna's settings without changing other saved options")
 end
-if pt then cfg.YUNA_LANGUAGE="pt_BR" end
 GLOBAL=_G
 Map={CanDeployRecipeAtPoint=yes}
 STRINGS=setmetatable({}, {__index=function(t,k) t[k]={} return t[k] end})
@@ -808,10 +827,12 @@ STRINGS.CHARACTERS.GENERIC={
 }
 package.loaded.speech_wilson=STRINGS.CHARACTERS.GENERIC
 LanguageTranslator={
-    languages={pt=true},
+    languages={pt=true, zh=true},
     GetTranslatedString=function(self,path,language)
-        assert(language=="pt")
-        if path=="STRINGS.CHARACTERS.GENERIC.DESCRIBE.AXE" then return "machado" end
+        assert(language==(zh and "zh" or "pt"))
+        if path=="STRINGS.CHARACTERS.GENERIC.DESCRIBE.AXE" then
+            return language=="zh" and "一把斧头。" or "machado"
+        end
     end,
 }
 local rpc, hooks, inputs = {}, {}, {}
@@ -909,7 +930,11 @@ end
 ActionHandler,AddStategraphActionHandler=id,noop
 package.loaded["components/skinner"] = true
 SetSkinsOnAnim = noop
+-- Start as a player using the default world setting. The server emulation resumes
+-- after the client has registered its localized actions, speech and widgets.
+TheNet.IsDedicated = no
 dofile("yuna_nekomimi/modmain.lua")
+TheNet.IsDedicated = yes
 assert(TUNING.YUNA_NIGHT_VISION_MODE=="quad")
 do
     local gestures={}
@@ -943,7 +968,7 @@ do
     scene_action(stump, p, rmb, true)
     table.sort(rmb, function(a,b) return a.priority > b.priority end)
     assert(rmb[1] == ACTIONS.YUNA_ENTER_STUMP and rmb[2] == ACTIONS.ACTIVATE)
-    assert(rmb[1].str == (pt and "Entrar no tronco" or "Enter stump"))
+    assert(rmb[1].str == pick("Enter stump", "Entrar no tronco", "进入树桩"))
     assert(first(stump,p,false) == nil and first(stump,entity("wilson"),true) == nil)
     stump:AddTag("burnt")
     assert(first(stump,p,true) == nil)
@@ -957,7 +982,7 @@ do
     assert(first(h, guest, true) == ACTIONS.YUNA_ENTER_DEN)
     h:RemoveTag("yuna_den_guest_open")
     assert(first(h, guest, true) == nil)
-    assert(ACTIONS.YUNA_OPEN_DEN.str == (pt and "Abrir para visitantes" or "Open for guests"))
+    assert(ACTIONS.YUNA_OPEN_DEN.str == pick("Open for guests", "Abrir para visitantes", "允许访客进入"))
     local owner, dedicated = ThePlayer, TheNet.IsDedicated
     ThePlayer, TheNet.IsDedicated = p, no
     p.components.playercontroller = { IsAOETargeting = no }
@@ -981,7 +1006,7 @@ do
     assert(first(exit, p, true)==ACTIONS.YUNA_EXIT_DEN)
     guest._yuna_den_exit:set(exit)
     assert(first(exit, guest, true)==ACTIONS.YUNA_EXIT_DEN)
-    assert(ACTIONS.YUNA_ENTER_DEN.str == (pt and "Entrar" or "Enter"))
+    assert(ACTIONS.YUNA_ENTER_DEN.str == pick("Enter", "Entrar", "进入"))
     p:AddTag("playerghost")
     assert(first(h, p, true) == nil)
     p:RemoveTag("playerghost")
@@ -1336,8 +1361,8 @@ do
     TheNet.IsDedicated, TheWorld.ismastersim = isdedicated, master
 end
 local lang=require("yuna_strings")
-assert(lang.language==(pt and "pt_BR" or "en"))
-assert(STRINGS.CHARACTER_TITLES.yuna==(pt and "Yuna - Gata Espiritual" or "Yuna - The Nekomimi"))
+assert(lang.language==pick("en","pt_BR","zh"))
+assert(STRINGS.CHARACTER_TITLES.yuna==pick("Yuna - The Nekomimi","Yuna - Gata Espiritual","Yuna - 猫娘"))
 assert(STRINGS.CHARACTER_NAMES.yuna=="Yuna" and STRINGS.NAMES.YUNA=="Yuna")
 assert(STRINGS.CHARACTER_ABOUTME.yuna==lang.about)
 do
@@ -1379,7 +1404,7 @@ do
     widget_hooks["widgets/redux/characterselect"]({selectedportrait=portrait})
     assert(not label.shown)
     portrait:SetPortrait("yuna")
-    assert(label.shown and label.text==(pt and "Mana 100  •  Estamina 100" or "Mana 100  •  Stamina 100"))
+    assert(label.shown and label.text==pick("Mana 100  •  Stamina 100","Mana 100  •  Estamina 100","魔力 100  •  体力 100"))
     portrait:SetPortrait("wilson")
     assert(not label.shown)
     package.loaded["widgets/text"], UICOLOURS=text_widget, atlas_colors
@@ -1387,21 +1412,21 @@ end
 print("OK: Yuna lobby resources and one charged starting Bell")
 assert(STRINGS.CHARACTER_DESCRIPTIONS.yuna:find(lang.trait_catcoon,1,true))
 assert(STRINGS.CHARACTER_DESCRIPTIONS.yuna:match("^[^\n]+") ==
-    (pt and "*Começa com Guizo Espiritual" or "*Starts with her Spirit Bell"))
+    pick("*Starts with her Spirit Bell", "*Começa com Guizo Espiritual", "*开局自带灵铃"))
 assert(STRINGS.CHARACTER_ABOUTME.yuna:find(
-    pt and "Guizo Espiritual carregado" or "charged Spirit Bell", 1, true))
+    pick("charged Spirit Bell", "Guizo Espiritual carregado", "已充能的灵铃"), 1, true))
 assert(select(2,STRINGS.CHARACTER_DESCRIPTIONS.yuna:gsub("\n",""))==5)
-assert(env.description:find(pt and "Domestique um companheiro" or "tame one companion",1,true))
+assert(env.description:find(pick("tame one companion", "Domestique um companheiro", "驯服一只伙伴"),1,true))
 assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.FISH==lang.inspect_fish)
-assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.AXE==(pt and "machado" or "generic axe"))
-assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.BAT.GENERIC==(pt and "Ai! Que susto!" or "generic bat"))
+assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.AXE==pick("generic axe","machado","一把斧头。"))
+assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.BAT.GENERIC==pick("generic bat","Ai! Que susto!","generic bat"))
 assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.BAT.ACID=="acid bat")
 assert(STRINGS.CHARACTERS.GENERIC.DESCRIBE.BAT.GENERIC=="generic bat")
 assert(STRINGS.CHARACTERS.YUNA.ANNOUNCE_EAT.INVALID=="generic refusal")
 assert(STRINGS.CHARACTERS.GENERIC.DESCRIBE.FISH=="generic fish")
 assert(STRINGS.CHARACTERS.YUNA.ANNOUNCE_EAT~=STRINGS.CHARACTERS.GENERIC.ANNOUNCE_EAT)
 assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL==lang.bell_yuna)
-assert(lang.actions.howl==(pt and "Uivo" or "Howl"))
+assert(lang.actions.howl==pick("Howl","Uivo","嚎叫"))
 assert(lang.float_hint:format("X"):find("X",1,true))
 assert(hooks.skeleton_player==Bell.HookSkeleton and hooks.shallow_grave_player==Bell.HookSkeleton)
 assert(rpc.meditate==Skills.ToggleMeditate and rpc.possess==Spirit.Possess)
@@ -1520,7 +1545,10 @@ do
         p._yuna_catcoon_hp = net()
         p._yuna_catcoon_maxhp = net()
         local delayed
-        p.DoTaskInTime=function(_,seconds,fn) assert(seconds==.5) delayed=fn end
+        p.DoTaskInTime=function(_,seconds,fn)
+            assert(seconds==0 or seconds==.5)
+            if seconds==.5 then delayed=fn else fn() end
+        end
         local displays=widget()
         displays.inst,displays.owner=p,p
         displays.stomach=badge(stomach_x,stomach_y)
@@ -1576,7 +1604,7 @@ assert(hud.exhaustion.str=="")
 spend_charge(ThePlayer)
 ThePlayer._yuna_exhaustion:set(300)
 hud:OnUpdate(.03)
-assert(hud.exhaustion.str==(pt and "Exaustão\n5:00" or "Exhaustion\n5:00"))
+assert(hud.exhaustion.str==pick("Exhaustion\n5:00","Exaustão\n5:00","虚弱\n5:00"))
 near(hud.frozen_health.fraction,.1)
 near(hud.frozen_hunger.fraction,.3)
 near(hud.frozen_sanity.fraction,.2)
@@ -1589,10 +1617,10 @@ print("OK: local HUD refresh and three exhaustion overlays without a net dirty e
 
 do
     local strings = require("yuna_strings")
-    assert(strings.fetch_trust == (pt and "Você trouxe de volta! Quer mais uma?" or "You brought it back! Another throw?"))
-    assert(strings.bond_sorry == (pt and "Ai, miau Deus! Desculpa, pequenino." or "Oh, whiskers! I'm sorry, little one."))
-    assert(strings.spirit_rehoused == (pt and "Seu espírito agora tem um lar. Vou esperar por você."
-        or "Your spirit has a home again. I'll wait for you."))
+    assert(strings.fetch_trust == pick("You brought it back! Another throw?", "Você trouxe de volta! Quer mais uma?", "你叼回来啦！还要再扔一次吗？"))
+    assert(strings.bond_sorry == pick("Oh, whiskers! I'm sorry, little one.", "Ai, miau Deus! Desculpa, pequenino.", "哎呀喵！对不起，小家伙。"))
+    assert(strings.spirit_rehoused == pick("Your spirit has a home again. I'll wait for you.",
+        "Seu espírito agora tem um lar. Vou esperar por você.", "你的灵魂又有家了，我会在这里等你。"))
 
     local old_image = package.loaded["widgets/image"]
     package.loaded["widgets/image"] = function(atlas, image)
@@ -1623,7 +1651,7 @@ print("OK: stamina lightning icon, rate arrows and reviewed Catcoon dialogue")
 
 -- Validate the recipe and the inventory requirements through the normal controls.
 local recipe=assert(bell_recipe)
-assert(STRINGS.NAMES.YUNA_SPIRIT_BELL==(pt and "Guizo Espiritual" or "Spirit Bell"))
+assert(STRINGS.NAMES.YUNA_SPIRIT_BELL==pick("Spirit Bell","Guizo Espiritual","灵铃"))
 local cost={}
 for _,ingredient in ipairs(recipe.ingredients) do cost[ingredient.type]=ingredient.amount end
 assert(#recipe.ingredients==3 and cost.goldnugget==2 and cost.silk==1 and cost.nightmarefuel==1)
@@ -1643,7 +1671,7 @@ missing.components.talker={Say=function(_,txt)
 end}
 assert(recipe:getlimitedrecipecount(missing)==1 and recipe:canbuild(missing))
 Skills.ToggleMeditate(missing,true)
-assert(speech==(pt and "Preciso estar com o Guizo Espiritual equipado." or "I need my Spirit Bell equipped."))
+assert(speech==pick("I need my Spirit Bell equipped.","Preciso estar com o Guizo Espiritual equipado.","我得先装备灵铃。"))
 assert(not missing._yuna_meditating and not missing._yuna_ritual and missing:GetYunaMana()==75)
 
 local ground=make_bell()
@@ -1659,13 +1687,13 @@ assert(recipe:getlimitedrecipecount(missing)==0 and not recipe:canbuild(missing)
 TheWorld.ismastersim=true
 -- A bell sitting only in pockets cannot be charged until equipped in its dedicated slot.
 Skills.ToggleMeditate(missing,true)
-assert(speech==(pt and "Preciso estar com o Guizo Espiritual equipado." or "I need my Spirit Bell equipped."))
+assert(speech==pick("I need my Spirit Bell equipped.","Preciso estar com o Guizo Espiritual equipado.","我得先装备灵铃。"))
 assert(not missing._yuna_meditating and not missing._yuna_ritual and missing:GetYunaMana()==75)
 missing.components.inventory.itemslots[1]=nil
 missing.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL]=ground
 Bell.Tick(missing)
 Skills.ToggleMeditate(missing,true)
-assert(missing._yuna_ritual and speech==(pt and "Carregando o guizo..." or "Charging my bell..."))
+assert(missing._yuna_ritual and speech==pick("Charging my bell...","Carregando o guizo...","正在给灵铃充能……"))
 -- Unequipping the bell before the ritual ends spends neither mana nor ingredients.
 missing.components.inventory.equipslots[EQUIPSLOTS.YUNA_SPIRIT_BELL]=nil
 missing._yuna_ritual.fn(missing)
@@ -2557,7 +2585,7 @@ do
     assert(bar.special.hidden)
     pilot._yuna_special_icon:set("unlisted_icon")
     bar:Refresh()
-    assert(bar.special.icon.texture=="yuna_generic.tex" and bar.special.label.str==(pt and "Especial" or "Special"))
+    assert(bar.special.icon.texture=="yuna_generic.tex" and bar.special.label.str==pick("Special","Especial","特殊"))
     Spirit.Return(pilot,false)
 
     local ghost=create(nil,true)
@@ -2854,6 +2882,9 @@ do
     owner:AddTag("yuna_catcoon_commands")
     orders.OnUpdate(controls)
     assert(controls.shown)
+    assert(buttons[pick("Follow", "Seguir", "跟随")])
+    assert(buttons[pick("Free", "Livre", "自由")])
+    assert(buttons[pick("Retreat", "Recuar", "撤退")])
     buttons[lang.collar_follow]()
     buttons[lang.collar_retreat]()
     assert(table.concat(commands, ",") == "follow", "client debounce must block rapid clicks")
@@ -5884,6 +5915,8 @@ do
     fcat.components.homeseeker = { home = stump }
     fcat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
     fcat.components.locomotor = {
+        Stop = noop,
+        GoToPoint = noop,
         SetExternalSpeedMultiplier = function(_, src, key, val)
             speed_mults[key] = { src = src, val = val }
         end,
@@ -6045,6 +6078,8 @@ do
     pcat.components.homeseeker = { home = stump }
     pcat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
     pcat.components.locomotor = {
+        Stop = noop,
+        GoToPoint = noop,
         SetExternalSpeedMultiplier = function(_, _, key, val) speed_mults[key] = val end,
         RemoveExternalSpeedMultiplier = function(_, _, key) speed_mults[key] = nil end,
     }
@@ -6807,14 +6842,18 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     Home.SyncLabel(built_den)
     assert(built_den._yuna_home_show:value() == true)
     assert(built_den._yuna_home_label.Label.enabled == true)
-    assert(built_den._yuna_home_label.Label.text == (pt and "Casa do Catcoon" or "Catcoon's Home"))
+    assert(built_den._yuna_home_label.Label.text == pick("Catcoon's Home", "Casa do Catcoon", "浣猫的家"))
 
     -- Named companion syncs to stump label (with client word filter).
     cat.components.homeseeker.home = built_den
     cat._yuna_bond.collar.name = "Kitty"
+    -- Even the host's own label must ignore a different shared dialogue language.
+    lang.SetLanguage(lang.language, pick("zh", "en", "pt_BR"))
+    assert(lang.speech.language ~= lang.language)
     Home.SyncName(cat)
     assert(built_den._yuna_home_name:value() == "Kitty")
-    assert(built_den._yuna_home_label.Label.text == (pt and "Casa de flt:Kitty" or "flt:Kitty's Home"))
+    assert(built_den._yuna_home_label.Label.text == pick("flt:Kitty's Home", "Casa de flt:Kitty", "flt:Kitty的家"))
+    lang.SetLanguage(lang.language)
 
     -- Spirit resting keeps label visible.
     built_den._yuna_house.empty = true
@@ -6833,12 +6872,14 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
     local client_den = entity("catcoonden")
     Home.InitLabel(client_den)
     assert(client_den._yuna_home_label == nil)
-    client_den._yuna_home_name:set("Mochi")
-    client_den._yuna_home_author:set(author_netid)
     client_den._yuna_home_show:set(true)
     client_den:PushEvent("yuna_denlabel_dirty")
+    assert(client_den._yuna_home_label.Label.text == pick("Catcoon's Home", "Casa do Catcoon", "浣猫的家"))
+    client_den._yuna_home_name:set("Mochi")
+    client_den._yuna_home_author:set(author_netid)
+    client_den:PushEvent("yuna_denlabel_dirty")
     assert(client_den._yuna_home_label.Label.enabled == true)
-    assert(client_den._yuna_home_label.Label.text == (pt and "Casa de flt:Mochi" or "flt:Mochi's Home"))
+    assert(client_den._yuna_home_label.Label.text == pick("flt:Mochi's Home", "Casa de flt:Mochi", "flt:Mochi的家"))
 
     -- 5) v2.0.63: Forced kiting removed from SGcatcoon; pounceattack hiss skip preserved.
     local old_te = TimeEvent
@@ -6878,6 +6919,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         cat._yuna_bond.collar.hunt = hunt
         cat._yuna_bond.retreating = nil
         cat._yuna_homebound = nil
+        cat._yuna_travel = nil
         cat._yuna_evade_target, cat._yuna_evade_until = nil, nil
         cat._yuna_duel_target, cat._yuna_duel_owner, cat._yuna_self_defense = nil, nil, nil
         cat._yuna_recent_hits = nil
@@ -7097,6 +7139,7 @@ print("OK: v2.0.6 tactical combat AI (TTK x DPS, recent DPS, safe kiting, combat
         assert(gc.sg.currentstate.name == "walk" and gc.hiss == false, "retreat walk must block hiss without bouncing to idle")
         gc._yuna_bond.retreating = false
         gc._yuna_homebound = nil
+        gc._yuna_travel = nil
         gc._yuna_evade_target = nil
         gc._yuna_evade_until = nil
         gc.sg.currentstate.name = "walk"
@@ -7397,6 +7440,7 @@ print("OK: Catcoon friendly-fire protection respects ownership and the world's P
     assert(cat._yuna_bond.retreating == true and cat._yuna_homebound == true, "after rally ends hurt Catcoon must flee again")
     Companion.GoingHome(cat, cat._yuna_bond)
     cat._yuna_bond.retreating, cat._yuna_homebound = nil, nil
+    cat._yuna_travel = nil
     hound1.components.health.currenthealth = 150
 
     -- ActiveRally clears immediately when Yuna stops fighting (window expired).
@@ -7409,6 +7453,7 @@ print("OK: Catcoon friendly-fire protection respects ownership and the world's P
     assert(cat._yuna_rally == nil and cat._yuna_bond.retreating == true, "expired owner fight must clear rally and allow fleeing")
     Companion.GoingHome(cat, cat._yuna_bond)
     cat._yuna_bond.retreating, cat._yuna_homebound = nil, nil
+    cat._yuna_travel = nil
 
     -- 3) Persistent Catcoon HP netvars & badge widget.
     cat.components.health.currenthealth = 190
@@ -7617,6 +7662,7 @@ print("OK: v2.1.3 additions (Support stance, rally expiry -> flee, persistent Ca
     owner:PushEvent("attacked", { attacker = deer })
     assert(cat._yuna_duel_target == nil and cat._yuna_bond.retreating == true, "must flee 150 HP Deerclops if Yuna not fighting it")
     cat._yuna_bond.retreating, cat._yuna_homebound = nil, nil
+    cat._yuna_travel = nil
 
     -- Hurt L12 (160 HP <= 150 + 27.1 safety) must not engage
     cat.components.health.currenthealth = 160
@@ -7756,6 +7802,8 @@ print("OK: v2.1.4 additions (cautious boss finish cap & base/stump chase rescue)
     local pnl = widget()
     Panel.ctor(pnl, 9, 100, 95, false, "affectionate", "Kitty", "follow", "support", 0, 9, 12, 100, 208, 271, 271, true)
     assert(#btn_labels == 6, "compact panel must have 6 buttons total (Save name + 5 orders), got " .. #btn_labels)
+    assert(btn_labels[2] == pick("Follow", "Seguir", "跟随"))
+    assert(labels_seen[2] == pick("Trust 100/100", "Confiança 100/100", "信任度 100/100"))
     assert(not table.concat(labels_seen, "|"):find("+0/20", 1, true), "compact panel must omit daily trust line")
 
     package.loaded["widgets/yuna_catcoon_panel"] = nil
@@ -7799,6 +7847,7 @@ print("OK: v2.1.5 additions (LMB petting, compact panel, 20-point personality ca
     local g = widget()
     Guide.ctor(g)
     assert(g._yuna_page() == 1 and g._yuna_total == 5)
+    assert(texts[1].text == pick("1. Befriending & Taming", "1. Amizade e Domesticação", "1. 结交与驯服"))
     assert(btns[1].enabled == false and btns[2].enabled == true, "prev disabled on page 1")
     btns[1].cb()
     assert(g._yuna_page() == 1, "cannot go before page 1")
@@ -10242,8 +10291,8 @@ do
     assert(type(L_cur.collar_inspect_yuna) == "string" and #L_cur.collar_inspect_yuna > 0)
     assert(STRINGS.CHARACTERS.GENERIC.DESCRIBE.YUNA_CATCOON_COLLAR == L_cur.collar_inspect)
     assert(STRINGS.CHARACTERS.YUNA.DESCRIBE.YUNA_CATCOON_COLLAR == L_cur.collar_inspect_yuna)
-    assert(L_cur.collar_inspect == (pt and "Uma coleira resistente com um pequeno pingente." or "A sturdy collar with a tiny charm."))
-    assert(L_cur.collar_inspect_yuna == (pt and "Assim meu amiguinho nunca se perde, nya." or "So my little buddy never gets lost, nya."))
+    assert(L_cur.collar_inspect == pick("A sturdy collar with a tiny charm.", "Uma coleira resistente com um pequeno pingente.", "一个结实的项圈，挂着精致的小吊坠。"))
+    assert(L_cur.collar_inspect_yuna == pick("So my little buddy never gets lost, nya.", "Assim meu amiguinho nunca se perde, nya.", "这样我的小伙伴就不会走丢啦，喵~"))
 
     -- Minor #11: quick RMB drag (<0.35s) must NOT trigger double-RMB reset; stationary double-RMB still resets.
     local old_time, old_input, old_sec, old_sim = GetTime, TheInput, CONTROL_SECONDARY, TheSim
@@ -10297,18 +10346,40 @@ do
     package.loaded["widgets/yuna_hud_drag"] = old_drag
 
     -- Minor #12: KEY_QUADRUPED == KEY_HOOD resolves cleanly with all 5 hotkeys distinct, while NONE stays NONE.
-    local function probe_keys(overrides)
+    local function probe_config(overrides, locale, dedicated, remote, cluster_language, hosting_caves)
         local local_tuning = {}
         local mcfg = {}
         for k, v in pairs(cfg) do mcfg[k] = v end
         for k, v in pairs(overrides) do mcfg[k] = v end
         local local_strings = setmetatable({}, { __index = function(t, k) t[k] = {}; return t[k] end })
-        local_strings.CHARACTERS.GENERIC = STRINGS.CHARACTERS.GENERIC
+        local_strings.CHARACTERS.GENERIC = { DESCRIBE = {} }
         local env_m = setmetatable({
             TUNING = local_tuning,
             STRINGS = local_strings,
-            GLOBAL = setmetatable({ TUNING = local_tuning, STRINGS = local_strings }, { __index = _G }),
-            GetModConfigData = function(name) return mcfg[name] end,
+            GLOBAL = setmetatable({
+                TUNING = local_tuning, STRINGS = local_strings,
+                LOC = { GetLocaleCode = function() return locale end },
+                TheNet = {
+                    IsDedicated = function() return dedicated end,
+                    GetIsServer = function() return not remote end,
+                    GetIsHosting = function() return hosting_caves == true end,
+                    GetDefaultServerLanguage = function()
+                        assert(dedicated and (mcfg.YUNA_LANGUAGE==nil or mcfg.YUNA_LANGUAGE=="auto"))
+                        return cluster_language
+                    end,
+                },
+            }, { __index = _G }),
+            GetModConfigData = function(name, local_config)
+                if name=="YUNA_LANGUAGE" and hosting_caves and local_config==true then
+                    -- DST reads client defaults when force_local_options is true, skipping temp_config_options.
+                    return "auto"
+                end
+                return mcfg[name]
+            end,
+            require = function(name)
+                if name=="speech_yuna" then return { DESCRIBE = {} } end
+                return require(name)
+            end,
             AddModCharacter = noop,
             AddMinimapAtlas = noop,
             modimport = noop,
@@ -10332,10 +10403,10 @@ do
         }, { __index = _G })
         local fn = assert(loadfile("yuna_nekomimi/modmain.lua"))
         setfenv(fn, env_m)()
-        return local_tuning
+        return local_tuning, local_strings
     end
-    local prev_lang = L_cur.language
-    local t_col = probe_keys({ KEY_QUADRUPED = "KEY_H", KEY_HOOD = "KEY_H" })
+    local prev_lang, prev_speech = L_cur.language, L_cur.speech.language
+    local t_col = probe_config({ KEY_QUADRUPED = "KEY_H", KEY_HOOD = "KEY_H" })
     assert(t_col.YUNA_QUADRUPED_KEY == "KEY_H", "quadruped key stays KEY_H")
     assert(t_col.YUNA_HOOD_KEY == "KEY_C", "colliding hood key must fallback to KEY_C, got " .. tostring(t_col.YUNA_HOOD_KEY))
     local seen = {}
@@ -10344,9 +10415,54 @@ do
         assert(kv ~= nil and not seen[kv], "duplicate resolved hotkey for " .. kname .. ": " .. tostring(kv))
         seen[kv] = true
     end
-    local t_none = probe_keys({ KEY_QUADRUPED = "KEY_H", KEY_HOOD = "NONE" })
+    local t_none = probe_config({ KEY_QUADRUPED = "KEY_H", KEY_HOOD = "NONE" })
     assert(t_none.YUNA_HOOD_KEY == "NONE", "disabled KEY_HOOD must stay NONE")
-    L_cur.SetLanguage(prev_lang)
+    local function check_languages()
+        -- A host must see local UI while emitting the server's selected speech.
+        -- Exercise the actual prefab and bell modules, including cached references.
+        local y = create(nil, nil, 1)
+        local said
+        y.components.talker = { Say = function(_, text) said = text end }
+        local bells = { en="Spirit Bell", pt_BR="Guizo Espiritual", zh="灵铃" }
+        local hoods = { en="Kitty hood up! :3", pt_BR="Capuz de gatinho colocado! :3", zh="猫耳兜帽戴好啦！:3" }
+        local homes = { en="Pudim's Home", pt_BR="Casa de Pudim", zh="Pudim的家" }
+        for _, role in ipairs({"client","host","dedicated"}) do
+            for _, config in ipairs({"auto","en","pt_BR","zh"}) do
+                for locale, local_lang in pairs({pt="pt_BR", zh="zh", zhr="zh", en="en", fr="en"}) do
+                    local _, strings = probe_config({YUNA_LANGUAGE=config}, locale, role=="dedicated", role=="client", locale)
+                    local ui = role=="dedicated" and "en" or (role=="host" and config~="auto" and config or local_lang)
+                    local voice = (role=="client" or config=="auto") and local_lang or config
+                    assert(L_cur.language==ui and strings.NAMES.YUNA_SPIRIT_BELL==bells[ui])
+                    assert(L_cur.home_label_named:format("Pudim")==homes[ui])
+                    assert(L_cur.speech.language==voice)
+                    assert(strings.CHARACTERS.YUNA.DESCRIBE.YUNA_SPIRIT_BELL==L_cur.speech.bell_yuna)
+                    if role~="client" then
+                        said=nil
+                        y:SetYunaHood(true)
+                        assert(said==hoods[voice])
+                        Bell.CanCharge(y)
+                        assert(said==L_cur.speech.full_bell)
+                    end
+                end
+            end
+        end
+    end
+    check_languages()
+    probe_config({YUNA_LANGUAGE="zh"}, "en", false, true, nil, true)
+    assert(L_cur.language=="zh" and L_cur.collar_follow=="跟随" and L_cur.guide_item=="如何驯服浣猫"
+        and L_cur.home_label_named:format("Pudim")=="Pudim的家")
+    -- Simulate different OS/client and cluster languages, including legacy worlds.
+    probe_config({YUNA_LANGUAGE="auto"}, "en", true, false, "zh")
+    assert(L_cur.speech.language=="zh")
+    probe_config({YUNA_LANGUAGE="auto"}, "zh", true, false, nil)
+    assert(L_cur.speech.language=="en")
+    local saved_dialogue = cfg.YUNA_LANGUAGE
+    cfg.YUNA_LANGUAGE = nil
+    probe_config({}, "zh", true, false, "pt")
+    assert(L_cur.speech.language=="pt_BR")
+    cfg.YUNA_LANGUAGE = saved_dialogue
+    L_cur.SetLanguage(prev_lang, prev_speech)
+    print("OK: client, host and dedicated dialogue follow the local UI, cluster language and manual overrides")
 end
 print("OK: 2.2.2-rc.5 Minor #7-#12 regression tests")
 
@@ -10662,3 +10778,291 @@ do
     TheWorld.Map, SpawnPrefab, DEGREES, IsTeleportingPermittedFromPointToPoint, Vector3 = old_map, old_spawn, old_deg, old_tp, old_vec
 end
 print("OK: 2.2.2-rc.7 Puffin water <-> land floater transition fix & land shark Option 1")
+
+-- 2.2.2-rc.10 HUD front-layer ordering (MoveToFront), unrestricted drop, ResetAll & KEY_HUD_RESET (no /yunahud command).
+do
+    local old_time, old_input, old_sec, old_sim, old_player = GetTime, TheInput, CONTROL_SECONDARY, TheSim, ThePlayer
+    local dnow = 900
+    GetTime = function() return dnow end
+    CONTROL_SECONDARY = 2
+    local store = {}
+    TheSim = {
+        GetPersistentString = function(_, k, cb) cb(store[k] ~= nil, store[k]) end,
+        SetPersistentString = function(_, k, v) store[k] = v end,
+        GetScreenSize = function() return 1280, 720 end,
+    }
+    local function v(x, y) return { x = x, y = y, z = 0, Get = function(s) return s.x, s.y, s.z end } end
+    local mx, my = 300, 300
+    local move_cb, ctrl_cb
+    TheInput = {
+        GetScreenPosition = function() return v(mx, my) end,
+        AddMoveHandler = function(_, fn) move_cb = fn; return { Remove = function() move_cb = nil end } end,
+        AddControlHandler = function(_, _, fn) ctrl_cb = fn; return { Remove = function() ctrl_cb = nil end } end,
+    }
+    package.loaded["widgets/yuna_hud_drag"] = nil
+    local HD = require("widgets/yuna_hud_drag")
+    HD._ResetCacheForTests()
+    local function badge(key, x, y)
+        local parent_front, self_front = 0, 0
+        local parent = { MoveToFront = function() parent_front = parent_front + 1 end }
+        local w = widget()
+        w.parent = parent
+        w.MoveToFront = function() self_front = self_front + 1 end
+        w.pos = { x = x, y = y }
+        w.SetPosition = function(self, nx, ny, nz) self.pos = { x = nx, y = ny, z = nz or 0 } end
+        w.GetPosition = function(self) return v(self.pos.x, self.pos.y) end
+        w.GetWorldPosition = function(self) return v(640 + self.pos.x, 360 + self.pos.y) end
+        w._counts = function() return parent_front, self_front end
+        HD.ApplyDefault(w, x, y)
+        HD.Attach(w, key)
+        return w
+    end
+    local function drag(w, dx, dy)
+        assert(w:OnControl(CONTROL_SECONDARY, true) == true)
+        mx, my = 300 + dx, 300 + dy
+        move_cb(mx, my)
+        dnow = dnow + 1
+        ctrl_cb(false)
+        mx, my = 300, 300
+    end
+    local a = badge("rc10_a", -120, -150)
+    local pf, sf = a._counts()
+    assert(pf >= 1 and sf >= 1, "Attach must bring widget and parent to front")
+    -- StartDrag also refreshes front ordering.
+    local pf0, sf0 = pf, sf
+    drag(a, 280, 390) -- lands right on clock area (world 800,600 -> local 160,240)
+    pf, sf = a._counts()
+    assert(pf > pf0 and sf > sf0, "StartDrag must bring widget and parent to front")
+    assert(a._yuna_custom_pos ~= nil and a._yuna_custom_pos.x == 160 and a._yuna_custom_pos.y == 240,
+        "drag over clock area must persist freely now that meters sit in front")
+    -- OnShow also brings widget to front.
+    local pf1, sf1 = pf, sf
+    a:OnShow()
+    pf, sf = a._counts()
+    assert(pf > pf1 and sf > sf1, "OnShow must bring widget and parent to front")
+
+    -- ResetAll restores every live widget and clears the persisted file.
+    local c = badge("rc10_c", -120, -200)
+    drag(c, -30, 0)
+    assert(c._yuna_custom_pos ~= nil)
+    local done = 0
+    HD.ResetAll(function() done = done + 1 end)
+    assert(done == 1 and a._yuna_custom_pos == nil and c._yuna_custom_pos == nil, "ResetAll must clear custom positions")
+    assert(a.pos.x == -120 and a.pos.y == -150 and c.pos.x == -120 and c.pos.y == -200, "ResetAll must restore default positions")
+    assert(store.yuna_hud_positions_v1 == "", "ResetAll must empty the persisted layout")
+
+    -- KEY_HUD_RESET defaults to KEY_F7 and hud_reset_desc was removed with /yunahud.
+    assert(TUNING.YUNA_HUD_RESET_KEY == "KEY_F7", "HUD reset key must default to KEY_F7")
+    local reset_opt
+    for _, o in ipairs(env.configuration_options) do if o.name == "KEY_HUD_RESET" then reset_opt = o end end
+    assert(reset_opt ~= nil and reset_opt.default == "KEY_F7" and reset_opt.options[1].data == "NONE" and reset_opt.options[2].data == "KEY_F7")
+    local L_h = require("yuna_strings")
+    assert(type(L_h.hud_reset_done) == "string" and #L_h.hud_reset_done > 0)
+    assert(L_h.hud_reset_desc == nil, "hud_reset_desc must be removed along with /yunahud")
+
+    GetTime, TheInput, CONTROL_SECONDARY, TheSim, ThePlayer = old_time, old_input, old_sec, old_sim, old_player
+    package.loaded["widgets/yuna_hud_drag"] = nil
+end
+print("OK: 2.2.2-rc.10 HUD front-layer MoveToFront, free drag, ResetAll & KEY_HUD_RESET")
+
+-- 2.2.2-rc.11 regression tests: auto-retreat Flee activates long-distance "home" travel & StopRetreat cancels it.
+do
+    local Companion = require("yuna_catcoon_companion")
+    local prev_time, prev_long, prev_players, prev_ents = GetTime, TUNING.YUNA_CATCOON_LONG_FOLLOW, AllPlayers, Ents
+    local prev_cave = TheWorld.HasTag
+    local now = 1200
+    GetTime = function() return now end
+    TheWorld.HasTag = function(_, tag) return false end
+
+    local function make_case(long_follow, owner_ghost, manual_cancel)
+        TUNING.YUNA_CATCOON_LONG_FOLLOW = long_follow
+        local owner = entity("yuna")
+        owner.userid = "KU_RC11_OWNER"
+        owner.prefab = "yuna"
+        owner:AddTag("player")
+        if owner_ghost then owner:AddTag("playerghost") end
+        owner.IsValid = yes
+        owner.components.health = { currenthealth = owner_ghost and 0 or 150, maxhealth = 150, IsDead = function() return owner_ghost end }
+        owner.components.talker = { Say = noop }
+
+        local home = entity("catcoonden")
+        home.prefab = "catcoonden"
+        home.IsValid = yes
+        home.HasAnyTag = no
+
+        local boss = entity("deerclops")
+        boss.prefab = "deerclops"
+        boss:AddTag("epic")
+        boss.IsValid = yes
+        boss.components.health = { currenthealth = 4000, maxhealth = 4000, IsDead = no }
+        boss.components.combat = { defaultdamage = 75, target = owner }
+
+        local cat = entity("catcoon")
+        cat.prefab = "catcoon"
+        cat.IsValid = yes
+        cat.AddComponent = noop
+        cat.components.sanityaura = {}
+        cat.components.health = { currenthealth = 200, maxhealth = 200, IsDead = no, GetPercent = function() return 1 end }
+        cat.components.combat = {
+            target = nil, defaultdamage = 25,
+            CalcDamage = function() return 25 end,
+            SetTarget = function(self, t) self.target = t end,
+            DropTarget = function(self) self.target = nil end,
+            CanTarget = yes,
+        }
+        cat.components.sleeper = { IsAsleep = no, WakeUp = noop, SetSleepTest = noop }
+        cat.components.follower = { GetLeader = noop, StopFollowing = noop }
+        cat.components.named = { SetName = noop }
+        cat.components.homeseeker = { home = home }
+        cat.components.locomotor = { Stop = noop, GoToPoint = noop, run = 6, SetExternalSpeedMultiplier = noop, RemoveExternalSpeedMultiplier = noop }
+        cat.sg = { currentstate = { name = "idle" }, GoToState = noop, HasStateTag = no, HasAnyStateTag = no }
+        cat._yuna_bond = {
+            owner = owner.userid,
+            players = { [owner.userid] = { trust = 100 } },
+            collar = { order = "follow", hunt = true, name = "Pudim" },
+        }
+        cat.IsNear = function(_, other, dist) return true end
+        AllPlayers = { owner }
+        Ents = { [owner.GUID] = owner, [cat.GUID] = cat, [home.GUID] = home, [boss.GUID] = boss }
+        TheWorld._yuna_companions = { [owner.userid] = cat }
+
+        Companion.Attach(cat)
+        cat:PushEvent("attacked", { attacker = boss, damage = 75 })
+        return cat, owner, home, boss
+    end
+
+    -- With long follow enabled and dead/ghost owner, auto-retreat Flee starts "home" travel.
+    local c1, o1 = make_case(true, true)
+    assert(c1._yuna_bond.retreating == true and c1._yuna_homebound == true, "auto Flee must mark retreating/homebound")
+    assert(c1._yuna_travel ~= nil and c1._yuna_travel.kind == "home", "auto Flee with long follow must start home travel even when owner is ghost")
+
+    -- With long follow disabled, auto-retreat Flee must leave _yuna_travel nil (exact legacy behavior).
+    local c2 = make_case(false, true)
+    assert(c2._yuna_bond.retreating == true and c2._yuna_homebound == true)
+    assert(c2._yuna_travel == nil, "auto Flee without long follow must not start home travel")
+
+    -- StopRetreat cancels "home" travel (via SurfaceOrder free).
+    local c3, o3 = make_case(true, false)
+    assert(c3._yuna_travel ~= nil and c3._yuna_travel.kind == "home")
+    now = now + 2
+    assert(Companion.SurfaceOrder(o3, "free") == true)
+    assert(c3._yuna_travel == nil and not c3._yuna_bond.retreating, "StopRetreat/free must clear home travel")
+
+    -- StopRetreat inside Flee opportunity path also clears "home" travel.
+    local c4 = make_case(true, false)
+    c4._yuna_bond.collar = { order = "follow", hunt = false, mode = "support", name = "Pudim" }
+    c4._yuna_travel = nil
+    c4._yuna_bond.retreating = nil
+    c4._yuna_homebound = nil
+    local delayed_tasks = {}
+    c4.DoTaskInTime = function(_, secs, fn) table.insert(delayed_tasks, { secs = secs, fn = fn }); return { Cancel = noop } end
+    local weak = entity("spider")
+    weak.prefab = "spider"
+    weak.IsValid = yes
+    weak.components.health = { currenthealth = 100, maxhealth = 100, IsDead = no }
+    weak.components.combat = { defaultdamage = 20, target = c4._yuna_duel_owner }
+    c4._yuna_bond.collar.mode = "peace"
+    c4:PushEvent("attacked", { attacker = weak, damage = 20 })
+    assert(c4._yuna_travel ~= nil and c4._yuna_travel.kind == "home")
+
+    GetTime, TUNING.YUNA_CATCOON_LONG_FOLLOW, AllPlayers, Ents = prev_time, prev_long, prev_players, prev_ents
+    TheWorld.HasTag = prev_cave
+    TheWorld._yuna_companions = nil
+end
+print("OK: 2.2.2-rc.11 auto-retreat Flee activates long-distance home travel and StopRetreat cancels it")
+
+-- 2.2.2-rc.12 defaults: CATCOON_LONG_FOLLOW="medium" and KEY_HUD_RESET="KEY_F7" (including nil upgrade fallback).
+do
+    assert(TUNING.YUNA_CATCOON_LONG_FOLLOW == true and TUNING.YUNA_CATCOON_ROUTE_SPEED == "medium",
+        "default config must enable medium long-distance routes")
+    assert(TUNING.YUNA_HUD_RESET_KEY == "KEY_F7", "default HUD reset key must be KEY_F7")
+    -- Verify modmain.lua fallback logic treats nil as medium/KEY_F7 and respects explicit false/NONE.
+    local src = assert(io.open("yuna_nekomimi/modmain.lua", "r")):read("*a")
+    assert(src:find('if long_follow_cfg == nil then long_follow_cfg = "medium" end', 1, true),
+        "modmain must default missing CATCOON_LONG_FOLLOW to medium")
+    assert(src:find('if hud_reset_key == nil then hud_reset_key = "KEY_F7" end', 1, true),
+        "modmain must default missing KEY_HUD_RESET to KEY_F7")
+end
+print("OK: 2.2.2-rc.12 defaults (medium long routes + KEY_F7 HUD reset)")
+
+-- Simplified Chinese (zh-CN) parity & speech_yuna PO loader coverage.
+do
+    local L_z = require("yuna_strings")
+    local prev_lang = L_z.language
+
+    -- Verify every message and action key has non-empty strings across en, pt_BR, and zh,
+    -- plus zh locale aliases normalize to "zh".
+    L_z.SetLanguage("en")
+    local en_msgs, en_acts = {}, {}
+    for k, v in pairs(L_z) do if type(v) == "string" and k ~= "language" then en_msgs[k] = v end end
+    for k, v in pairs(L_z.actions) do en_acts[k] = v end
+
+    for _, alias in ipairs({ "zh", "zh_CN", "zh-cn", "zhr", "chs", "ZH_CN" }) do
+        L_z.SetLanguage(alias)
+        assert(L_z.language == "zh", "expected zh for alias " .. alias)
+    end
+    local msg_count, act_count = 0, 0
+    for k, en_v in pairs(en_msgs) do
+        local zh_v = L_z[k]
+        assert(type(zh_v) == "string" and #zh_v > 0 and zh_v ~= en_v, "missing/untranslated zh message: " .. k)
+        msg_count = msg_count + 1
+    end
+    for k, en_v in pairs(en_acts) do
+        local zh_v = L_z.actions[k]
+        assert(type(zh_v) == "string" and #zh_v > 0 and zh_v ~= en_v, "missing/untranslated zh action: " .. k)
+        act_count = act_count + 1
+    end
+    assert(msg_count == 207 and act_count == 40, string.format("unexpected string counts: %d/%d", msg_count, act_count))
+
+    -- Verify speech_yuna.lua in zh across all 3 paths: cached zh, cached zhr, and fresh Translator PO load.
+    local old_lt, old_tr, old_lang_const, old_loc = LanguageTranslator, Translator, LANGUAGE, package.loaded["languages/loc"]
+    local old_speech = package.loaded["speech_yuna"]
+    local function reload_speech()
+        package.loaded["speech_yuna"] = nil
+        return require("speech_yuna")
+    end
+
+    -- 1) Cached zhr on LanguageTranslator
+    LanguageTranslator = {
+        languages = { zhr = true },
+        GetTranslatedString = function(_, path, code)
+            assert(code == "zhr")
+            if path == "STRINGS.CHARACTERS.GENERIC.DESCRIBE.AXE" then return "rail斧头" end
+            return ""
+        end,
+    }
+    local sp_zhr = reload_speech()
+    assert(sp_zhr.DESCRIBE.AXE == "rail斧头" and sp_zhr.ANNOUNCE_EAT.INVALID == "generic refusal")
+    assert(sp_zhr.DESCRIBE.CATCOON == L_z.inspect_catcoon and sp_zhr.DESCRIBE.PONDFISH == L_z.inspect_fish)
+    assert(sp_zhr.DESCRIBE_GENERIC == L_z.inspect_describe_generic)
+
+    -- 2) Fresh Translator() loading LANGUAGE.CHINESE_S PO file
+    local loaded_file, loaded_code
+    LanguageTranslator = { languages = {} }
+    LANGUAGE = { CHINESE_S = 22 }
+    package.loaded["languages/loc"] = {
+        GetStringFile = function(id)
+            assert(id == 22)
+            return "scripts/languages/chinese_s.po"
+        end,
+    }
+    Translator = function()
+        return {
+            LoadPOFile = function(_, f, c) loaded_file, loaded_code = f, c end,
+            GetTranslatedString = function(_, path, code)
+                assert(code == "zh")
+                if path == "STRINGS.CHARACTERS.GENERIC.DESCRIBE.AXE" then return "一把斧头。" end
+                return nil
+            end,
+        }
+    end
+    local sp_fresh = reload_speech()
+    assert(loaded_file == "scripts/languages/chinese_s.po" and loaded_code == "zh")
+    assert(sp_fresh.DESCRIBE.AXE == "一把斧头。" and sp_fresh.ANNOUNCE_EAT.INVALID == "generic refusal")
+    assert(sp_fresh.DESCRIBE.HOUND == L_z.inspect_hound and sp_fresh.DESCRIBE.MONSTERMEAT == L_z.inspect_monstermeat)
+
+    LanguageTranslator, Translator, LANGUAGE, package.loaded["languages/loc"] = old_lt, old_tr, old_lang_const, old_loc
+    package.loaded["speech_yuna"] = old_speech
+    L_z.SetLanguage(prev_lang)
+end
+print("OK: Simplified Chinese (zh-CN) string parity and speech_yuna PO loader coverage")

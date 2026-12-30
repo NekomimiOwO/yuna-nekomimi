@@ -1,5 +1,5 @@
 local Layout = require("yuna_burrow_layout")
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 local Environment = require("yuna_burrow_environment")
 local BurrowStock = require("yuna_mole_burrow")
 local CatRoutine = require("yuna_catcoon_routine")

@@ -1,4 +1,4 @@
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 local MakePlayerCharacter = require "prefabs/player_common"
 local Spirit = require "yuna_projection"
 local SpiritControls = require "yuna_spirit_controls"

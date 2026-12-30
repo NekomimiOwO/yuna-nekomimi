@@ -15,6 +15,19 @@ local loaded = false
 local loading = false
 local saved = {}
 local pending = {}
+local registry = {}
+
+-- Keep draggable badges above sibling HUD widgets (such as the clocks) so they
+-- can always be seen and right-clicked again, without covering menus/screens.
+local function BringToFront(widget)
+    if widget == nil then return end
+    if widget.parent ~= nil and widget.parent.MoveToFront ~= nil then
+        widget.parent:MoveToFront()
+    end
+    if widget.MoveToFront ~= nil then
+        widget:MoveToFront()
+    end
+end
 
 local function SafeScale(widget)
     local sx, sy = 1, 1
@@ -178,6 +191,7 @@ function HudDrag.Attach(widget, key, extra_targets)
         return
     end
     widget._yuna_drag_key = key
+    BringToFront(widget)
 
     EnsureLoaded(function()
         if widget.inst ~= nil and widget.inst.IsValid ~= nil and not widget.inst:IsValid() then
@@ -190,9 +204,11 @@ function HudDrag.Attach(widget, key, extra_targets)
                 ClampToScreen(widget, pos.x, pos.y)
             end
         end
+        BringToFront(widget)
     end)
 
     local move_handler, control_handler
+    local ResetToDefault
 
     local function StopDrag(commit)
         if move_handler ~= nil then
@@ -216,7 +232,7 @@ function HudDrag.Attach(widget, key, extra_targets)
         end
     end
 
-    local function ResetToDefault()
+    ResetToDefault = function()
         StopDrag()
         widget._yuna_last_rmb = nil
         widget._yuna_custom_pos = nil
@@ -226,9 +242,12 @@ function HudDrag.Attach(widget, key, extra_targets)
             ClampToScreen(widget, widget._yuna_default_pos.x, widget._yuna_default_pos.y)
         end
     end
+    widget._yuna_reset = ResetToDefault
+    registry[key] = widget
 
     local function StartDrag()
         StopDrag()
+        BringToFront(widget)
         if TheInput.GetScreenPosition == nil or TheInput.AddMoveHandler == nil or TheInput.AddControlHandler == nil then
             return
         end
@@ -302,7 +321,11 @@ function HudDrag.Attach(widget, key, extra_targets)
     local function GetViewport()
         if TheSim == nil or TheSim.GetScreenSize == nil then return end
         local width, height = TheSim:GetScreenSize()
-        local scale = TheFrontEnd ~= nil and TheFrontEnd.GetHUDScale ~= nil and TheFrontEnd:GetHUDScale() or 1
+        local scale = 1
+        if TheFrontEnd ~= nil and TheFrontEnd.GetHUDScale ~= nil then
+            local ok, value = pcall(TheFrontEnd.GetHUDScale, TheFrontEnd)
+            if ok and value ~= nil then scale = value end
+        end
         return width, height, scale
     end
     local last_width, last_height, last_scale = GetViewport()
@@ -324,6 +347,7 @@ function HudDrag.Attach(widget, key, extra_targets)
     local old_show = widget.OnShow
     widget.OnShow = function(self, ...)
         if old_show ~= nil then old_show(self, ...) end
+        BringToFront(self)
         Refit()
     end
     Refit()
@@ -337,8 +361,25 @@ function HudDrag.Attach(widget, key, extra_targets)
     local old_kill = widget.Kill
     widget.Kill = function(self, ...)
         StopDrag()
+        if registry[key] == widget then registry[key] = nil end
         if old_kill ~= nil then return old_kill(self, ...) end
     end
+end
+
+-- Emergency layout reset (chat command or hotkey). It does not depend on
+-- right-clicking a widget, so a badge that was hidden can always be recovered.
+function HudDrag.ResetAll(done)
+    EnsureLoaded(function()
+        for _, widget in pairs(registry) do
+            local inst = widget.inst
+            if widget._yuna_reset ~= nil and (inst == nil or inst.IsValid == nil or inst:IsValid()) then
+                widget._yuna_reset()
+            end
+        end
+        saved = {}
+        SavePositions()
+        if done ~= nil then done() end
+    end)
 end
 
 function HudDrag._ResetCacheForTests()
@@ -346,6 +387,7 @@ function HudDrag._ResetCacheForTests()
     loading = false
     saved = {}
     pending = {}
+    registry = {}
 end
 
 return HudDrag

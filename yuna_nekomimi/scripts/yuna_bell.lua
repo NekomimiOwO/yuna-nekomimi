@@ -1,4 +1,4 @@
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 local Bell = {}
 local COST, CHANNEL, DURATION, EMERGENCY_SANITY = 50, 3, 300, 20
 local MISSING, EMPTY, CHARGED = 0, 1, 2

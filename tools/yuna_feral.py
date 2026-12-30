@@ -315,7 +315,7 @@ def pose(view, action, tick):
 def motions():
     clips = []
     for action, frames in (("idle", 54), ("run", len(BOUND)), ("land", 6), ("rise", 12)):
-        facings = (192, 5, 48) if action == "run" else FACING
+        facings = (200, 5, 50) if action == "run" else FACING
         for view, facing in enumerate(facings):
             clips.append(dict(name="yuna_feral_" + action, bank="wilson", facing=facing,
                               fps=30, frames=[pose(view, action, t) for t in range(frames)]))

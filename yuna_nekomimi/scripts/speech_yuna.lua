@@ -1,20 +1,37 @@
 -- Read the generic dialogue from the installed game. Each character needs
 -- independent tables because DST and mods can add inspections after loading.
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 
 local function GetPortuguese()
-    if LanguageTranslator.languages.pt then return LanguageTranslator end
+    if LanguageTranslator and LanguageTranslator.languages and LanguageTranslator.languages.pt then
+        return LanguageTranslator, "pt"
+    end
     local translator = Translator()
     local file = require("languages/loc").GetStringFile(LANGUAGE.PORTUGUESE_BR)
     translator:LoadPOFile(file, "pt")
-    return translator
+    return translator, "pt"
 end
 
-local translator
+local function GetChinese()
+    if LanguageTranslator and LanguageTranslator.languages then
+        if LanguageTranslator.languages.zh then
+            return LanguageTranslator, "zh"
+        end
+        if LanguageTranslator.languages.zhr then
+            return LanguageTranslator, "zhr"
+        end
+    end
+    local translator = Translator()
+    local file = require("languages/loc").GetStringFile(LANGUAGE.CHINESE_S)
+    translator:LoadPOFile(file, "zh")
+    return translator, "zh"
+end
+
+local translator, translator_lang
 local overrides = {}
 if L.language == "pt_BR" then
-    local ok, result = pcall(GetPortuguese)
-    if ok then translator = result end
+    local ok, result, lang = pcall(GetPortuguese)
+    if ok then translator, translator_lang = result, lang end
     overrides = {
         ["ACTIONFAIL.SAIL.REPAIR"] = "Não precisa de conserto.",
         ["ANNOUNCE_NODANGERAFK"] = "Agora não é hora de fugir da briga!",
@@ -30,6 +47,9 @@ if L.language == "pt_BR" then
         ["DESCRIBE.SPOILED_FOOD"] = "Uma bola de comida podre cheia de pelos.",
         ["DESCRIBE.WAXWELLJOURNAL"] = "Sinistro.",
     }
+elseif L.language == "zh" then
+    local ok, result, lang = pcall(GetChinese)
+    if ok then translator, translator_lang = result, lang end
 end
 
 local function CopySpeech(source, prefix)
@@ -47,8 +67,9 @@ local function CopySpeech(source, prefix)
                 end
             end
         elseif type(value) == "string" and translator ~= nil then
-            lines[key] = overrides[path] or translator:GetTranslatedString(
-                "STRINGS.CHARACTERS.GENERIC." .. path, "pt") or value
+            local translated = translator:GetTranslatedString(
+                "STRINGS.CHARACTERS.GENERIC." .. path, translator_lang)
+            lines[key] = overrides[path] or (translated ~= "" and translated) or value
         else
             lines[key] = overrides[path] or value
         end

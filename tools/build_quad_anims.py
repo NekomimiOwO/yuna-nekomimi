@@ -83,7 +83,7 @@ def render_previews(symbols, archive):
     background = "#ead5b2"
 
     def tile(action, view, index, hood=False):
-        facings = (192, 5, 48) if action == "run" else (8, 5, 2)
+        facings = (200, 5, 50) if action == "run" else (8, 5, 2)
         pose = poses["yuna_feral_" + action, facings[view]][index]
         pose = {"elements": [
             dict(e, symbol="yuna_hood_" + e["symbol"].removeprefix("yuna_"))

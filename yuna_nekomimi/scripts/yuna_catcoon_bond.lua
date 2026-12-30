@@ -1,4 +1,4 @@
-local L = require("yuna_strings")
+local L = require("yuna_strings").speech
 local Routine = require("yuna_catcoon_routine")
 local Progress = require("yuna_catcoon_progress")
 local Bond = {}

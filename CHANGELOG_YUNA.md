@@ -4,15 +4,78 @@
 >
 > **Código do mod** — [yuna_nekomimi](yuna_nekomimi/)
 > **Instalação** — `Don't Starve Together/mods/yuna_nekomimi`
-> **Pacote atual** — [Yuna 2.2.2-rc.7](versoes/yuna_nekomimi-2.2.2-rc.7.zip)
+> **Pacote atual** — [Yuna 2.2.3](versoes/yuna_nekomimi-2.2.3.zip)
 >
-> **Validação** — 103 arquivos de execução, 49 scripts Lua e 245 folhas de texto em cada idioma.
+> **Validação** — 103 arquivos de execução, 49 scripts Lua e 247 textos em cada idioma.
 
 ---
 
 ## Em desenvolvimento
 
 - **HUD arrastável:** o HUD ajusta os indicadores e os botões do Catcoon aos limites da tela ao restaurar posições, mudar a resolução ou alterar a escala. As coordenadas salvas voltam a ser usadas quando couberem na tela.
+
+## 2.2.3 — Interface no idioma de cada jogador, falas do servidor e chinês simplificado
+
+- **Interface por jogador.** Quando o anfitrião escolhe um idioma manual na Yuna, o menu de configuração muda ao aplicar e a interface em jogo usa esse idioma ao abrir o mundo. Para convidados, o HUD, o guia, as ações e a legenda da casa do Catcoon seguem o idioma do próprio DST. No Automático, a interface do anfitrião também segue o jogo. Idiomas sem tradução usam inglês.
+- **Anfitrião com cavernas (`modmain.lua`):** ao hospedar localmente com cavernas ativadas (inclusive singleplayer), o cliente do anfitrião lê primeiro `GetModConfigData("YUNA_LANGUAGE")` (opção replicada pelo servidor em `temp_config_options`), usando `get_local_config = true` apenas como fallback quando vier `nil`. Corrige botões rápidos, livro guia, painel da coleira, nomes de itens/receitas e legenda da casa ficando em inglês enquanto as falas saíam em chinês/português.
+- **Falas do servidor.** A opção **Idioma** também define as falas compartilhadas, incluindo inspeções e chamados do Catcoon. A chave `YUNA_LANGUAGE` e as escolhas manuais salvas continuam válidas.
+- **Automático na superfície e nas cavernas.** Ao hospedar pelo jogo, as falas acompanham o idioma do anfitrião mesmo com as cavernas ativadas. Em um dedicado independente, os dois servidores usam `cluster_language` na seção `[NETWORK]` do `cluster.ini`. Se o idioma estiver ausente ou não tiver tradução, as falas usam inglês.
+- **Revisão e layout do chinês (`yuna_strings.lua`).** A tradução usa `鼹鼠丘` para a toca de toupeira e `剩余命数` para distinguir as vidas espirituais restantes da saúde do Catcoon. A descrição esclarece que os pratos de peixe curam 25% a mais. O guia explica melhor a brincadeira de buscar a bolinha, o custo de mana da possessão com confiança máxima, o recuo e o resgate automático, e recebeu quebras de linha manuais com recuo nas páginas 1, 4 e 5 (`guide_p1_body`, `guide_p4_body`, `guide_p5_body`) para eliminar `•` órfãos no word-wrap do DST.
+- **Compatibilidade com saves.** O mesmo mundo da 2.2.2 foi reaberto no dedicado da 2.2.3 com a opção ausente, em Automático e nos três idiomas manuais. As falas do capuz, do guizo e da inspeção da casa foram verificadas em cada caso. O nome Pudim e as sete vidas permaneceram salvos. As simulações de cliente conferiram o HUD, a coleira, o guia e as legendas com e sem nome.
+- **Teste com os dois servidores conectados.** A superfície e as cavernas reproduziram as falas do capuz e do guizo no mesmo idioma em cinco cenários. O Automático escolheu chinês ou português conforme o mundo e usou inglês com francês ou sem idioma configurado. Uma escolha manual de inglês prevaleceu no mundo chinês.
+- **Textos internos (`yuna_strings.lua`):** adicionada a 3ª coluna (`zh`) em todas as `207` entradas de `messages` e `40` entradas de `actions` (incluindo as 5 páginas do guia ilustrado do Catcoon), mantendo EN e PT-BR intactos e ampliando `L.SetLanguage()` para `"zh"`, `"zh_CN"`, `"zh-cn"`, `"zhr"` e `"chs"`.
+- **Metadados e configurações (`modinfo.lua`):** adicionada a opção `简体中文` (`"zh"`) em `YUNA_LANGUAGE`, detecção automática de locales chineses do DST, tradução do título (`Yuna - 猫娘`), descrição e todas as opções/dicas com `yuna_menu_text` estruturado (evitando colisão entre opções que compartilham o texto `关闭`).
+- **Menu do anfitrião.** Aplicar um idioma volta a traduzir os rótulos, as dicas e a descrição da Yuna. Voltar para Automático restaura o idioma do DST.
+- **Falas de inspeção (`speech_yuna.lua`):** carregamento do `.po` oficial de chinês simplificado do DST (`LANGUAGE.CHINESE_S` / `chinese_s.po`, reaproveitando `LanguageTranslator` para `zh`/`zhr`) mantendo todas as falas próprias da Yuna.
+- **Testes (`test_yuna_balance.lua`):** adicionada cobertura `YUNA_TEST_ZH` para `modinfo.lua`, `modservercreationmain.lua`, `yuna_strings.lua` e `speech_yuna.lua`. Guia de revisão externa criado em [REVISAO_TRADUCAO_ZH_CN.md](REVISAO_TRADUCAO_ZH_CN.md).
+
+---
+
+## 2.2.2 — Lançamento consolidado (inclui `rc.1`–`rc.12`)
+
+- **Rotas longas do Catcoon:** opção `CATCOON_LONG_FOLLOW` com padrão **`medium`** (Opções: `OFF` / `Leve` / `Médio` / `Alto`, inclusive em upgrades `2.2.1`), cobrindo Seguir, Recuar manual, Ir para casa e recuo automático de combate (incluindo quando a Yuna morre durante a luta).
+- **Catcoon e coleira:** carinho de outros jogadores sem alterar Trust (limite diário compartilhado), painel da coleira permanece aberto ao trocar postura, fim do ping-pong Follow+Hunt em presas e bloqueio de ida nativa ao tronco por chuva/inventário cheio fora de Livre.
+- **Guizo Espiritual e Wonkey:** recarga e reviver exigem o guizo equipado no slot próprio; troca Yuna → Wonkey → Yuna preserva exaustão, mana, estamina, capuz, recarga de bola de pelo, morte e guizo equipado.
+- **Projeção espiritual e criaturas:** correções em worm/grassgator, Blink de anfíbios, permissões/bloqueios de teleporte, pouso seguro de pássaros, transição água ↔ terra do Puffin e recuperação do Tubarão em terra.
+- **Tocas e HUD:** limpeza de tocas ao sair/trocar personagem, bloqueio de entrada em tocas em chamas, animação de crafting ao abrir toca para visitantes, medidores arrastáveis na camada frontal acima dos relógios e atalho de reset **`F7`** por padrão.
+- **Outros ajustes:** correção da invisibilidade de `yuna_feral_run` em rollback 4-faced (`(200, 5, 50)` = `0xFF`), limpeza de `cat.hiss` em `StartTravel` e `_yuna_travel` em `death`, além dos 19 bugs da auditoria `2.2.2`.
+
+---
+
+## 2.2.2-rc.12 — Padrões `medium` nas rotas longas e `F7` no reset do HUD (pré-lançamento 2.2.2)
+
+- **Rotas longas do Catcoon (`modinfo.lua`, `modmain.lua`):** opção `CATCOON_LONG_FOLLOW` agora vem em **`medium`** por padrão (inclusive ao atualizar saves/configs `2.2.1` sem essa chave). Quem quiser desativar ainda pode escolher `OFF` manualmente.
+- **Tecla de reset do HUD (`modinfo.lua`, `modmain.lua`):** opção `KEY_HUD_RESET` agora vem em **`KEY_F7`** por padrão (inclusive ao atualizar configs `2.2.1` sem essa chave). Quem quiser desativar ainda pode escolher `Desativado` (`NONE`).
+- **Correção no recuo (`yuna_catcoon_companion.lua`):** `StartTravel()` agora limpa `cat.hiss = false` ao interromper `"hiss"` (evitando que `Flee()` pulasse a limpeza após `StartTravel()`) e o handler de `death` também zera `inst._yuna_travel = nil` após cancelar a rota.
+
+---
+
+## 2.2.2-rc.11 — Recuo automático em rota longa e visibilidade da corrida feral (pré-lançamento 2.2.2)
+
+- **Recuo automático do Catcoon (`yuna_catcoon_companion.lua`):** quando `CATCOON_LONG_FOLLOW` está ativo na superfície e o tronco é válido, `Flee()` automático (como quando a Yuna morre durante a luta) agora inicia `StartTravel(cat, "home", owner)` para usar `StepRetreatRoute`/`FollowRoute` igual ao recuo manual. `StopRetreat()` agora cancela viagens `"home"` pendentes ao voltar ao combate ou trocar de ordem.
+- **Máscaras de direção de `yuna_feral_run` (`anim/yuna.zip`, `tools/yuna_feral.py`, `tools/build_quad_anims.py`, `tools/verify_mod.py`):** adicionados os bits `FACING_DOWN` (`8`) e `FACING_UP` (`2`) às máscaras de direção da corrida feral (`(192, 5, 48)` → `(200, 5, 50)`, cobrindo `0xFF`), corrigindo a invisibilidade temporária durante rollback do servidor (ex.: ao entrar jogador) antes da reaplicação de `SetPredictedSixFaced()`.
+
+---
+
+## 2.2.2-rc.10 — Medidores na camada da frente e remoção de `/yunahud` (pré-lançamento 2.2.2)
+
+- **Camada frontal (`yuna_hud_drag.lua`, `modmain.lua`):** removida a borda restritiva do relógio; os medidores arrastáveis da Yuna (`statusdisplays` e badges) agora chamam `MoveToFront()` ao anexar, carregar, exibir e iniciar arrasto (e após `0 s` / `0,5 s` em `statusdisplays`), ficando sempre na frente dos relógios para poderem ser vistos e clicados com o botão direito.
+- **Limpeza do comando `/yunahud` (`modmain.lua`, `modinfo.lua`, `yuna_strings.lua`):** removido o comando de chat `/yunahud reset` e a string `hud_reset_desc`; mantidos o duplo clique direito e a opção `KEY_HUD_RESET` (desativada por padrão).
+
+---
+
+## 2.2.2-rc.9 — Zona restritiva do relógio ajustada (pré-lançamento 2.2.2)
+
+- **Borda circular justa nos relógios (`yuna_hud_drag.lua`):** substituída a caixa antiga (`80 + 36 = 116` unidades) por um raio circular justo (`CLOCK_RADIUS = 54`) cobrindo apenas os relógios grandes no topo (`controls.clock` e `controls.seasonclock` do Combined Status), usando a escala real do widget. Os medidores agora podem ser arrastados livremente logo ao lado ou abaixo dos relógios.
+
+---
+
+## 2.2.2-rc.8 — Recuperação do HUD da Yuna (pré-lançamento 2.2.2)
+
+- **Reset de emergência (`modmain.lua`, `modinfo.lua`, `yuna_hud_drag.lua`):** novo comando de chat `/yunahud reset` (só no cliente) e nova opção de tecla **Tecla de resetar HUD** (`KEY_HUD_RESET`, desativada por padrão; F7/F8/F9/Home/End) devolvem todos os medidores da Yuna ao layout padrão sem precisar clicar no widget. Teclas que colidem com outros controles da Yuna são ignoradas.
+- **Trava do relógio (`yuna_hud_drag.lua`):** soltar um widget sobre o relógio nativo não é mais aceito; ele volta à posição anterior (ou ao padrão se a anterior também estiver sob o relógio) e nada é salvo, evitando widgets inalcançáveis. `GetViewport` também ficou protegido contra falhas de `GetHUDScale`.
+
+---
 
 ## 2.2.2-rc.7 — Transição água ↔ terra do Puffin e Tubarão em terra (pré-lançamento 2.2.2)
 
